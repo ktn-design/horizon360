@@ -238,6 +238,7 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
     }
     if (type === "mesure" && !r.label) return alert("Indiquez la mesure (ex. 3 m).");
     if (r.lienUrl && type !== "lien") r.lienUrl = normaliserLien(r.lienUrl);
+    r.annonceur = r.annonceur?.trim() || undefined;
     enregistrerRepere(r);
     setBrouillon(null);
   }
@@ -685,6 +686,37 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
                     <input value={brouillon.label} onChange={(e) => setBrouillon({ ...brouillon, label: e.target.value })} className="input" maxLength={60} placeholder="Présentation du quartier" />
                   </Champ>
                 </>
+              )}
+
+              {(typeBrouillon === "objet" || typeBrouillon === "hologramme" || typeBrouillon === "video" || typeBrouillon === "youtube") && (
+                <div className="rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200">
+                  <p className="mb-2 text-sm font-semibold text-amber-900">Régie publicitaire (facultatif)</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Champ titre="Annonceur" aide="Marque ou magasin qui paie cette publicité. La mention « Publicité » s'affiche, et les affichages et clics sont comptés dans les statistiques.">
+                      <input
+                        value={brouillon.annonceur || ""}
+                        onChange={(e) => setBrouillon({ ...brouillon, annonceur: e.target.value || undefined })}
+                        className="input"
+                        maxLength={80}
+                        placeholder="Ex. Meubles Kin Design"
+                      />
+                    </Champ>
+                    {typeBrouillon === "objet" && (
+                      <Champ titre="Bouton de la fiche" aide="Mène au lien indiqué plus haut.">
+                        <select
+                          value={brouillon.bouton || "voir"}
+                          onChange={(e) => setBrouillon({ ...brouillon, bouton: e.target.value as Hotspot360["bouton"] })}
+                          className="input"
+                        >
+                          <option value="voir">Voir</option>
+                          <option value="acheter">Acheter</option>
+                          <option value="offre">Voir l&apos;offre</option>
+                          <option value="reserver">Réserver</option>
+                        </select>
+                      </Champ>
+                    )}
+                  </div>
+                </div>
               )}
 
               {typeBrouillon === "mesure" && (

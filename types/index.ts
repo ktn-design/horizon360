@@ -50,6 +50,9 @@ export interface Hotspot360 {
   styleVideo?: "ecran" | "hologramme";
   // Largeur d'un hologramme ou d'une video flottante, en pixels a zoom moyen.
   taille?: number;
+  // Regie publicitaire : annonceur (marque, magasin...) et texte du bouton de la fiche.
+  annonceur?: string;
+  bouton?: "voir" | "acheter" | "offre" | "reserver";
   // Mesure : second point de la cote (le premier est yaw/pitch).
   fin?: PositionVue;
 }

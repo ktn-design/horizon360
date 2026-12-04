@@ -133,6 +133,9 @@ export default function DashboardPage() {
             <Link href="/admin/statistiques" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Statistiques
             </Link>
+            <Link href="/admin/statistiques-visites" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
+              📊 Visites 360 et publicités
+            </Link>
             <Link href="/admin/administrateurs" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Administrateurs
             </Link>

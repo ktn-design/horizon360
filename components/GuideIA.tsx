@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { noterEvenement } from "@/lib/statsVisite";
 
 export interface BienGuide {
   type: "maison" | "hotel" | "salle" | "chambre";
@@ -28,6 +29,7 @@ export default function GuideIA({ bien, piece, ouvert, onFermer }: { bien: BienG
   async function demander(texte: string) {
     const q = texte.trim();
     if (!q || attente) return;
+    noterEvenement(bien, "guide_question");
     const historique = echanges;
     setEchanges([...historique, { role: "user", texte: q }]);
     setQuestion("");

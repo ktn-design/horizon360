@@ -163,6 +163,6 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 ### 19. Guide IA dans la visite (Fait)
 - Un assistant répond aux questions sur le bien (équipements, prix, disponibilité), dans la langue du visiteur.
 
-### 20. Régie publicitaire et statistiques (A faire)
+### 20. Régie publicitaire et statistiques (Fait : migration 20261218_statistiques_visites360.sql)
 - Hologrammes et fiches objets avec le nom de l'annonceur et un bouton « Acheter » ou « Voir l'offre ».
 - Statistiques des visites : pièces les plus vues, clics sur les objets, les hologrammes et les vidéos, par bien et par annonceur, pour les partenaires.

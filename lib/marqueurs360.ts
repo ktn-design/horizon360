@@ -119,6 +119,11 @@ export function centre(points: PositionVue[]): PositionVue {
   return { yaw: Math.atan2(v[0] / n, -v[2] / n), pitch: Math.asin(v[1] / n) };
 }
 
+// Mention obligatoire d'une publicite : « Publicite · Annonceur ».
+function puce(h: Hotspot360, t: Traduire): string {
+  return "<span class='h360-pub'>" + echapper(t("visite_publicite")) + (h.annonceur ? " · " + echapper(h.annonceur) : "") + "</span>";
+}
+
 function boutonFermer(h: Hotspot360, t: Traduire): string {
   return "<button type='button' class='h360-fermer' data-fermer='" + echapper(h.id) + "' aria-label='" + echapper(t("visite_fermer")) + "'>×</button>";
 }
@@ -206,6 +211,7 @@ export function construireMarqueurs(
           "<div class='h360-holo-flotte'>" +
           (h.imageUrl ? "<img src='" + echapper(h.imageUrl) + "' alt='" + echapper(h.label) + "' draggable='false'/>" : "") +
           (h.label ? "<span class='h360-holo-texte'>" + echapper(h.label) + "</span>" : "") +
+          (h.annonceur ? puce(h, t) : "") +
           fermer +
           "</div><div class='h360-holo-socle'></div></div>",
       });
@@ -229,6 +235,7 @@ export function construireMarqueurs(
           "<video src='" + echapper(h.videoUrl) + "' autoplay muted loop playsinline preload='metadata'></video>" +
           "<span class='h360-ecran-son'>" + svg("son") + echapper(t("visite_toucher_son")) + "</span>" +
           (h.label ? "<span class='h360-ecran-titre'>" + echapper(h.label) + "</span>" : "") +
+          (h.annonceur ? "<span class='h360-ecran-pub'>" + puce(h, t) + "</span>" : "") +
           fermer +
           "</div>";
         marqueurs.push({
@@ -263,6 +270,7 @@ export function construireMarqueurs(
           (h.label || videos.length > 1
             ? "<span class='h360-lire-texte'>" + echapper(h.label || "") + (videos.length > 1 ? (h.label ? " · " : "") + videos.length + " " + echapper(t("visite_videos")) : "") + "</span>"
             : "") +
+          (h.annonceur ? puce(h, t) : "") +
           fermer +
           "</div>",
       });
@@ -461,6 +469,13 @@ export const STYLES_REPERES = `
   padding: 3px 10px; border-radius: 999px; background: rgba(15, 23, 42, .75); color: #fff;
   font: 600 12px var(--font-geist-sans), system-ui, sans-serif; white-space: nowrap;
 }
+
+/* Mention publicite */
+.h360-pub {
+  display: inline-block; padding: 2px 8px; border-radius: 6px; background: rgba(15, 23, 42, .8); color: #fff;
+  font: 600 10px var(--font-geist-sans), system-ui, sans-serif; letter-spacing: .04em; white-space: nowrap;
+}
+.h360-ecran-pub { position: absolute; left: 8px; bottom: 8px; }
 
 /* Fermer une video ou un hologramme */
 .h360-fermer {

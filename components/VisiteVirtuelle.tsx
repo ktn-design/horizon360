@@ -16,6 +16,7 @@ import { adresseVue, vueDepuisAdresse } from "@/lib/partageVue";
 import { adresseLecteur, videosDepuisLiens } from "@/lib/videosEnLigne";
 import PanneauEnsemble, { LienEnsemble } from "./PanneauEnsemble";
 import GuideIA, { BienGuide } from "./GuideIA";
+import { noterEvenement } from "@/lib/statsVisite";
 import type { EtatVue } from "@/lib/visiteEnsemble";
 import { HAUTEUR_CAMERA_DEFAUT, distanceSol, estAuSol, formaterMetres } from "@/lib/metre";
 import type { PositionVue } from "@/types";
@@ -59,6 +60,7 @@ export default function VisiteVirtuelle({
   bien,
 }: VisiteVirtuelleProps) {
   const [guideOuvert, setGuideOuvert] = useState(false);
+  const bienRef = useRef(bien);
   const { t, langue } = useLanguage();
   // Metre du visiteur : null = ferme, sinon les points poses au sol.
   const [metre, setMetre] = useState<PositionVue[] | null>(null);
@@ -123,7 +125,18 @@ export default function VisiteVirtuelle({
     metreRef.current = metre;
     varianteRef.current = variante;
     suivreGuideRef.current = suivreGuide;
+    bienRef.current = bien;
   });
+
+  // Statistiques : piece vue, et publicites qui y sont affichees.
+  useEffect(() => {
+    const piece = panoramas.find((p) => p.url === panoramaUrl);
+    if (!piece) return;
+    noterEvenement(bien, "vue_piece", { piece: piece.nom });
+    for (const h of piece.hotspots) {
+      if (h.annonceur) noterEvenement(bien, "affichage_pub", { piece: piece.nom, repere: h.id, libelle: h.label, annonceur: h.annonceur });
+    }
+  }, [panoramaUrl, panoramas, bien]);
 
   // --- Visite accompagnee ---
   function etatActuel(): EtatVue | null {
@@ -161,6 +174,7 @@ export default function VisiteVirtuelle({
 
   function changerSessionEnsemble(lien: LienEnsemble | null) {
     ensembleRef.current = lien;
+    if (lien) noterEvenement(bien, "ensemble");
     setSuivreGuide(true);
     derniereVueGuideRef.current = null;
     if (lien && !lien.guide) {
@@ -195,6 +209,7 @@ export default function VisiteVirtuelle({
 
   async function ouvrirVR() {
     if (!moduleVRRef.current || enVR) return;
+    noterEvenement(bien, "vr");
     setEnVR(true);
     try {
       const { lancerVisiteVR } = await moduleVRRef.current;
@@ -308,6 +323,19 @@ export default function VisiteVirtuelle({
       }
       const hotspot = hotspotsRef.current.find((h) => h.id === idRepere(e.marker.id));
       if (!hotspot) return;
+      // Statistiques : clic sur un objet, une video, une publicite...
+      const nomPiece = panoramasRef.current.find((p) => p.url === urlAfficheeRef.current)?.nom;
+      const details = { piece: nomPiece, repere: hotspot.id, libelle: hotspot.label, annonceur: hotspot.annonceur };
+      const evenementsClic: Partial<Record<string, "clic_objet" | "clic_hologramme" | "clic_video" | "clic_lien" | "lecture_youtube">> = {
+        objet: "clic_objet",
+        hologramme: "clic_hologramme",
+        video: "clic_video",
+        lien: "clic_lien",
+        youtube: "lecture_youtube",
+      };
+      const evenementClic = evenementsClic[typeRepere(hotspot)];
+      if (evenementClic) noterEvenement(bienRef.current, evenementClic, details);
+      if (hotspot.annonceur) noterEvenement(bienRef.current, "clic_pub", details);
       switch (typeRepere(hotspot)) {
         case "piece":
           if (hotspot.panoramaCible) onChangerPanoramaRef.current(hotspot.panoramaCible);
@@ -494,6 +522,7 @@ export default function VisiteVirtuelle({
   async function partagerVue() {
     const viewer = viewerRef.current;
     if (!viewer) return;
+    noterEvenement(bien, "partage");
     const position = viewer.getPosition();
     const piece = panoramas.find((p) => p.url === urlAfficheeRef.current);
     const url = adresseVue(piece?.id, position.yaw, position.pitch);
@@ -602,7 +631,10 @@ export default function VisiteVirtuelle({
         )}
         <button
           type="button"
-          onClick={() => setMetre(metre === null ? [] : null)}
+          onClick={() => {
+            if (metre === null) noterEvenement(bien, "metre");
+            setMetre(metre === null ? [] : null);
+          }}
           className={"h360-bouton-quitter h360-bouton-situer" + (metre !== null ? " h360-bouton-actif" : "")}
           aria-pressed={metre !== null}
           aria-label={t("visite_metre")}
@@ -782,6 +814,11 @@ export default function VisiteVirtuelle({
           )}
           <div className="h360-fiche-corps">
             <p className="h360-fiche-titre">{fiche.label}</p>
+            {fiche.annonceur && (
+              <p className="h360-fiche-annonceur">
+                <span className="h360-pub">{t("visite_publicite")}</span> {t("visite_propose_par")} <strong>{fiche.annonceur}</strong>
+              </p>
+            )}
             {(fiche.marque || fiche.provenance) && (
               <dl className="h360-fiche-infos">
                 {fiche.marque && (
@@ -800,8 +837,22 @@ export default function VisiteVirtuelle({
             )}
             {fiche.description && <p className="h360-fiche-texte">{fiche.description}</p>}
             {fiche.lienUrl && (
-              <button type="button" onClick={() => ouvrirLien(fiche.lienUrl || "")} className="h360-fiche-lien">
-                {t("visite_voir_lien")} →
+              <button
+                type="button"
+                onClick={() => {
+                  if (fiche.annonceur) noterEvenement(bien, "clic_pub", { repere: fiche.id, libelle: fiche.label, annonceur: fiche.annonceur });
+                  ouvrirLien(fiche.lienUrl || "");
+                }}
+                className="h360-fiche-lien"
+              >
+                {fiche.bouton === "acheter"
+                  ? t("visite_bouton_acheter")
+                  : fiche.bouton === "offre"
+                    ? t("visite_bouton_offre")
+                    : fiche.bouton === "reserver"
+                      ? t("visite_bouton_reserver")
+                      : t("visite_voir_lien")}{" "}
+                →
               </button>
             )}
           </div>
@@ -960,6 +1011,8 @@ const STYLES = `
 .h360-fiche-photo { width: 40%; max-width: 220px; object-fit: cover; background: #fff; }
 .h360-fiche-corps { flex: 1; padding: 16px 44px 16px 18px; overflow-y: auto; }
 .h360-fiche-titre { font-size: 18px; font-weight: 700; color: #fff; }
+.h360-fiche-annonceur { margin-top: 4px; font-size: 12px; color: rgba(255, 255, 255, .8); }
+.h360-fiche-annonceur strong { color: #fff; }
 .h360-fiche-infos { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; }
 .h360-fiche-infos dt { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .65); }
 .h360-fiche-infos dd { font-weight: 600; color: #fff; }
