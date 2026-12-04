@@ -68,7 +68,7 @@ const TEXTES = {
   },
 };
 
-const CLE_INVITATION = "h360-invitation-notifications";
+const CLE_INVITATION = "h360-invitation-notifications-v2";
 
 export default function BoutonNotifications() {
   const { langue } = useLanguage();
@@ -96,14 +96,18 @@ export default function BoutonNotifications() {
     resynchroniserAbonnement(langue);
   }, [user, langue]);
 
-  // Petite invitation, une seule fois, apres 25 s sur une page publique.
+  // Invitation 3 s apres l'ouverture d'une page publique, tant que le visiteur n'a ni accepte
+  // ni refuse ; « Plus tard » la fait revenir 3 jours apres. (Les navigateurs n'affichent la
+  // vraie fenetre d'autorisation qu'apres un clic : d'ou ce bouton « Activer ».)
   useEffect(() => {
     if (chemin?.startsWith("/admin")) return;
     const minuterie = setTimeout(() => {
       if (!notificationsPrisesEnCharge() || iosHorsEcranAccueil()) return;
-      if (Notification.permission !== "default" || localStorage.getItem(CLE_INVITATION)) return;
+      if (Notification.permission !== "default") return;
+      const plusTard = Number(localStorage.getItem(CLE_INVITATION) || 0);
+      if (Date.now() - plusTard < 3 * 24 * 60 * 60 * 1000) return;
       setInvitation(true);
-    }, 25000);
+    }, 3000);
     return () => clearTimeout(minuterie);
   }, [chemin]);
 
@@ -145,7 +149,7 @@ export default function BoutonNotifications() {
   }
 
   function fermerInvitation() {
-    localStorage.setItem(CLE_INVITATION, "1");
+    localStorage.setItem(CLE_INVITATION, String(Date.now()));
     setInvitation(false);
   }
 
