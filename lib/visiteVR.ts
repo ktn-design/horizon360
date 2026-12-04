@@ -10,8 +10,11 @@
 //   360 professionnels) : pas de deformation quand on bouge un peu la tete.
 // - Les reperes vers les autres pieces flottent devant les murs : on les vise avec la manette
 //   (ou la main) et on appuie sur la gachette (ou on pince les doigts) pour changer de piece.
+// - Fiches objets, hologrammes, videos (flottantes ou plaquees sur un mur) et mesures sont
+//   aussi affiches. Les liens vers d'autres sites ne s'ouvrent pas dans le casque.
 import * as THREE from "three";
-import { Panorama360 } from "@/types";
+import { Hotspot360, Panorama360 } from "@/types";
+import { Traduire, milieu, typeRepere } from "./marqueurs360";
 
 // Distance des murs pour une photo classique (metres) : valeur de depart, bornes du reglage.
 const RAYON_MONO_DEFAUT = 3;
@@ -28,6 +31,7 @@ interface OptionsVisiteVR {
   urlDepart: string;
   // Appelee a chaque changement de piece, pour retrouver la meme piece en sortant du casque.
   onChangementPiece: (url: string) => void;
+  t: Traduire;
 }
 
 // Direction d'un repere (yaw/pitch en radians, comme dans la visite classique) : yaw 0 = centre de l'image.
@@ -49,7 +53,7 @@ function creerSphere(moitie: "haut" | "bas" | null): THREE.Mesh<THREE.SphereGeom
 }
 
 // Etiquette dessinee sur un canvas : « VERS » + nom de la piece (ou un simple texte).
-function creerEtiquette(titre: string, sousTitre: string, fond: string): THREE.Sprite {
+function creerEtiquette(titre: string, sousTitre: string, fond: string, encre = "#ffffff"): THREE.Sprite {
   const canvas = document.createElement("canvas");
   canvas.width = 640;
   canvas.height = 256;
@@ -61,7 +65,7 @@ function creerEtiquette(titre: string, sousTitre: string, fond: string): THREE.S
   c.roundRect(8, 48, 624, 160, 80);
   c.fill();
   c.stroke();
-  c.fillStyle = "#ffffff";
+  c.fillStyle = encre;
   c.textAlign = "center";
   if (sousTitre) {
     c.font = "600 34px system-ui, sans-serif";
@@ -109,7 +113,7 @@ export async function vrDisponible(): Promise<boolean> {
 
 // Ouvre la visite dans le casque. Doit etre appelee depuis un clic (exigence des navigateurs).
 // La promesse se termine quand le visiteur quitte la VR.
-export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece }: OptionsVisiteVR): Promise<void> {
+export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, t }: OptionsVisiteVR): Promise<void> {
   if (!navigator.xr) throw new Error("Realite virtuelle non disponible sur cet appareil.");
   // Demandee en premier, tant que le clic du visiteur est encore « frais ».
   const session = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor", "hand-tracking"] });
@@ -143,9 +147,9 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece }
   monde.add(reperes);
 
   // Boutons, en regardant vers le bas : Taille -  |  Quitter la VR  |  Taille +
-  const boutonQuitter = creerEtiquette("Quitter la VR", "", "rgba(220,38,38,0.85)");
-  const boutonPlusPetit = creerEtiquette("Taille -", "", "rgba(15,23,42,0.85)");
-  const boutonPlusGrand = creerEtiquette("Taille +", "", "rgba(15,23,42,0.85)");
+  const boutonQuitter = creerEtiquette(t("visite_vr_quitter"), "", "rgba(220,38,38,0.85)");
+  const boutonPlusPetit = creerEtiquette(t("visite_vr_taille_moins"), "", "rgba(15,23,42,0.85)");
+  const boutonPlusGrand = creerEtiquette(t("visite_vr_taille_plus"), "", "rgba(15,23,42,0.85)");
   boutonQuitter.userData.action = "quitter";
   boutonPlusPetit.userData.action = "plus_petit";
   boutonPlusGrand.userData.action = "plus_grand";
@@ -164,8 +168,9 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece }
   function disposer() {
     sphereMono.scale.setScalar(rayonMono);
     const d = distanceReperes();
-    for (const etiquette of reperes.children as THREE.Sprite[]) {
-      placer(etiquette, direction(etiquette.userData.yaw, etiquette.userData.pitch), d, 1 / 3);
+    for (const objet of reperes.children) {
+      if (objet.userData.disposer) objet.userData.disposer(d);
+      else placer(objet as THREE.Sprite, direction(objet.userData.yaw, objet.userData.pitch), d, 1 / 3);
     }
     const dBoutons = Math.min(1.6, d);
     placer(boutonPlusPetit, direction(-0.42, -0.85), dBoutons, 1 / 4);
@@ -190,6 +195,241 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece }
   let textureActuelle: THREE.Texture | null = null;
   let chargementEnCours = "";
 
+  const videos = new Set<HTMLVideoElement>();
+  let fiche: THREE.Sprite | null = null;
+
+  function libererObjet(objet: THREE.Object3D) {
+    objet.traverse((o) => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const materiau = m.material as THREE.Material & { map?: THREE.Texture | null };
+      materiau?.map?.dispose();
+      materiau?.dispose?.();
+    });
+  }
+
+  function viderReperes() {
+    for (const v of videos) {
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+    }
+    videos.clear();
+    for (const ancien of [...reperes.children]) libererObjet(ancien);
+    reperes.clear();
+    fermerFiche();
+  }
+
+  function fermerFiche() {
+    if (!fiche) return;
+    monde.remove(fiche);
+    libererObjet(fiche);
+    fiche = null;
+  }
+
+  // Fiche d'un objet, dessinee sur un canvas : photo a gauche, textes a droite.
+  function ouvrirFiche(h: Hotspot360) {
+    fermerFiche();
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 576;
+    const c = canvas.getContext("2d")!;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const dessiner = (image?: HTMLImageElement) => {
+      c.clearRect(0, 0, 1024, 576);
+      c.fillStyle = "rgba(15,23,42,0.92)";
+      c.beginPath();
+      c.roundRect(0, 0, 1024, 576, 40);
+      c.fill();
+      let x = 48;
+      if (image) {
+        const l = 400;
+        const echelle = Math.max(l / image.width, 480 / image.height);
+        c.save();
+        c.beginPath();
+        c.roundRect(48, 48, l, 480, 24);
+        c.clip();
+        c.drawImage(image, 48 + (l - image.width * echelle) / 2, 48 + (480 - image.height * echelle) / 2, image.width * echelle, image.height * echelle);
+        c.restore();
+        x = 48 + l + 40;
+      }
+      const largeur = 1024 - x - 48;
+      let y = 110;
+      c.fillStyle = "#ffffff";
+      c.font = "700 50px system-ui, sans-serif";
+      c.fillText(h.label, x, y, largeur);
+      y += 64;
+      for (const [titre, valeur] of [
+        [t("visite_marque"), h.marque],
+        [t("visite_provenance"), h.provenance],
+      ]) {
+        if (!valeur) continue;
+        c.font = "600 24px system-ui, sans-serif";
+        c.fillStyle = "rgba(255,255,255,0.65)";
+        c.fillText(String(titre).toUpperCase(), x, y);
+        c.font = "600 34px system-ui, sans-serif";
+        c.fillStyle = "#ffffff";
+        c.fillText(valeur, x, y + 40, largeur);
+        y += 92;
+      }
+      c.font = "400 30px system-ui, sans-serif";
+      c.fillStyle = "rgba(255,255,255,0.9)";
+      let ligne = "";
+      for (const mot of (h.description || "").split(/\s+/)) {
+        if (y > 540) break;
+        if (c.measureText(ligne + mot).width > largeur && ligne) {
+          c.fillText(ligne, x, y);
+          y += 40;
+          ligne = "";
+        }
+        ligne += mot + " ";
+      }
+      if (ligne && y <= 540) c.fillText(ligne, x, y);
+      texture.needsUpdate = true;
+    };
+    dessiner();
+    if (h.imageUrl) {
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.onload = () => dessiner(image);
+      image.src = h.imageUrl;
+    }
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true }));
+    sprite.renderOrder = 20;
+    sprite.userData.action = "fermer_fiche";
+    const d = Math.min(1.4, distanceReperes() * 0.7);
+    sprite.position.copy(direction(h.yaw, Math.max(-0.3, Math.min(0.3, h.pitch)))).multiplyScalar(d);
+    sprite.scale.set(d * 0.75, d * 0.75 * (576 / 1024), 1);
+    fiche = sprite;
+    monde.add(sprite);
+  }
+
+  function creerVideo(url: string): HTMLVideoElement {
+    const video = document.createElement("video");
+    video.src = url;
+    video.crossOrigin = "anonymous";
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.play().catch(() => {});
+    videos.add(video);
+    return video;
+  }
+
+  // Plan qui fait face au visiteur, dans la direction du repere.
+  function planFace(objet: THREE.Object3D, yaw: number, pitch: number, d: number) {
+    objet.position.copy(direction(yaw, pitch)).multiplyScalar(d);
+    objet.lookAt(0, 0, 0);
+  }
+
+  function ajouterRepere(h: Hotspot360) {
+    const type = typeRepere(h);
+    if (type === "piece" || type === "deplacement") {
+      if (!h.panoramaCible) return;
+      const cible = panoramas.find((p) => p.url === h.panoramaCible);
+      const etiquette =
+        type === "piece"
+          ? creerEtiquette(cible?.nom || h.label, t("visite_vers"), "rgba(15,23,42,0.75)")
+          : creerEtiquette(h.label || t("visite_avancer"), "↑", "rgba(255,255,255,0.88)", "#0f172a");
+      etiquette.userData.cible = h.panoramaCible;
+      etiquette.userData.yaw = h.yaw;
+      etiquette.userData.pitch = h.pitch;
+      reperes.add(etiquette);
+    } else if (type === "objet") {
+      const etiquette = creerEtiquette(h.label, "i", "rgba(255,255,255,0.88)", "#0f172a");
+      etiquette.userData.yaw = h.yaw;
+      etiquette.userData.pitch = h.pitch;
+      etiquette.userData.fiche = h;
+      reperes.add(etiquette);
+    } else if (type === "hologramme" && h.imageUrl) {
+      const groupe = new THREE.Group();
+      const materiau = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const plan = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), materiau);
+      chargeur.loadAsync(h.imageUrl).then((texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        materiau.map = texture;
+        materiau.needsUpdate = true;
+        plan.userData.ratio = texture.image.height / texture.image.width;
+        disposer();
+      }).catch(() => {});
+      // Halo lumineux derriere l'image.
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 128;
+      const c = canvas.getContext("2d")!;
+      const degrade = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+      degrade.addColorStop(0, "rgba(147,197,253,0.55)");
+      degrade.addColorStop(1, "rgba(147,197,253,0)");
+      c.fillStyle = degrade;
+      c.fillRect(0, 0, 128, 128);
+      const halo = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      halo.position.z = -0.02;
+      groupe.add(halo, plan);
+      if (h.label) {
+        const texte = creerEtiquette(h.label, "", "rgba(15,23,42,0.6)");
+        groupe.add(texte);
+        groupe.userData.texte = texte;
+      }
+      groupe.userData.flotte = true;
+      groupe.userData.disposer = (d: number) => {
+        const largeur = d * ((h.taille || 220) / 220) * 0.42;
+        const hauteur = largeur * (plan.userData.ratio || 1);
+        plan.scale.set(largeur, hauteur, 1);
+        halo.scale.set(largeur * 1.6, hauteur * 1.6, 1);
+        const texte = groupe.userData.texte as THREE.Sprite | undefined;
+        if (texte) {
+          texte.position.set(0, -hauteur / 2 - largeur * 0.12, 0.01);
+          texte.scale.set(largeur * 0.8, largeur * 0.32, 1);
+        }
+        planFace(groupe, h.yaw, h.pitch, d * 0.95);
+        groupe.userData.base = groupe.position.clone();
+      };
+      reperes.add(groupe);
+    } else if (type === "video" && h.videoUrl) {
+      const video = creerVideo(h.videoUrl);
+      const texture = new THREE.VideoTexture(video);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const materiau = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+      let ecran: THREE.Mesh;
+      if (h.coins && h.coins.length === 4) {
+        const geometrie = new THREE.BufferGeometry();
+        geometrie.setAttribute("uv", new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
+        geometrie.setIndex([0, 3, 1, 1, 3, 2]);
+        ecran = new THREE.Mesh(geometrie, materiau);
+        ecran.userData.disposer = (d: number) => {
+          const points = h.coins!.flatMap((p) => direction(p.yaw, p.pitch).multiplyScalar(d * 0.97).toArray());
+          geometrie.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+          geometrie.computeBoundingSphere();
+        };
+      } else {
+        ecran = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5625), materiau);
+        ecran.userData.disposer = (d: number) => {
+          const largeur = d * ((h.taille || 320) / 320) * 0.6;
+          ecran.scale.set(largeur, largeur, 1);
+          planFace(ecran, h.yaw, h.pitch, d * 0.95);
+        };
+      }
+      ecran.userData.video = video;
+      reperes.add(ecran);
+    } else if (type === "mesure" && h.fin) {
+      const fin = h.fin;
+      const ligne = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.08, gapSize: 0.05, depthTest: false }));
+      ligne.renderOrder = 5;
+      const cote = creerEtiquette(h.label, "", "rgba(255,255,255,0.92)", "#0f172a");
+      ligne.add(cote);
+      ligne.userData.disposer = (d: number) => {
+        ligne.geometry.setFromPoints([direction(h.yaw, h.pitch).multiplyScalar(d * 0.97), direction(fin.yaw, fin.pitch).multiplyScalar(d * 0.97)]);
+        ligne.computeLineDistances();
+        const m = milieu({ yaw: h.yaw, pitch: h.pitch }, fin);
+        placer(cote, direction(m.yaw, m.pitch), d * 0.95, 1 / 6);
+      };
+      reperes.add(ligne);
+    }
+  }
+
   async function afficherPiece(url: string) {
     chargementEnCours = url;
     const texture = await chargeur.loadAsync(url);
@@ -211,19 +451,8 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece }
     textureActuelle?.dispose();
     textureActuelle = texture;
 
-    for (const ancien of reperes.children as THREE.Sprite[]) {
-      ancien.material.map?.dispose();
-      ancien.material.dispose();
-    }
-    reperes.clear();
-    for (const hotspot of pieceActuelle?.hotspots || []) {
-      const cible = panoramas.find((p) => p.url === hotspot.panoramaCible);
-      const etiquette = creerEtiquette(cible?.nom || hotspot.label, "Vers", "rgba(15,23,42,0.75)");
-      etiquette.userData.cible = hotspot.panoramaCible;
-      etiquette.userData.yaw = hotspot.yaw;
-      etiquette.userData.pitch = hotspot.pitch;
-      reperes.add(etiquette);
-    }
+    viderReperes();
+    for (const hotspot of pieceActuelle?.hotspots || []) ajouterRepere(hotspot);
     disposer();
     onChangementPiece(url);
   }
@@ -245,14 +474,23 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece }
       if (action === "quitter") session.end();
       else if (action === "plus_petit") changerTaille(1 / 1.2);
       else if (action === "plus_grand") changerTaille(1.2);
+      else if (action === "fermer_fiche") fermerFiche();
       else if (vise.userData.cible) afficherPiece(vise.userData.cible).catch(() => {});
+      else if (vise.userData.fiche) ouvrirFiche(vise.userData.fiche);
+      else if (vise.userData.video) {
+        const video = vise.userData.video as HTMLVideoElement;
+        video.muted = !video.muted;
+        video.play().catch(() => {});
+      }
     });
     scene.add(manette);
     return manette;
   });
 
   function cliquables(): THREE.Object3D[] {
-    return [...reperes.children, ...boutons.filter((b) => b.visible)];
+    const liste: THREE.Object3D[] = reperes.children.filter((o) => o.userData.cible || o.userData.fiche || o.userData.video);
+    if (fiche) liste.push(fiche);
+    return [...liste, ...boutons.filter((b) => b.visible)];
   }
 
   function objetVise(manette: THREE.XRTargetRaySpace): THREE.Object3D | null {
@@ -271,11 +509,22 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece }
 
     // Survol : l'etiquette visee grossit et se teinte.
     const vises = new Set(manettes.map((m) => objetVise(m)).filter(Boolean));
-    for (const objet of cliquables() as THREE.Sprite[]) {
+    for (const objet of cliquables()) {
       const survole = vises.has(objet);
-      objet.material.color.copy(survole ? COULEUR_SURVOL : BLANC);
-      const largeur = (objet.userData.largeur || 1) * (survole ? 1.15 : 1);
-      objet.scale.set(largeur, largeur * 0.4, 1);
+      const materiau = (objet as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      materiau.color?.copy(survole ? COULEUR_SURVOL : BLANC);
+      if (objet instanceof THREE.Sprite && objet.userData.largeur && objet !== fiche) {
+        const largeur = objet.userData.largeur * (survole ? 1.15 : 1);
+        objet.scale.set(largeur, largeur * 0.4, 1);
+      }
+    }
+    // Hologrammes : flottent doucement.
+    const temps = performance.now() / 1000;
+    for (const objet of reperes.children) {
+      if (objet.userData.flotte && objet.userData.base) {
+        objet.position.copy(objet.userData.base);
+        objet.position.y += Math.sin(temps * 1.6) * 0.03 * (objet.userData.base as THREE.Vector3).length();
+      }
     }
     renderer.render(scene, camera);
   });
@@ -287,6 +536,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece }
   await new Promise<void>((resolve) => session.addEventListener("end", () => resolve(), { once: true }));
 
   renderer.setAnimationLoop(null);
+  viderReperes();
   (textureActuelle as THREE.Texture | null)?.dispose();
   scene.traverse((objet) => {
     const maillage = objet as THREE.Mesh;

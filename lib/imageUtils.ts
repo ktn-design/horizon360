@@ -102,3 +102,28 @@ export async function uploaderMaquette3D(fichier: File): Promise<string> {
   const { data } = supabase.storage.from("maquettes").getPublicUrl(nomFichier);
   return data.publicUrl;
 }
+
+// Video d'une visite 360 (ecran flottant ou plaque sur un mur) : .mp4 conseille.
+export const POIDS_MAX_VIDEO = 50 * 1024 * 1024;
+
+export async function uploaderVideo(fichier: File): Promise<string> {
+  if (!/\.(mp4|webm|mov)$/i.test(fichier.name)) {
+    throw new Error("Fichier « " + fichier.name + " » refuse : la video doit etre au format .mp4 (ou .webm / .mov).");
+  }
+  if (fichier.size > POIDS_MAX_VIDEO) {
+    throw new Error(
+      "Video trop lourde (" + Math.round(fichier.size / 1024 / 1024) + " Mo, maximum 50 Mo). Raccourcissez-la ou reduisez sa qualite (720p suffit), par exemple avec l'application gratuite HandBrake."
+    );
+  }
+  const extension = fichier.name.split(".").pop()!.toLowerCase();
+  const type = extension === "webm" ? "video/webm" : extension === "mov" ? "video/quicktime" : "video/mp4";
+  const nomFichier = Date.now() + "-" + Math.random().toString(36).slice(2) + "." + extension;
+  const { error } = await supabase.storage.from("videos").upload(nomFichier, fichier, { contentType: type, cacheControl: "31536000" });
+  if (error) {
+    if (/bucket not found/i.test(error.message)) {
+      throw new Error("L'espace de stockage « videos » n'existe pas encore : appliquez le script supabase/migrations/20261216_videos_visites.sql dans Supabase > SQL Editor.");
+    }
+    throw new Error(messageErreurPhoto(error as { message: string; statusCode?: string }, fichier.name).replace("Photo", "Video"));
+  }
+  return supabase.storage.from("videos").getPublicUrl(nomFichier).data.publicUrl;
+}

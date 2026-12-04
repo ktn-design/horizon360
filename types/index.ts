@@ -12,12 +12,41 @@ export interface Localisation {
   quartier?: string;
 }
 
+// Types de reperes d'une visite 360 (absent = "piece", pour les visites deja creees).
+// piece : vers une autre piece | deplacement : fleche au sol vers un autre point de la meme piece
+// lien : site, video ou autre bien | objet : fiche (photo, marque, provenance...)
+// hologramme : image publicitaire flottante | video : ecran flottant ou plaque sur un mur
+// mesure : cote entre deux points (« 3 m »)
+export type TypeRepere360 = "piece" | "deplacement" | "lien" | "objet" | "hologramme" | "video" | "mesure";
+
+export interface PositionVue {
+  yaw: number;
+  pitch: number;
+}
+
 export interface Hotspot360 {
   id: string;
   yaw: number;
   pitch: number;
   label: string;
+  // Adresse de la photo 360 visee (piece, deplacement). Vide pour les autres types.
   panoramaCible: string;
+  type?: TypeRepere360;
+  // Lien (repere-lien), ou lien optionnel d'un hologramme.
+  lienUrl?: string;
+  // Photo de l'objet, image de l'hologramme.
+  imageUrl?: string;
+  marque?: string;
+  provenance?: string;
+  description?: string;
+  // Video : fichier .mp4 / .webm.
+  videoUrl?: string;
+  // Video plaquee sur un mur : les 4 coins (haut gauche, haut droit, bas droit, bas gauche).
+  coins?: PositionVue[];
+  // Largeur d'un hologramme ou d'une video flottante, en pixels a zoom moyen.
+  taille?: number;
+  // Mesure : second point de la cote (le premier est yaw/pitch).
+  fin?: PositionVue;
 }
 
 // Extra payant propose par un hotel ou une salle (petit-dejeuner, kayak, traiteur...).

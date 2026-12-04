@@ -49,7 +49,7 @@ export default function Visite360ChambrePage({ params }: { params: Promise<{ id:
 
       <h1 className="mb-2 text-3xl font-bold">Visite 360 : {chambre.nom}</h1>
       <p className="mb-8 text-slate-400">
-        Ajoute une photo 360 par angle/piece, puis clique sur "+ Ajouter un repere" et clique sur l'image pour placer un point qui menera vers une autre vue.
+        Ajoutez une photo 360 par pièce (ou par point de vue), puis choisissez un outil (pièce, avancer, fiche objet, lien, hologramme, vidéo, mesure) et cliquez directement dans la vue 360 : le repère est posé exactement à cet endroit.
       </p>
 
       <EditeurVisite360 panoramas={panoramas} onChange={sauvegarder} />

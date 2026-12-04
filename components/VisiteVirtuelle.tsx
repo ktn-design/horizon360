@@ -1,23 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Marker } from "@photo-sphere-viewer/markers-plugin";
 import { Viewer } from "@photo-sphere-viewer/core";
 import { MarkersPlugin } from "@photo-sphere-viewer/markers-plugin";
 import { GyroscopePlugin } from "@photo-sphere-viewer/gyroscope-plugin";
 import "@photo-sphere-viewer/core/index.css";
 import "@photo-sphere-viewer/markers-plugin/index.css";
-import { Panorama360, RepereMaquette } from "@/types";
+import { Hotspot360, Panorama360, RepereMaquette } from "@/types";
 import VisionneuseMaquette3D from "./VisionneuseMaquette3D";
 import { sourceAffichage } from "@/lib/panoramaStereo";
 import Link from "next/link";
+import { useLanguage } from "@/lib/LanguageContext";
+import { STYLES_REPERES, construireMarqueurs, iconePourPiece, idRepere, ouvrirLien, svg, typeRepere } from "@/lib/marqueurs360";
 
-export interface Hotspot {
-  id: string;
-  yaw: number;
-  pitch: number;
-  label: string;
-  panoramaCible: string;
-}
+export type Hotspot = Hotspot360;
 
 interface VisiteVirtuelleProps {
   panoramaUrl: string;
@@ -38,83 +35,6 @@ export interface EmplacementAppartement {
   repere: RepereMaquette;
 }
 
-// Icones au trait (style Lucide, licence ISC), dessinees en blanc sur les reperes.
-const ICONES: Record<string, string> = {
-  lit: '<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/>',
-  canape: '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M4 18v2"/><path d="M20 18v2"/><path d="M12 4v9"/>',
-  marmite: '<path d="M2 12h20"/><path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="m4 8 16-4"/><path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/>',
-  bain: '<path d="M9 6 6.5 3.5a1.5 1.5 0 0 0-1-.5C4.683 3 4 3.683 4 4.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><line x1="10" x2="8" y1="5" y2="7"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="7" x2="7" y1="19" y2="21"/><line x1="17" x2="17" y1="19" y2="21"/>',
-  couverts: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
-  bureau: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
-  vagues: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
-  arbre: '<path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"/><path d="M7 16v6"/><path d="M13 19v3"/><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"/>',
-  soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
-  porte: '<path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>',
-  voiture: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
-  etincelles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
-  fleche: '<path d="M7 17 17 7"/><path d="M7 7h10v10"/>',
-  gyroscope: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
-  immeuble: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
-  casque: '<path d="M2 9a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-3.5l-2-2.5a.7.7 0 0 0-1 0l-2 2.5H5a3 3 0 0 1-3-3z"/><circle cx="8" cy="12" r="1.6"/><circle cx="16" cy="12" r="1.6"/>',
-};
-
-// L'ordre compte : "salle de bain" et "salle a manger" doivent passer avant "salle".
-const REGLES_ICONES: [RegExp, string][] = [
-  [/salle de bain|salle d'eau|sdb|bain|douche|toilette|\bwc\b|bathroom|shower/, "bain"],
-  [/salle a manger|dining|repas/, "couverts"],
-  [/chambre|suite|dortoir|bedroom|\bbed/, "lit"],
-  [/cuisine|kitchen|kitchenette/, "marmite"],
-  [/salon|sejour|living|lounge|detente/, "canape"],
-  [/bureau|office|etude|travail/, "bureau"],
-  [/piscine|pool|spa|jacuzzi/, "vagues"],
-  [/jardin|garden|cour|parc/, "arbre"],
-  [/balcon|terrasse|toit|rooftop|exterieur|veranda|patio/, "soleil"],
-  [/garage|parking/, "voiture"],
-  [/entree|hall|couloir|corridor|vestibule|escalier|porte|accueil|reception/, "porte"],
-  [/salle|scene|evenement|fete|ceremonie|ballroom|conference/, "etincelles"],
-  [/restaurant|bar|cafe/, "couverts"],
-];
-
-function normaliser(texte: string): string {
-  return texte.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
-
-function iconePourPiece(...textes: string[]): string {
-  const texte = normaliser(textes.join(" "));
-  const regle = REGLES_ICONES.find(([motif]) => motif.test(texte));
-  return regle ? regle[1] : "fleche";
-}
-
-function svg(nomIcone: string): string {
-  return (
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    ICONES[nomIcone] +
-    "</svg>"
-  );
-}
-
-function echapper(texte: string): string {
-  return texte.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
-function construireMarqueurs(hotspots: Hotspot[], panoramas: Panorama360[]) {
-  return hotspots.map((hotspot) => {
-    const cible = panoramas.find((p) => p.url === hotspot.panoramaCible);
-    const nom = cible?.nom || hotspot.label;
-    const icone = iconePourPiece(cible?.nom || "", hotspot.label);
-    return {
-      id: hotspot.id,
-      position: { yaw: hotspot.yaw, pitch: hotspot.pitch },
-      html:
-        "<div class='h360-repere'>" +
-        "<div class='h360-repere-icone'>" + svg(icone) + "</div>" +
-        "<div class='h360-repere-etiquette'><span class='h360-repere-vers'>Vers</span><span class='h360-repere-nom'>" + echapper(nom) + "</span></div>" +
-        "</div>",
-      anchor: "center center",
-    };
-  });
-}
-
 const AUCUNE_PIECE: Panorama360[] = [];
 
 // Safari iOS ajoute requestPermission() sur DeviceOrientationEvent (absent des types standards).
@@ -128,7 +48,13 @@ export default function VisiteVirtuelle({
   adresseQuitter,
   emplacement,
 }: VisiteVirtuelleProps) {
+  const { t } = useLanguage();
+  const tRef = useRef(t);
   const [emplacementOuvert, setEmplacementOuvert] = useState(false);
+  // Fiche d'un objet (table, television...) ouverte par un clic sur son repere.
+  const [fiche, setFiche] = useState<Hotspot360 | null>(null);
+  // Deplacement A -> B : la vue « avance » vers la fleche avant de changer de photo.
+  const avanceeRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const urlAfficheeRef = useRef(panoramaUrl);
@@ -152,6 +78,7 @@ export default function VisiteVirtuelle({
     hotspotsRef.current = hotspots;
     onChangerPanoramaRef.current = onChangerPanorama;
     panoramasRef.current = panoramas;
+    tRef.current = t;
   });
 
   useEffect(() => {
@@ -175,9 +102,10 @@ export default function VisiteVirtuelle({
         panoramas: panoramasRef.current,
         urlDepart: urlAfficheeRef.current,
         onChangementPiece: (url) => onChangerPanoramaRef.current(url),
+        t: tRef.current,
       });
     } catch (err) {
-      alert("Impossible d'ouvrir la visite en realite virtuelle : " + (err instanceof Error ? err.message : String(err)));
+      alert(tRef.current("visite_vr_erreur") + (err instanceof Error ? err.message : String(err)));
     }
     setEnVR(false);
   }
@@ -203,7 +131,7 @@ export default function VisiteVirtuelle({
     const viewer = new Viewer({
       container: containerRef.current,
       plugins: [
-        [MarkersPlugin, { markers: construireMarqueurs(hotspotsRef.current, panoramas) }],
+        [MarkersPlugin, { markers: construireMarqueurs(hotspotsRef.current, panoramas, tRef.current) }],
         [GyroscopePlugin, {}],
       ],
       navbar: ["zoom", "fullscreen"],
@@ -220,9 +148,50 @@ export default function VisiteVirtuelle({
 
     const markersPlugin = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
     markersPlugin.addEventListener("select-marker", (e) => {
-      const hotspot = hotspotsRef.current.find((h) => h.id === e.marker.id);
-      if (hotspot) onChangerPanoramaRef.current(hotspot.panoramaCible);
+      const hotspot = hotspotsRef.current.find((h) => h.id === idRepere(e.marker.id));
+      if (!hotspot) return;
+      switch (typeRepere(hotspot)) {
+        case "piece":
+          if (hotspot.panoramaCible) onChangerPanoramaRef.current(hotspot.panoramaCible);
+          break;
+        case "deplacement":
+          if (!hotspot.panoramaCible) break;
+          // On « marche » vers la fleche (zoom dans sa direction), puis la photo prise au point B apparait.
+          avanceeRef.current = true;
+          viewer
+            .animate({ yaw: hotspot.yaw, pitch: Math.max(-0.35, Math.min(0.1, hotspot.pitch + 0.25)), zoom: 85, speed: 650 })
+            .then(() => onChangerPanoramaRef.current(hotspot.panoramaCible))
+            .catch(() => onChangerPanoramaRef.current(hotspot.panoramaCible));
+          break;
+        case "lien":
+          ouvrirLien(hotspot.lienUrl || "");
+          break;
+        case "objet":
+          setFiche(hotspot);
+          break;
+        case "hologramme":
+          if (hotspot.lienUrl) ouvrirLien(hotspot.lienUrl);
+          break;
+        case "video":
+          basculerSon(e.marker);
+          break;
+      }
     });
+
+    // Video : muette au depart (exigence des navigateurs), le son s'active au toucher.
+    function basculerSon(marqueur: Marker) {
+      let video: HTMLVideoElement | null = null;
+      try {
+        video = marqueur.video;
+      } catch {
+        video = null;
+      }
+      video = video || marqueur.domElement?.querySelector("video") || null;
+      if (!video) return;
+      video.muted = !video.muted;
+      if (video.paused) video.play().catch(() => {});
+      marqueur.domElement?.querySelector(".h360-ecran")?.classList.toggle("h360-ecran-sonore", !video.muted);
+    }
 
     const gyroscopePlugin = viewer.getPlugin(GyroscopePlugin) as GyroscopePlugin;
 
@@ -285,24 +254,31 @@ export default function VisiteVirtuelle({
     const markersPlugin = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
 
     if (panoramaUrl === urlAfficheeRef.current) {
-      markersPlugin.setMarkers(construireMarqueurs(hotspots, panoramas));
+      markersPlugin.setMarkers(construireMarqueurs(hotspots, panoramas, t));
       return;
     }
 
     urlAfficheeRef.current = panoramaUrl;
+    setFiche(null);
     markersPlugin.clearMarkers();
+    const apresAvancee = avanceeRef.current;
+    avanceeRef.current = false;
     sourceAffichage(panoramaUrl, panoramas.find((p) => p.url === panoramaUrl)?.stereo)
       .then((source) => {
         if (urlAfficheeRef.current !== panoramaUrl) return;
-        return viewer.setPanorama(source, { transition: { speed: 900, rotation: false, effect: "fade" } });
+        // Apres un deplacement, on garde la direction du regard et on revient au zoom normal.
+        return viewer.setPanorama(source, {
+          transition: { speed: apresAvancee ? 600 : 900, rotation: false, effect: "fade" },
+          ...(apresAvancee ? { zoom: 0, position: { yaw: viewer.getPosition().yaw, pitch: 0 } } : {}),
+        });
       })
       .then(() => {
         if (urlAfficheeRef.current === panoramaUrl) {
-          markersPlugin.setMarkers(construireMarqueurs(hotspotsRef.current, panoramas));
+          markersPlugin.setMarkers(construireMarqueurs(hotspotsRef.current, panoramas, tRef.current));
         }
       })
       .catch(() => {});
-  }, [panoramaUrl, hotspots, panoramas]);
+  }, [panoramaUrl, hotspots, panoramas, t]);
 
   function basculerGyroscope() {
     const viewer = viewerRef.current;
@@ -323,11 +299,11 @@ export default function VisiteVirtuelle({
             gyroVouluRef.current = true;
             gyroscopePlugin.start().catch(() => {});
           } else {
-            alert("Permission refusee pour le gyroscope.");
+            alert(t("visite_gyro_refuse"));
           }
         })
         .catch(() => {
-          alert("Impossible d'activer le gyroscope sur cet appareil.");
+          alert(t("visite_gyro_impossible"));
         });
       return;
     }
@@ -340,7 +316,7 @@ export default function VisiteVirtuelle({
 
   return (
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
-      <style>{STYLES}</style>
+      <style>{STYLES_REPERES + STYLES}</style>
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
 
       {pieceActuelle && (
@@ -352,18 +328,18 @@ export default function VisiteVirtuelle({
 
       <div className="h360-barre-haut">
         <Link href={adresseQuitter} className="h360-bouton-quitter">
-          Quitter la visite
+          {t("quitter_visite")}
         </Link>
         {vrPossible && (
           <button type="button" onClick={ouvrirVR} disabled={enVR} className="h360-bouton-vr">
             <span dangerouslySetInnerHTML={{ __html: svg("casque") }} />
-            {enVR ? "Visite en cours dans le casque" : "Voir en VR"}
+            {enVR ? t("visite_vr_en_cours") : t("visite_voir_vr")}
           </button>
         )}
         {emplacement && (
           <button type="button" onClick={() => setEmplacementOuvert(true)} className="h360-bouton-quitter h360-bouton-situer">
             <span dangerouslySetInnerHTML={{ __html: svg("immeuble") }} />
-            Situer l&apos;appartement
+            {t("visite_situer")}
           </button>
         )}
       </div>
@@ -374,10 +350,10 @@ export default function VisiteVirtuelle({
             <div className="h360-fenetre-entete">
               <div>
                 <p className="h360-fenetre-surtitre">{emplacement.nomImmeuble}</p>
-                <p className="h360-fenetre-titre">Emplacement de l&apos;appartement « {emplacement.repere.libelle} »</p>
+                <p className="h360-fenetre-titre">{t("visite_emplacement")} « {emplacement.repere.libelle} »</p>
               </div>
               <button type="button" onClick={() => setEmplacementOuvert(false)} className="h360-bouton-quitter">
-                Revenir a la visite
+                {t("visite_revenir")}
               </button>
             </div>
             <VisionneuseMaquette3D
@@ -392,6 +368,43 @@ export default function VisiteVirtuelle({
         </div>
       )}
 
+      {fiche && (
+        <div className="h360-fiche" role="dialog" aria-label={fiche.label}>
+          <button type="button" onClick={() => setFiche(null)} className="h360-fiche-fermer" aria-label={t("visite_fermer")}>
+            ×
+          </button>
+          {fiche.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={fiche.imageUrl} alt={fiche.label} className="h360-fiche-photo" />
+          )}
+          <div className="h360-fiche-corps">
+            <p className="h360-fiche-titre">{fiche.label}</p>
+            {(fiche.marque || fiche.provenance) && (
+              <dl className="h360-fiche-infos">
+                {fiche.marque && (
+                  <div>
+                    <dt>{t("visite_marque")}</dt>
+                    <dd>{fiche.marque}</dd>
+                  </div>
+                )}
+                {fiche.provenance && (
+                  <div>
+                    <dt>{t("visite_provenance")}</dt>
+                    <dd>{fiche.provenance}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            {fiche.description && <p className="h360-fiche-texte">{fiche.description}</p>}
+            {fiche.lienUrl && (
+              <button type="button" onClick={() => ouvrirLien(fiche.lienUrl || "")} className="h360-fiche-lien">
+                {t("visite_voir_lien")} →
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {gyroDisponible && (
         <button
           type="button"
@@ -400,7 +413,7 @@ export default function VisiteVirtuelle({
           aria-pressed={gyroActif}
         >
           <span dangerouslySetInnerHTML={{ __html: svg("gyroscope") }} />
-          {gyroActif ? "Gyroscope actif" : "Activer le gyroscope"}
+          {gyroActif ? t("visite_gyro_actif") : t("visite_gyro_activer")}
         </button>
       )}
     </div>
@@ -408,77 +421,6 @@ export default function VisiteVirtuelle({
 }
 
 const STYLES = `
-.h360-repere {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
-  color: #fff;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform .25s ease;
-}
-.h360-repere:hover { transform: translateY(-3px); }
-.h360-repere-icone {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, .42);
-  border: 1px solid rgba(255, 255, 255, .55);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .25);
-  transition: background .25s ease, border-color .25s ease;
-}
-.h360-repere-icone::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  border: 1px solid rgba(255, 255, 255, .7);
-  animation: h360-pulsation 2.4s ease-out infinite;
-  pointer-events: none;
-}
-.h360-repere:hover .h360-repere-icone {
-  background: rgba(255, 255, 255, .92);
-  border-color: #fff;
-  color: #0f172a;
-}
-.h360-repere-icone svg { width: 22px; height: 22px; }
-.h360-repere-etiquette {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 6px 14px 7px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, .5);
-  border: 1px solid rgba(255, 255, 255, .18);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
-  line-height: 1.15;
-  white-space: nowrap;
-}
-.h360-repere-vers {
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, .65);
-}
-.h360-repere-nom {
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: .01em;
-}
-@keyframes h360-pulsation {
-  0% { transform: scale(1); opacity: .8; }
-  80%, 100% { transform: scale(1.6); opacity: 0; }
-}
 .h360-piece-actuelle {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
@@ -593,8 +535,40 @@ const STYLES = `
 }
 .h360-bouton-vr:disabled { opacity: .7; cursor: default; }
 .h360-bouton-vr svg { width: 22px; height: 22px; }
-@media (prefers-reduced-motion: reduce) {
-  .h360-repere-icone::after { animation: none; }
-  .h360-repere { transition: none; }
+.h360-fiche {
+  position: absolute;
+  left: 50%;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 30;
+  transform: translateX(-50%);
+  display: flex;
+  width: min(560px, calc(100% - 32px));
+  max-height: min(60vh, 420px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, .88);
+  border: 1px solid rgba(255, 255, 255, .2);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
+  color: #fff;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.h360-fiche-photo { width: 40%; max-width: 220px; object-fit: cover; background: #fff; }
+.h360-fiche-corps { flex: 1; padding: 16px 44px 16px 18px; overflow-y: auto; }
+.h360-fiche-titre { font-size: 18px; font-weight: 700; color: #fff; }
+.h360-fiche-infos { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; }
+.h360-fiche-infos dt { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .65); }
+.h360-fiche-infos dd { font-weight: 600; color: #fff; }
+.h360-fiche-texte { margin-top: 10px; font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .9); white-space: pre-line; }
+.h360-fiche-lien { margin-top: 12px; padding: 7px 14px; border-radius: 999px; background: #fff; color: #0f172a; font-size: 13px; font-weight: 700; cursor: pointer; }
+.h360-fiche-fermer {
+  position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 999px;
+  background: rgba(255, 255, 255, .15); color: #fff; font-size: 20px; line-height: 1; cursor: pointer;
+}
+.h360-fiche-fermer:hover { background: rgba(255, 255, 255, .3); }
+@media (max-width: 520px) {
+  .h360-fiche { flex-direction: column; }
+  .h360-fiche-photo { width: 100%; max-width: none; max-height: 160px; }
 }
 `;

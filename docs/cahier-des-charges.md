@@ -115,7 +115,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
   - page Admin > Contrôle : jauges base, stockage et comptes selon le forfait, détail par espace et par table, demandes de suppression à approuver ou refuser avec un message ;
   - règles imposées dans la base (`20261215_controle_principal.sql`) : politiques de suppression, déclencheur des 10 maisons par 24 h, table `demandes_suppression`, fonction `capacite_site()`.
 
-### 12. Visite virtuelle 360 et casque VR (A faire)
+### 12. Visite virtuelle 360 et casque VR (Fait)
 1. **Précision des repères** : un repère posé sur une porte doit rester sur cette porte. On placera les repères directement dans la vue 360, au lieu de l'image à plat (`components/EditeurVisite360.tsx`).
 2. **Repères-liens** : vers un site, une vidéo ou un autre bien.
 3. **Fiches objets** : table, télévision, etc., avec photo, marque, provenance et description.
@@ -123,3 +123,8 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 5. **Vidéos dans la visite** : écran flottant ou plaqué sur un mur.
 6. **Déplacement A → B dans une même pièce** : flèche au sol, avec une photo 360 prise à chaque point.
 7. **Mesures** : cotes affichées dans la scène (« 3 m » au sol, « 4 m » de hauteur), saisies par l'admin.
+- Réalisé :
+  - éditeur avec la vue 360 elle-même (`components/EditeurVisite360.tsx`) : 8 outils, clic direct dans la vue, déplacement et modification des repères ;
+  - apparence commune des repères dans `lib/marqueurs360.ts` ; visite (`components/VisiteVirtuelle.tsx`) et casque (`lib/visiteVR.ts`) ; textes en français et en anglais ;
+  - les repères sont enregistrés dans la colonne `panoramas` ; les vidéos dans l'espace `videos` (`20261216_videos_visites.sql`) ;
+  - dans le casque, les liens vers d'autres sites ne s'ouvrent pas.
