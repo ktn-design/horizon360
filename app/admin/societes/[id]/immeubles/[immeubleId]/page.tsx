@@ -120,29 +120,29 @@ export default function ModifierImmeublePage({ params }: { params: Promise<{ id:
       <form onSubmit={enregistrer} className="max-w-4xl space-y-6">
         <div className="space-y-4 rounded-xl bg-slate-800 p-6">
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Nom de l&apos;immeuble</label>
+            <label className="label text-slate-300">Nom de l&apos;immeuble</label>
             <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Description</label>
+            <label className="label text-slate-300">Description</label>
             <textarea value={form.description} onChange={(e) => champ("description", e.target.value)} className="input min-h-28" />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-sm text-slate-300">Pays</label>
+              <label className="label text-slate-300">Pays</label>
               <SelectPays value={form.pays} onChange={(v) => champ("pays", v)} className="input" />
             </div>
             <div>
-              <label className="mb-1 block text-sm text-slate-300">Province/Etat</label>
+              <label className="label text-slate-300">Province/Etat</label>
               <input required value={form.province} onChange={(e) => champ("province", e.target.value)} className="input" />
             </div>
             <div>
-              <label className="mb-1 block text-sm text-slate-300">Ville</label>
+              <label className="label text-slate-300">Ville</label>
               <input required value={form.ville} onChange={(e) => champ("ville", e.target.value)} className="input" />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Quartier (optionnel)</label>
+            <label className="label text-slate-300">Quartier (optionnel)</label>
             <input value={form.quartier} onChange={(e) => champ("quartier", e.target.value)} className="input" />
           </div>
         </div>

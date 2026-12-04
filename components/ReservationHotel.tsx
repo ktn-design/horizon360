@@ -216,7 +216,7 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="mb-1 block text-sm text-slate-300">{t("resa_arrivee")}</label>
+            <label className="label text-slate-300">{t("resa_arrivee")}</label>
             <input
               required
               type="date"
@@ -227,7 +227,7 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">{t("resa_depart")}</label>
+            <label className="label text-slate-300">{t("resa_depart")}</label>
             <input
               required
               type="date"
@@ -245,7 +245,7 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
 
         {!chambreIdFixe && chambres.length > 0 && (
           <div>
-            <label className="mb-1 block text-sm text-slate-300">{t("resa_choisir_chambre")}</label>
+            <label className="label text-slate-300">{t("resa_choisir_chambre")}</label>
             <select
               required
               value={chambreId}
@@ -267,22 +267,22 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
         )}
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">{t("resa_nom_complet")}</label>
+          <label className="label text-slate-300">{t("resa_nom_complet")}</label>
           <input required value={nom} onChange={(e) => setNom(e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">{t("resa_email")}</label>
+          <label className="label text-slate-300">{t("resa_email")}</label>
           <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">{t("resa_telephone")}</label>
+          <label className="label text-slate-300">{t("resa_telephone")}</label>
           <input required value={telephone} onChange={(e) => setTelephone(e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">{t("resa_message_optionnel")}</label>
+          <label className="label text-slate-300">{t("resa_message_optionnel")}</label>
           <textarea value={message} onChange={(e) => setMessage(e.target.value)} className="input min-h-20" />
         </div>
 

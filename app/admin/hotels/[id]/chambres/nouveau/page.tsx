@@ -131,29 +131,29 @@ export default function NouvelleChambrePage({ params }: { params: Promise<{ id: 
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
         <div>
-          <label className="mb-1 block text-sm text-slate-300">Nom de la chambre</label>
+          <label className="label text-slate-300">Nom de la chambre</label>
           <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" placeholder="Chambre Deluxe" />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">Description</label>
+          <label className="label text-slate-300">Description</label>
           <textarea required value={form.description} onChange={(e) => champ("description", e.target.value)} className="input min-h-24" />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Prix par nuit</label>
+            <label className="label text-slate-300">Prix par nuit</label>
             <input required type="number" value={form.prixParNuit} onChange={(e) => champ("prixParNuit", e.target.value)} className="input" />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Capacite (personnes)</label>
+            <label className="label text-slate-300">Capacite (personnes)</label>
             <input required type="number" value={form.capacite} onChange={(e) => champ("capacite", e.target.value)} className="input" />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Type de lit</label>
+            <label className="label text-slate-300">Type de lit</label>
             <select value={form.typeLit} onChange={(e) => champ("typeLit", e.target.value)} className="input">
               <option value="">Non specifie</option>
               <option value="queen">Queen size</option>
@@ -162,7 +162,7 @@ export default function NouvelleChambrePage({ params }: { params: Promise<{ id: 
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Salles de bain</label>
+            <label className="label text-slate-300">Salles de bain</label>
             <input required type="number" min="0" value={form.sallesDeBain} onChange={(e) => champ("sallesDeBain", e.target.value)} className="input" />
           </div>
         </div>

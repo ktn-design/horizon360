@@ -658,11 +658,11 @@ function FormulaireNouvelleConversation({
         </button>
       </div>
       <div>
-        <label className="mb-1 block text-sm text-slate-600">{t("ec_sujet")}</label>
+        <label className="label text-slate-600">{t("ec_sujet")}</label>
         <input required maxLength={200} value={sujet} onChange={(e) => setSujet(e.target.value)} className="input" />
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
-        <label className="mb-1 block text-sm text-slate-600">{t("ec_votre_message")}</label>
+        <label className="label text-slate-600">{t("ec_votre_message")}</label>
         <textarea required maxLength={4000} value={message} onChange={(e) => setMessage(e.target.value)} className="input min-h-40 flex-1" />
       </div>
       {erreur && <p className="text-sm text-red-600">{t("ec_erreur_envoi")}</p>}
@@ -703,15 +703,15 @@ function FormulaireProfil({
   return (
     <form onSubmit={enregistrer} className="max-w-md space-y-4 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 p-6">
       <div>
-        <label className="mb-1 block text-sm text-slate-600">{t("ec_profil_email")}</label>
+        <label className="label text-slate-600">{t("ec_profil_email")}</label>
         <input value={email} disabled className="input opacity-70" />
       </div>
       <div>
-        <label className="mb-1 block text-sm text-slate-600">{t("ec_profil_nom")}</label>
+        <label className="label text-slate-600">{t("ec_profil_nom")}</label>
         <input value={nom} onChange={(e) => { setNom(e.target.value); setEtat(""); }} maxLength={120} className="input" />
       </div>
       <div>
-        <label className="mb-1 block text-sm text-slate-600">{t("ec_profil_telephone")}</label>
+        <label className="label text-slate-600">{t("ec_profil_telephone")}</label>
         <input value={telephone} onChange={(e) => { setTelephone(e.target.value); setEtat(""); }} maxLength={40} className="input" />
       </div>
       {etat === "ok" && <p className="text-sm text-emerald-600">{t("ec_enregistre")}</p>}

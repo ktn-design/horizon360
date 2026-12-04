@@ -71,7 +71,7 @@ export default function ChoixExtras({
 
       {besoinNombrePersonnes && (
         <div className="mt-3">
-          <label className="mb-1 block text-sm text-slate-300">{t("resa_nombre_personnes")}</label>
+          <label className="label text-slate-300">{t("resa_nombre_personnes")}</label>
           <input
             type="number"
             min="1"

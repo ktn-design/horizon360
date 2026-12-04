@@ -269,7 +269,7 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
         </div>
 
         <div className="rounded-xl bg-slate-800 p-5">
-          <label className="mb-1 block text-sm text-slate-300">Immeuble (appartement d&apos;un projet de promoteur)</label>
+          <label className="label text-slate-300">Immeuble (appartement d&apos;un projet de promoteur)</label>
           <select value={immeubleId} onChange={(e) => setImmeubleId(e.target.value)} className="input">
             <option value="">Aucun (maison independante)</option>
             {immeubles.map((im) => (
@@ -296,7 +296,7 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
 function Champ({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="mb-1 block text-sm text-slate-300">{label}</label>
+      <label className="label text-slate-300">{label}</label>
       {children}
     </div>
   );

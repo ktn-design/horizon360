@@ -126,7 +126,7 @@ export default function HotelsPage() {
 
       <div className="mb-10 flex flex-wrap items-end gap-6 rounded-xl bg-slate-800/90 p-6">
         <div>
-          <label className="mb-1 block text-sm text-slate-300">
+          <label className="label text-slate-300">
             {t("hotels_etoiles_min")} : {etoilesMin}
           </label>
           <input

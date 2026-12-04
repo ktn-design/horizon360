@@ -101,32 +101,32 @@ export default function ImmeublesAdminPage({ params }: { params: Promise<{ id: s
         <h2 className="text-xl font-semibold">Ajouter un immeuble</h2>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">Nom de l'immeuble</label>
+          <label className="label text-slate-300">Nom de l'immeuble</label>
           <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" placeholder="Grace Tower" />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">Description</label>
+          <label className="label text-slate-300">Description</label>
           <textarea value={form.description} onChange={(e) => champ("description", e.target.value)} className="input min-h-20" />
         </div>
 
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Pays</label>
+            <label className="label text-slate-300">Pays</label>
             <SelectPays value={form.pays} onChange={(v) => champ("pays", v)} className="input" />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Province/Etat</label>
+            <label className="label text-slate-300">Province/Etat</label>
             <input required value={form.province} onChange={(e) => champ("province", e.target.value)} className="input" />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Ville</label>
+            <label className="label text-slate-300">Ville</label>
             <input required value={form.ville} onChange={(e) => champ("ville", e.target.value)} className="input" />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">Quartier (optionnel)</label>
+          <label className="label text-slate-300">Quartier (optionnel)</label>
           <input value={form.quartier} onChange={(e) => champ("quartier", e.target.value)} className="input" />
         </div>
 

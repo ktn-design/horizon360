@@ -116,7 +116,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
 
       <div className="mb-10 flex flex-wrap gap-4 rounded-xl bg-slate-800/90 p-6">
         <div>
-          <label className="mb-1 block text-sm text-slate-300">{t("maisons_type")}</label>
+          <label className="label text-slate-300">{t("maisons_type")}</label>
           <select
             value={transactionFiltre}
             onChange={(e) => setTransactionFiltre(e.target.value)}
@@ -130,7 +130,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">
+          <label className="label text-slate-300">
             {t("maisons_prix_max")} : {(prixMax ?? plafond).toLocaleString("fr-CA")} $
           </label>
           <input
@@ -145,7 +145,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">
+          <label className="label text-slate-300">
             {t("maisons_chambres_min")} : {chambresMin}
           </label>
           <input

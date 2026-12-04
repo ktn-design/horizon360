@@ -91,21 +91,21 @@ export default function ContactPage() {
           {!user && (
             <>
               <div>
-                <label className="mb-1 block text-sm text-slate-300">{t("contact_nom")}</label>
+                <label className="label text-slate-300">{t("contact_nom")}</label>
                 <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" />
               </div>
               <div>
-                <label className="mb-1 block text-sm text-slate-300">{t("contact_email")}</label>
+                <label className="label text-slate-300">{t("contact_email")}</label>
                 <input required type="email" value={form.email} onChange={(e) => champ("email", e.target.value)} className="input" />
               </div>
               <div>
-                <label className="mb-1 block text-sm text-slate-300">{t("contact_telephone")}</label>
+                <label className="label text-slate-300">{t("contact_telephone")}</label>
                 <input value={form.telephone} onChange={(e) => champ("telephone", e.target.value)} className="input" />
               </div>
             </>
           )}
           <div>
-            <label className="mb-1 block text-sm text-slate-300">{t("contact_message")}</label>
+            <label className="label text-slate-300">{t("contact_message")}</label>
             <textarea required maxLength={4000} value={form.message} onChange={(e) => champ("message", e.target.value)} className="input min-h-32" />
           </div>
 

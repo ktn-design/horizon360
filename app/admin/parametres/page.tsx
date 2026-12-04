@@ -112,38 +112,38 @@ export default function ParametresPage() {
           <h2 className="text-xl font-semibold text-blue-400">Informations generales (affichees dans le pied de page)</h2>
 
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Nom du site</label>
+            <label className="label text-slate-300">Nom du site</label>
             <input value={form.nomSite} onChange={(e) => champ("nomSite", e.target.value)} className="input" />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Slogan / description courte</label>
+            <label className="label text-slate-300">Slogan / description courte</label>
             <input value={form.description} onChange={(e) => champ("description", e.target.value)} className="input" />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Texte "A propos"</label>
+            <label className="label text-slate-300">Texte "A propos"</label>
             <textarea value={form.texteAPropos} onChange={(e) => champ("texteAPropos", e.target.value)} className="input min-h-32" />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1 block text-sm text-slate-300">Email de contact</label>
+              <label className="label text-slate-300">Email de contact</label>
               <input value={form.email} onChange={(e) => champ("email", e.target.value)} className="input" />
             </div>
             <div>
-              <label className="mb-1 block text-sm text-slate-300">Telephone</label>
+              <label className="label text-slate-300">Telephone</label>
               <input value={form.telephone} onChange={(e) => champ("telephone", e.target.value)} className="input" />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1 block text-sm text-slate-300">WhatsApp (sans +)</label>
+              <label className="label text-slate-300">WhatsApp (sans +)</label>
               <input value={form.whatsapp} onChange={(e) => champ("whatsapp", e.target.value)} className="input" />
             </div>
             <div>
-              <label className="mb-1 block text-sm text-slate-300">Adresse</label>
+              <label className="label text-slate-300">Adresse</label>
               <input value={form.adresse} onChange={(e) => champ("adresse", e.target.value)} className="input" />
             </div>
           </div>
@@ -175,7 +175,7 @@ export default function ParametresPage() {
             {form.imageMaisonsUrl && <img src={form.imageMaisonsUrl} alt="" className="mt-3 h-32 w-full rounded-lg object-cover" />}
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Couleur du bouton Maisons</label>
+            <label className="label text-slate-300">Couleur du bouton Maisons</label>
             <input type="color" value={form.couleurBoutonMaisons} onChange={(e) => champ("couleurBoutonMaisons", e.target.value)} className="h-12 w-24 rounded-lg" />
           </div>
           <div>
@@ -202,7 +202,7 @@ export default function ParametresPage() {
             {form.imageHotelsUrl && <img src={form.imageHotelsUrl} alt="" className="mt-3 h-32 w-full rounded-lg object-cover" />}
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Couleur du bouton Hotels</label>
+            <label className="label text-slate-300">Couleur du bouton Hotels</label>
             <input type="color" value={form.couleurBoutonHotels} onChange={(e) => champ("couleurBoutonHotels", e.target.value)} className="h-12 w-24 rounded-lg" />
           </div>
           <div>
@@ -229,7 +229,7 @@ export default function ParametresPage() {
             {form.imageSallesUrl && <img src={form.imageSallesUrl} alt="" className="mt-3 h-32 w-full rounded-lg object-cover" />}
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Couleur du bouton Salles</label>
+            <label className="label text-slate-300">Couleur du bouton Salles</label>
             <input type="color" value={form.couleurBoutonSalles} onChange={(e) => champ("couleurBoutonSalles", e.target.value)} className="h-12 w-24 rounded-lg" />
           </div>
           <div>

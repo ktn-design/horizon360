@@ -51,15 +51,15 @@ export default function RecherchePage() {
 
       <form onSubmit={handleRecherche} className="mb-10 flex flex-wrap gap-4 rounded-xl bg-slate-800 p-6">
         <div>
-          <label className="mb-1 block text-sm text-slate-300">{t("recherche_pays")}</label>
+          <label className="label text-slate-300">{t("recherche_pays")}</label>
           <SelectPays value={pays} onChange={setPays} className="input w-48" />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-slate-300">{t("recherche_province")}</label>
+          <label className="label text-slate-300">{t("recherche_province")}</label>
           <input value={province} onChange={(e) => setProvince(e.target.value)} className="input w-40" placeholder="Quebec" />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-slate-300">{t("recherche_ville")}</label>
+          <label className="label text-slate-300">{t("recherche_ville")}</label>
           <input value={ville} onChange={(e) => setVille(e.target.value)} className="input w-40" placeholder="Montreal" />
         </div>
         <div className="flex items-end">

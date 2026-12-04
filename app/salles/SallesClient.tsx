@@ -124,7 +124,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
 
       <div className="mb-10 flex flex-wrap gap-4 rounded-xl bg-slate-800/90 p-6">
         <div>
-          <label className="mb-1 block text-sm text-slate-300">{t("salles_type_evenement")}</label>
+          <label className="label text-slate-300">{t("salles_type_evenement")}</label>
           <select
             value={evenementFiltre}
             onChange={(e) => setEvenementFiltre(e.target.value)}
@@ -138,7 +138,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">
+          <label className="label text-slate-300">
             {t("salles_capacite_min")} : {capaciteMin} {t("salles_personnes")}
           </label>
           <input
@@ -153,7 +153,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">
+          <label className="label text-slate-300">
             {t("salles_prix_max")} : {(prixMax ?? plafond).toLocaleString("fr-CA")} $
           </label>
           <input

@@ -83,7 +83,7 @@ export default function ApiPmsHotelPage({ params }: { params: Promise<{ id: stri
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
         <div>
-          <label className="mb-1 block text-sm text-slate-300">Systeme PMS</label>
+          <label className="label text-slate-300">Systeme PMS</label>
           <input
             value={form.nomSystemePms}
             onChange={(e) => champ("nomSystemePms", e.target.value)}
@@ -93,7 +93,7 @@ export default function ApiPmsHotelPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">URL de l'API</label>
+          <label className="label text-slate-300">URL de l'API</label>
           <input
             value={form.urlApi}
             onChange={(e) => champ("urlApi", e.target.value)}
@@ -103,7 +103,7 @@ export default function ApiPmsHotelPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">Cle API</label>
+          <label className="label text-slate-300">Cle API</label>
           <ChampMotDePasse
             value={form.cleApi}
             onChange={(e) => champ("cleApi", e.target.value)}

@@ -251,7 +251,7 @@ export default function ModifierHotelPage({ params }: { params: Promise<{ id: st
 function Champ({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="mb-1 block text-sm text-slate-300">{label}</label>
+      <label className="label text-slate-300">{label}</label>
       {children}
     </div>
   );

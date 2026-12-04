@@ -79,22 +79,22 @@ export default function SocietesAdminPage() {
         <h2 className="text-xl font-semibold">Ajouter une societe</h2>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">Nom de la societe</label>
+          <label className="label text-slate-300">Nom de la societe</label>
           <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" placeholder="Majengo Service" />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm text-slate-300">Description</label>
+          <label className="label text-slate-300">Description</label>
           <textarea value={form.description} onChange={(e) => champ("description", e.target.value)} className="input min-h-20" />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-sm text-slate-300">WhatsApp (sans +)</label>
+            <label className="label text-slate-300">WhatsApp (sans +)</label>
             <input value={form.whatsapp} onChange={(e) => champ("whatsapp", e.target.value)} className="input" />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-slate-300">Telephone</label>
+            <label className="label text-slate-300">Telephone</label>
             <input value={form.telephone} onChange={(e) => champ("telephone", e.target.value)} className="input" />
           </div>
         </div>
