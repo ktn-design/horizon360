@@ -7,10 +7,11 @@ import { getMaisons, getHotels } from "@/lib/store";
 import SelectPays from "@/components/SelectPays";
 import { Maison, Hotel } from "@/types";
 import { useLanguage } from "@/lib/LanguageContext";
-import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
+import { useHotelsVisibles } from "@/components/ReglagesSite";
 
 export default function RecherchePage() {
   const { t } = useLanguage();
+  const hotelsVisibles = useHotelsVisibles();
   const [pays, setPays] = useState("");
   const [province, setProvince] = useState("");
   const [ville, setVille] = useState("");
@@ -24,7 +25,7 @@ export default function RecherchePage() {
     e.preventDefault();
     setEnCours(true);
 
-    const [toutesMaisons, tousHotels] = await Promise.all([getMaisons(), HOTELS_VISIBLES ? getHotels() : Promise.resolve([] as Hotel[])]);
+    const [toutesMaisons, tousHotels] = await Promise.all([getMaisons(), hotelsVisibles ? getHotels() : Promise.resolve([] as Hotel[])]);
 
     const maisons = toutesMaisons.filter((m) => {
       const matchPays = pays === "" || m.localisation.pays.toLowerCase().includes(pays.toLowerCase());
@@ -84,7 +85,7 @@ export default function RecherchePage() {
             ))}
           </div>
 
-          {HOTELS_VISIBLES && (
+          {hotelsVisibles && (
             <>
               <h2 className="mb-4 text-xl font-semibold">{t("accueil_hotels")} ({resultatsHotels.length})</h2>
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE_SESSION_ADMIN, peutOuvrirPage, profilDepuisJeton } from "@/lib/permissions";
-import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
+import { hotelsVisiblesServeur } from "@/lib/hotelsVisiblesServeur";
 
 // Protection serveur de toutes les pages /admin (Next.js 16 : "proxy" = ancien "middleware").
 // Avant d'envoyer la moindre page admin, on verifie aupres de Supabase que la session est
@@ -9,9 +9,9 @@ import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  // Section Hotels masquee aux clients (lib/fonctionnalites.ts) : retour a l'accueil,
+  // Section Hotels masquee aux clients (Admin > Parametres) : retour a l'accueil,
   // y compris pour les anciens liens partages.
-  if (!HOTELS_VISIBLES && /^\/(hotels|chambres)(\/|$)/.test(pathname)) {
+  if (/^\/(hotels|chambres)(\/|$)/.test(pathname) && !(await hotelsVisiblesServeur())) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";

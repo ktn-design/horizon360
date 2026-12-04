@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripeServeur";
-import { HOTELS_VISIBLES, PAIEMENT_EN_LIGNE_ACTIF } from "@/lib/fonctionnalites";
+import { PAIEMENT_EN_LIGNE_ACTIF } from "@/lib/fonctionnalites";
+import { hotelsVisiblesServeur } from "@/lib/hotelsVisiblesServeur";
 import { getHotelParId, getSalleParId, getChambreParId, getReservationsParBien } from "@/lib/store";
 import { periodeHotelDisponible, creneauSalleDisponible } from "@/lib/disponibilite";
 import { calculerExtras, extraParPersonne, lireExtrasIds, lireNombrePersonnes, nombreNuits, ExtraChoisi } from "@/lib/prix";
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
   if (!PAIEMENT_EN_LIGNE_ACTIF) {
     return NextResponse.json({ erreur: "Le paiement en ligne n'est pas encore disponible. Choisissez le paiement sur place." }, { status: 503 });
   }
-  if (!HOTELS_VISIBLES && (await request.clone().json().catch(() => ({}))).typeBien === "hotel") {
+  if ((await request.clone().json().catch(() => ({}))).typeBien === "hotel" && !(await hotelsVisiblesServeur())) {
     return NextResponse.json({ erreur: "La reservation d'hotels n'est pas encore ouverte." }, { status: 503 });
   }
 

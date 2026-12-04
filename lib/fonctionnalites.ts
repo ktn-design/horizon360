@@ -1,9 +1,7 @@
 // Interrupteurs des fonctionnalites du site (et donc de l'application mobile, qui affiche le site).
 
-// Section Hotels (pages /hotels et /chambres, menu, accueil, recherche) masquee aux clients
-// tant qu'aucun paiement en ligne utilisable en RDC n'est en place. L'administration des
-// hotels et des chambres reste accessible pour preparer le catalogue.
-export const HOTELS_VISIBLES = false;
+// Section Hotels : interrupteur dans Admin > Parametres (colonne parametres_site.hotels_visibles),
+// voir components/ReglagesSite.tsx et lib/hotelsVisiblesServeur.ts.
 
 // Paiement en ligne par carte (Stripe, en mode test : non disponible en RDC). Desactive :
 // seul « Payer sur place » est propose pour les salles (et les hotels une fois reaffiches).

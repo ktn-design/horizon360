@@ -4,10 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getParametres } from "@/lib/store";
 import { ParametresSite } from "@/types";
-import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
+import { useHotelsVisibles } from "@/components/ReglagesSite";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function Footer() {
   const [parametres, setParametres] = useState<ParametresSite | null>(null);
+  const hotelsVisibles = useHotelsVisibles();
+  const { t } = useLanguage();
 
   useEffect(() => {
     async function charger() {
@@ -39,7 +42,7 @@ export default function Footer() {
           <h3 className="mb-3 text-lg font-bold">Liens</h3>
           <div className="flex flex-col gap-2 text-sm">
             <Link href="/maisons" className="opacity-90 hover:underline hover:opacity-100">Maisons</Link>
-            {HOTELS_VISIBLES && <Link href="/hotels" className="opacity-90 hover:underline hover:opacity-100">Hotels</Link>}
+            {hotelsVisibles && <Link href="/hotels" className="opacity-90 hover:underline hover:opacity-100">{t("accueil_hotels")}</Link>}
             <Link href="/salles" className="opacity-90 hover:underline hover:opacity-100">Salles</Link>
             <Link href="/recherche" className="opacity-90 hover:underline hover:opacity-100">Recherche</Link>
             <Link href="/contact" className="opacity-90 hover:underline hover:opacity-100">Nous contacter</Link>

@@ -7,7 +7,7 @@ import AvisClients from "@/components/AvisClients";
 import { imagesFond } from "@/lib/fondsPages";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
-import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
+import { useHotelsVisibles } from "@/components/ReglagesSite";
 import { imageOptimisee } from "@/lib/imageOptimisee";
 
 // Les parametres arrivent deja charges du serveur (app/page.tsx) : affichage immediat.
@@ -17,6 +17,7 @@ export default function AccueilClient({
   parametres: ParametresSite;
 }) {
   const { t } = useLanguage();
+  const hotelsVisibles = useHotelsVisibles();
   useEnregistrerVisite("accueil");
 
   const imagesAccueil = imagesFond(parametres, "accueil");
@@ -111,7 +112,7 @@ export default function AccueilClient({
                 </span>
               </Link>
 
-              {HOTELS_VISIBLES && (
+              {hotelsVisibles && (
                 <Link
                   href="/hotels"
                   style={styleCarteHotels}

@@ -68,8 +68,9 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
   - modération dans Admin > Avis clients : publier, refuser ou supprimer, avec une réponse publique possible ;
   - tout est en français et en anglais.
 
-### 7. Hôtels activables par l'admin principal (A faire)
-- Interrupteur dans Admin > Paramètres, réservé à l'admin principal, pour afficher ou masquer la section Hôtels sans toucher au code. Aujourd'hui, c'est `HOTELS_VISIBLES` dans `lib/fonctionnalites.ts`.
+### 7. Hôtels activables par l'admin principal (Fait)
+- Interrupteur dans Admin > Paramètres, réservé à l'admin principal, pour afficher ou masquer la section Hôtels sans toucher au code.
+- Réalisé : colonne `parametres_site.hotels_visibles`. Le menu, l'accueil, le pied de page et la recherche suivent l'interrupteur, et l'accès aux pages /hotels et /chambres est filtré par proxy.ts.
 
 ### 8. Cartes GPS (A faire)
 - Carte moderne (MapLibre, bâtiments en 3D, vue satellite) sur les fiches maison, hôtel et salle, avec un bouton « Itinéraire » vers Google Maps ou le GPS du téléphone.

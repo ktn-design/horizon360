@@ -456,6 +456,35 @@ export async function getTheme(): Promise<string> {
   }
 }
 
+// Reglages lus a chaque page par app/layout.tsx : theme et interrupteurs du site.
+// « select * » : fonctionne meme si une colonne recente n'existe pas encore.
+export interface ReglagesSite {
+  theme: string;
+  hotelsVisibles: boolean;
+}
+
+export async function getReglagesSite(): Promise<ReglagesSite> {
+  try {
+    const { data, error } = await supabase.from("parametres_site").select("*").eq("id", 1).single();
+    if (error || !data) return { theme: THEME_PAR_DEFAUT, hotelsVisibles: false };
+    return { theme: themeValide(data.theme), hotelsVisibles: data.hotels_visibles === true };
+  } catch {
+    return { theme: THEME_PAR_DEFAUT, hotelsVisibles: false };
+  }
+}
+
+// Admin principal : affiche ou masque la section Hotels pour les visiteurs.
+export async function sauvegarderHotelsVisibles(visibles: boolean) {
+  const { error } = await supabase.from("parametres_site").update({ hotels_visibles: visibles }).eq("id", 1);
+  if (error) {
+    if (/hotels_visibles/.test(error.message)) {
+      throw new Error("Appliquez d'abord la migration 20261211_hotels_visibles.sql dans Supabase (SQL Editor).");
+    }
+    throw new Error(messageErreurBase(error, "la section Hotels"));
+  }
+  rafraichirSitePublic();
+}
+
 export async function sauvegarderTheme(theme: string) {
   const { error } = await supabase.from("parametres_site").update({ theme: themeValide(theme) }).eq("id", 1);
   if (error) {

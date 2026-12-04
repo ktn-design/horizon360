@@ -7,6 +7,7 @@ import { uploaderPhoto } from "@/lib/imageUtils";
 import { ParametresSite } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 import ChoixTheme from "@/components/ChoixTheme";
+import InterrupteurHotels from "@/components/InterrupteurHotels";
 import EditeurFondsPages from "@/components/EditeurFondsPages";
 import { tousLesFonds } from "@/lib/fondsPages";
 
@@ -81,6 +82,9 @@ export default function ParametresPage() {
 
       <div className="mb-10">
         <ChoixTheme />
+        <div className="mt-6">
+          <InterrupteurHotels />
+        </div>
       </div>
 
       {enCours && <p className="mb-4 text-blue-600">Envoi de l'image en cours...</p>}

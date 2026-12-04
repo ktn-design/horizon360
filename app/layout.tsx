@@ -6,8 +6,8 @@ import Footer from "@/components/Footer";
 import { LanguageProvider } from "@/lib/LanguageContext";
 import { AuthProvider } from "@/lib/AuthContext";
 import SplashScreen from "@/components/SplashScreen";
-import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
-import { getTheme } from "@/lib/store";
+import { getReglagesSite } from "@/lib/store";
+import { ReglagesSiteProvider } from "@/components/ReglagesSite";
 import { themeParId } from "@/lib/themes";
 import DecorationsTheme from "@/components/DecorationsTheme";
 
@@ -39,12 +39,15 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Horizon 360",
-  description: HOTELS_VISIBLES
-    ? "Visites virtuelles immersives de maisons, hotels et salles"
-    : "Visites virtuelles immersives de maisons et salles de fete",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { hotelsVisibles } = await getReglagesSite();
+  return {
+    title: "Horizon 360",
+    description: hotelsVisibles
+      ? "Visites virtuelles immersives de maisons, hotels et salles"
+      : "Visites virtuelles immersives de maisons et salles de fete",
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -53,7 +56,8 @@ export default async function RootLayout({
 }>) {
   // Theme choisi par l'administrateur principal (Admin > Parametres). Rafraichi des qu'il
   // est modifie (app/api/revalider vide le cache de tout le site).
-  const theme = themeParId(await getTheme());
+  const reglages = await getReglagesSite();
+  const theme = themeParId(reglages.theme);
   return (
     <html lang="fr" data-theme={theme.id} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
@@ -66,13 +70,15 @@ export default async function RootLayout({
       <body className="h-full">
         <SplashScreen />
         <DecorationsTheme />
-        <AuthProvider>
-          <LanguageProvider>
-            <Navbar />
-            {children}
-            <Footer />
-          </LanguageProvider>
-        </AuthProvider>
+        <ReglagesSiteProvider hotelsVisibles={reglages.hotelsVisibles}>
+          <AuthProvider>
+            <LanguageProvider>
+              <Navbar />
+              {children}
+              <Footer />
+            </LanguageProvider>
+          </AuthProvider>
+        </ReglagesSiteProvider>
       </body>
     </html>
   );
