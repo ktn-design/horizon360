@@ -8,6 +8,7 @@ import AssistantDeco from "@/components/AssistantDeco";
 import VisionneuseMaquette3D from "@/components/VisionneuseMaquette3D";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { imageOptimisee } from "@/lib/imageOptimisee";
+import BoutonFavori from "@/components/BoutonFavori";
 
 // La maison arrive deja chargee du serveur (app/maisons/[id]/page.tsx) : affichage immediat.
 export default function MaisonDetailClient({ maison }: { maison: Maison }) {
@@ -55,7 +56,10 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
 
           {maison.maquette3dUrl && <VisionneuseMaquette3D url={maison.maquette3dUrl} titre={maison.titre} />}
 
-          <h1 className="mt-8 text-3xl font-bold">{maison.titre}</h1>
+          <div className="mt-8 flex flex-wrap items-start justify-between gap-3">
+            <h1 className="text-3xl font-bold">{maison.titre}</h1>
+            <BoutonFavori typeBien="maison" bienId={maison.id} />
+          </div>
           <p className="mt-1 text-slate-300">
             {maison.localisation.quartier ? maison.localisation.quartier + ", " : ""}
             {maison.localisation.ville}, {maison.localisation.province}, {maison.localisation.pays}
@@ -92,7 +96,7 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
           <a href={"tel:" + maison.contact.telephone} className="mb-3 block w-full rounded-lg bg-blue-600 py-3 text-center font-semibold hover:bg-blue-700">
             {t("fiche_appeler")}
           </a>
-          <Link href={"/contact?bien=" + maison.id} className="block w-full rounded-lg bg-slate-700 py-3 text-center font-semibold hover:bg-slate-600">
+          <Link href={"/contact?type=maison&bien=" + maison.id} className="block w-full rounded-lg bg-slate-700 py-3 text-center font-semibold hover:bg-slate-600">
             {t("fiche_contacter")}
           </Link>
         </div>

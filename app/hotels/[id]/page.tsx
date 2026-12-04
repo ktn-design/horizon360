@@ -9,6 +9,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import AssistantDeco from "@/components/AssistantDeco";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { imageOptimisee } from "@/lib/imageOptimisee";
+import BoutonFavori from "@/components/BoutonFavori";
 
 export default function HotelDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -70,7 +71,10 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
             </Link>
           )}
 
-          <h1 className="mt-8 text-3xl font-bold">{hotel.titre}</h1>
+          <div className="mt-8 flex flex-wrap items-start justify-between gap-3">
+            <h1 className="text-3xl font-bold">{hotel.titre}</h1>
+            <BoutonFavori typeBien="hotel" bienId={hotel.id} />
+          </div>
           <p className="mt-1 text-yellow-400">
             {"*".repeat(hotel.etoiles)}
             {"-".repeat(5 - hotel.etoiles)}
@@ -141,7 +145,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
           <a href={"tel:" + hotel.contact.telephone} className="mb-3 block w-full rounded-lg bg-blue-600 py-3 text-center font-semibold hover:bg-blue-700">
             {t("fiche_appeler")}
           </a>
-          <Link href={"/contact?bien=" + hotel.id} className="block w-full rounded-lg bg-slate-700 py-3 text-center font-semibold hover:bg-slate-600">
+          <Link href={"/contact?type=hotel&bien=" + hotel.id} className="block w-full rounded-lg bg-slate-700 py-3 text-center font-semibold hover:bg-slate-600">
             {t("fiche_contacter")}
           </Link>
         </div>

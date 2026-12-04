@@ -6,11 +6,13 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { useAuth } from "@/lib/AuthContext";
 import ModalConnexion from "./ModalConnexion";
 import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
+import { useNonLusClient } from "@/lib/espaceClient";
 
 export default function Navbar() {
   const { langue, changerLangue, t } = useLanguage();
   const { user, deconnexion } = useAuth();
   const [afficherConnexion, setAfficherConnexion] = useState(false);
+  const nonLus = useNonLusClient(user);
 
   return (
     <nav className="flex flex-wrap items-center justify-between gap-4 bg-slate-950 px-6 py-4 text-white">
@@ -27,7 +29,14 @@ export default function Navbar() {
 
         {user ? (
           <>
-            <Link href="/mon-compte" className="hover:text-blue-400">{t("nav_mon_compte")}</Link>
+            <Link
+              href={nonLus > 0 ? "/mon-compte?onglet=messages" : "/mon-compte"}
+              className="flex items-center gap-2 hover:text-blue-400"
+              aria-label={nonLus > 0 ? t("nav_mon_compte") + " (" + nonLus + ")" : undefined}
+            >
+              {t("nav_mon_compte")}
+              {nonLus > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white">{nonLus}</span>}
+            </Link>
             <button onClick={deconnexion} className="rounded-lg bg-slate-800 px-3 py-1 text-xs hover:bg-slate-700">
               Deconnexion
             </button>

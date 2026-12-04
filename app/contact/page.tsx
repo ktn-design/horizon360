@@ -1,15 +1,46 @@
 "use client";
 
-import { useState } from "react";
-import { envoyerMessageContact } from "@/lib/store";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { envoyerMessageContact, getHotelParId, getMaisonParId, getSalleParId } from "@/lib/store";
 import { useLanguage } from "@/lib/LanguageContext";
+import { useAuth } from "@/lib/AuthContext";
+import { ouvrirConversation, profilClient, TypeBienFavori } from "@/lib/espaceClient";
 
 export default function ContactPage() {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const [envoye, setEnvoye] = useState(false);
+  const [conversationCreee, setConversationCreee] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState(false);
   const [form, setForm] = useState({ nom: "", email: "", telephone: "", message: "" });
+  // Bien concerne (lien « Nous contacter » d'une fiche : /contact?type=maison&bien=...).
+  const [bien, setBien] = useState<{ type?: TypeBienFavori; id: string; titre?: string } | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("bien");
+    if (!id) return;
+    const typeBrut = params.get("type");
+    const type = typeBrut === "maison" || typeBrut === "hotel" || typeBrut === "salle" ? typeBrut : undefined;
+    setBien({ type, id });
+    if (!type) return;
+    const charger = type === "maison" ? getMaisonParId : type === "hotel" ? getHotelParId : getSalleParId;
+    charger(id).then((b) => b && setBien({ type, id, titre: b.titre }));
+  }, []);
+
+  // Client connecte : nom et email deja connus.
+  useEffect(() => {
+    if (!user) return;
+    const profil = profilClient(user);
+    setForm((prev) => ({
+      ...prev,
+      nom: prev.nom || profil.nom,
+      email: prev.email || user.email || "",
+      telephone: prev.telephone || profil.telephone,
+    }));
+  }, [user]);
 
   function champ(nom: string, valeur: string) {
     setForm((prev) => ({ ...prev, [nom]: valeur }));
@@ -20,9 +51,16 @@ export default function ContactPage() {
     setEnCours(true);
     setErreur(false);
     try {
-      await envoyerMessageContact(form);
+      if (user) {
+        // Connecte : le message arrive dans la messagerie, la reponse aussi.
+        const sujet = bien?.titre ? bien.titre : form.message.trim().slice(0, 60) + (form.message.trim().length > 60 ? "..." : "");
+        const id = await ouvrirConversation({ user, sujet, message: form.message, typeBien: bien?.type, bienId: bien?.id });
+        setConversationCreee(id);
+      } else {
+        await envoyerMessageContact({ ...form, bienId: bien?.id });
+      }
       setEnvoye(true);
-    } catch (err) {
+    } catch {
       setErreur(true);
     }
     setEnCours(false);
@@ -36,24 +74,39 @@ export default function ContactPage() {
         <div className="max-w-md rounded-xl bg-slate-800 p-6">
           <p className="text-lg font-semibold text-emerald-400">{t("contact_succes")}</p>
           <p className="mt-2 text-slate-300">{t("contact_reponse")}</p>
+          {conversationCreee && (
+            <Link
+              href={"/mon-compte?onglet=messages&c=" + conversationCreee}
+              className="mt-4 inline-block rounded-lg bg-blue-600 px-5 py-2 font-semibold hover:bg-blue-700"
+            >
+              {t("ec_contact_voir")}
+            </Link>
+          )}
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="max-w-md space-y-4">
-          <div>
-            <label className="mb-1 block text-sm text-slate-300">{t("contact_nom")}</label>
-            <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm text-slate-300">{t("contact_email")}</label>
-            <input required type="email" value={form.email} onChange={(e) => champ("email", e.target.value)} className="input" />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm text-slate-300">{t("contact_telephone")}</label>
-            <input value={form.telephone} onChange={(e) => champ("telephone", e.target.value)} className="input" />
-          </div>
+          {bien?.titre && <p className="rounded-lg bg-slate-800 px-4 py-3 text-sm text-slate-300">{bien.titre}</p>}
+          {user && <p className="rounded-lg border border-blue-500/40 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{t("ec_contact_connecte")}</p>}
+
+          {!user && (
+            <>
+              <div>
+                <label className="mb-1 block text-sm text-slate-300">{t("contact_nom")}</label>
+                <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-300">{t("contact_email")}</label>
+                <input required type="email" value={form.email} onChange={(e) => champ("email", e.target.value)} className="input" />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm text-slate-300">{t("contact_telephone")}</label>
+                <input value={form.telephone} onChange={(e) => champ("telephone", e.target.value)} className="input" />
+              </div>
+            </>
+          )}
           <div>
             <label className="mb-1 block text-sm text-slate-300">{t("contact_message")}</label>
-            <textarea required value={form.message} onChange={(e) => champ("message", e.target.value)} className="input min-h-32" />
+            <textarea required maxLength={4000} value={form.message} onChange={(e) => champ("message", e.target.value)} className="input min-h-32" />
           </div>
 
           {erreur && <p className="text-sm text-red-400">{t("contact_erreur")}</p>}

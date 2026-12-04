@@ -9,6 +9,7 @@ import AssistantDeco from "@/components/AssistantDeco";
 import VisionneuseMaquette3D from "@/components/VisionneuseMaquette3D";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { imageOptimisee } from "@/lib/imageOptimisee";
+import BoutonFavori from "@/components/BoutonFavori";
 
 // La salle arrive deja chargee du serveur (app/salles/[id]/page.tsx) : affichage immediat.
 export default function SalleDetailClient({ salle }: { salle: Salle }) {
@@ -67,7 +68,10 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
 
           {salle.maquette3dUrl && <VisionneuseMaquette3D url={salle.maquette3dUrl} titre={salle.titre} />}
 
-          <h1 className="mt-8 text-3xl font-bold">{salle.titre}</h1>
+          <div className="mt-8 flex flex-wrap items-start justify-between gap-3">
+            <h1 className="text-3xl font-bold">{salle.titre}</h1>
+            <BoutonFavori typeBien="salle" bienId={salle.id} />
+          </div>
           <p className="mt-1 text-slate-300">
             {salle.localisation.quartier ? salle.localisation.quartier + ", " : ""}
             {salle.localisation.ville}, {salle.localisation.province}, {salle.localisation.pays}
@@ -115,7 +119,7 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
           <a href={"tel:" + salle.contact.telephone} className="mb-3 block w-full rounded-lg bg-blue-600 py-3 text-center font-semibold hover:bg-blue-700">
             {t("fiche_appeler")}
           </a>
-          <Link href={"/contact?bien=" + salle.id} className="block w-full rounded-lg bg-slate-700 py-3 text-center font-semibold hover:bg-slate-600">
+          <Link href={"/contact?type=salle&bien=" + salle.id} className="block w-full rounded-lg bg-slate-700 py-3 text-center font-semibold hover:bg-slate-600">
             {t("fiche_contacter")}
           </Link>
         </div>

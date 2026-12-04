@@ -103,7 +103,7 @@ export default function ChambreDetailPage({ params }: { params: Promise<{ id: st
           <a href={"tel:" + hotel.contact.telephone} className="mb-3 block w-full rounded-lg bg-blue-600 py-3 text-center font-semibold hover:bg-blue-700">
             {t("fiche_appeler")}
           </a>
-          <Link href={"/contact?bien=" + hotel.id} className="block w-full rounded-lg bg-slate-700 py-3 text-center font-semibold hover:bg-slate-600">
+          <Link href={"/contact?type=hotel&bien=" + hotel.id} className="block w-full rounded-lg bg-slate-700 py-3 text-center font-semibold hover:bg-slate-600">
             {t("fiche_contacter")}
           </Link>
         </div>

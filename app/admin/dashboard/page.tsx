@@ -6,6 +6,7 @@ import { getMaisons, getHotels, getSalles } from "@/lib/store";
 import { Maison, Hotel, Salle } from "@/types";
 import { useProfilAdmin } from "@/components/GardeAdmin";
 import { aPermission } from "@/lib/permissions";
+import { getConversations } from "@/lib/espaceClient";
 
 export default function DashboardPage() {
   const profil = useProfilAdmin();
@@ -20,6 +21,7 @@ export default function DashboardPage() {
   const [maisons, setMaisons] = useState<Maison[]>([]);
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [salles, setSalles] = useState<Salle[]>([]);
+  const [messagesNonLus, setMessagesNonLus] = useState(0);
 
   useEffect(() => {
     // Arrivee apres une tentative d'ouvrir une section non attribuee (proxy.ts / GardeAdmin).
@@ -38,6 +40,12 @@ export default function DashboardPage() {
     }
     charger();
   }, [voitMaisons, voitHotels, voitChambres, voitSalles]);
+
+  // Messages clients en attente de reponse (administrateur principal uniquement).
+  useEffect(() => {
+    if (!estPrincipal) return;
+    getConversations().then((c) => setMessagesNonLus(c.reduce((t, x) => t + x.nonLusAdmin, 0)));
+  }, [estPrincipal]);
 
   if (!pret) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">Chargement...</main>;
 
@@ -85,8 +93,9 @@ export default function DashboardPage() {
             <Link href="/admin/parametres" className="rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
               Parametres du site
             </Link>
-            <Link href="/admin/messages" className="rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
-              Messages de contact
+            <Link href="/admin/messages" className="flex items-center gap-2 rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
+              Messages clients
+              {messagesNonLus > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs">{messagesNonLus}</span>}
             </Link>
             <Link href="/admin/reservations" className="rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
               Reservations
