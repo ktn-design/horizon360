@@ -630,7 +630,7 @@ function reservationVersDb(r: Omit<Reservation, "id" | "statut">, statut: Reserv
   };
 }
 
-function dbVersReservation(d: any): Reservation {
+export function dbVersReservation(d: any): Reservation {
   return {
     id: d.id,
     typeBien: d.type_bien,

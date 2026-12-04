@@ -1,6 +1,10 @@
+import { limiterAppels } from "@/lib/limiteurAppels";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
+  // 30 demandes par 10 minutes et par adresse IP (cout de l'IA).
+  const limite = limiterAppels(request, "recherche-ia", 30, 10 * 60 * 1000);
+  if (limite) return limite;
   try {
     const body = await request.json();
     const { question } = body;

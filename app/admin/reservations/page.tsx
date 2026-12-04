@@ -1,5 +1,7 @@
 "use client";
 
+import { enTetesAdmin } from "@/lib/sessionAdmin";
+
 import { signalerEvenement } from "@/lib/notifications";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -33,11 +35,15 @@ export default function ReservationsAdminPage() {
   async function handleConfirmer(r: Reservation) {
     setEnCoursConfirmation(r.id);
     try {
-      await fetch("/api/confirmer-reservation", {
+      const reponse = await fetch("/api/confirmer-reservation", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await enTetesAdmin(),
         body: JSON.stringify({ id: r.id }),
       });
+      if (!reponse.ok) {
+        const d = await reponse.json().catch(() => ({}));
+        alert("Confirmation impossible : " + (d.erreur || reponse.status));
+      }
     } catch (err) {
       alert("Erreur lors de la confirmation.");
     }
