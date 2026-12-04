@@ -13,7 +13,9 @@ import { sourceAffichage } from "@/lib/panoramaStereo";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
 import { adresseVue, vueDepuisAdresse } from "@/lib/partageVue";
-import { STYLES_REPERES, construireMarqueurs, estMedia, iconePourPiece, idRepere, ouvrirLien, svg, typeRepere } from "@/lib/marqueurs360";
+import { HAUTEUR_CAMERA_DEFAUT, distanceSol, estAuSol, formaterMetres } from "@/lib/metre";
+import type { PositionVue } from "@/types";
+import { STYLES_REPERES, construireMarqueurs, marqueursMetre, estMedia, iconePourPiece, idRepere, ouvrirLien, svg, typeRepere } from "@/lib/marqueurs360";
 
 export type Hotspot = Hotspot360;
 
@@ -49,7 +51,11 @@ export default function VisiteVirtuelle({
   adresseQuitter,
   emplacement,
 }: VisiteVirtuelleProps) {
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
+  // Metre du visiteur : null = ferme, sinon les points poses au sol.
+  const [metre, setMetre] = useState<PositionVue[] | null>(null);
+  const metreRef = useRef(metre);
+  const [alerteSol, setAlerteSol] = useState(false);
   const tRef = useRef(t);
   const [emplacementOuvert, setEmplacementOuvert] = useState(false);
   // Fiche d'un objet (table, television...) ouverte par un clic sur son repere.
@@ -93,6 +99,7 @@ export default function VisiteVirtuelle({
     panoramasRef.current = panoramas;
     tRef.current = t;
     optionsRef.current = { masques, masquerMedias };
+    metreRef.current = metre;
   });
 
   useEffect(() => {
@@ -181,7 +188,20 @@ export default function VisiteVirtuelle({
     containerRef.current.addEventListener("pointerdown", surFermer, true);
     containerRef.current.addEventListener("click", surFermer, true);
 
+    // Metre : chaque toucher du sol pose un point.
+    viewer.addEventListener("click", (e) => {
+      if (metreRef.current === null || e.data.rightclick) return;
+      const point = { yaw: e.data.yaw, pitch: e.data.pitch };
+      if (!estAuSol(point)) {
+        setAlerteSol(true);
+        setTimeout(() => setAlerteSol(false), 2500);
+        return;
+      }
+      setMetre((m) => (m === null ? m : [...m, point]));
+    });
+
     markersPlugin.addEventListener("select-marker", (e) => {
+      if (metreRef.current !== null) return;
       if (fermesRef.id) {
         const id = fermesRef.id;
         fermesRef.id = "";
@@ -296,12 +316,16 @@ export default function VisiteVirtuelle({
     const markersPlugin = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
 
     if (panoramaUrl === urlAfficheeRef.current) {
-      markersPlugin.setMarkers(construireMarqueurs(hotspots, panoramas, t, { masques, masquerMedias }));
+      markersPlugin.setMarkers([
+        ...construireMarqueurs(hotspots, panoramas, t, { masques, masquerMedias }),
+        ...marqueursMetre(metre || [], panoramas.find((p) => p.url === panoramaUrl)?.hauteurCamera || HAUTEUR_CAMERA_DEFAUT, langue),
+      ]);
       return;
     }
 
     urlAfficheeRef.current = panoramaUrl;
     setFiche(null);
+    if (metreRef.current?.length) setMetre([]);
     markersPlugin.clearMarkers();
     const apresAvancee = avanceeRef.current;
     avanceeRef.current = false;
@@ -320,7 +344,7 @@ export default function VisiteVirtuelle({
         }
       })
       .catch(() => {});
-  }, [panoramaUrl, hotspots, panoramas, t, masques, masquerMedias]);
+  }, [panoramaUrl, hotspots, panoramas, t, masques, masquerMedias, metre, langue]);
 
   function basculerMedias() {
     const valeur = !masquerMedias;
@@ -360,6 +384,10 @@ export default function VisiteVirtuelle({
       prompt(t("visite_copier_lien"), partage.url);
     }
   }
+
+  const pieceMetre = panoramas.find((p) => p.url === panoramaUrl);
+  const hauteurCamera = pieceMetre?.hauteurCamera || HAUTEUR_CAMERA_DEFAUT;
+  const totalMetre = (metre || []).reduce((total, p, i, liste) => (i === 0 ? 0 : total + distanceSol(liste[i - 1], p, hauteurCamera)), 0);
 
   const aDesMedias = panoramas.some((p) => p.hotspots.some(estMedia)) || hotspots.some(estMedia);
 
@@ -419,6 +447,16 @@ export default function VisiteVirtuelle({
             {enVR ? t("visite_vr_en_cours") : t("visite_voir_vr")}
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => setMetre(metre === null ? [] : null)}
+          className={"h360-bouton-quitter h360-bouton-situer" + (metre !== null ? " h360-bouton-actif" : "")}
+          aria-pressed={metre !== null}
+          aria-label={t("visite_metre")}
+        >
+          <span dangerouslySetInnerHTML={{ __html: svg("regle") }} />
+          <span className="h360-texte-large">{t("visite_metre")}</span>
+        </button>
         <button type="button" onClick={partagerVue} className="h360-bouton-quitter h360-bouton-situer" aria-label={t("visite_partager")}>
           <span dangerouslySetInnerHTML={{ __html: svg("partager") }} />
           <span className="h360-texte-large">{t("visite_partager")}</span>
@@ -482,6 +520,27 @@ export default function VisiteVirtuelle({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {metre !== null && (
+        <div className="h360-metre-barre">
+          <span className="h360-metre-info">
+            {alerteSol
+              ? t("visite_metre_sol")
+              : metre.length < 2
+                ? t("visite_metre_consigne")
+                : t("visite_metre_total") + " : " + formaterMetres(totalMetre, langue, true)}
+          </span>
+          {metre.length > 0 && (
+            <button type="button" onClick={() => setMetre([])} className="h360-metre-bouton">
+              {t("visite_metre_effacer")}
+            </button>
+          )}
+          <button type="button" onClick={() => setMetre(null)} className="h360-metre-bouton h360-metre-bouton-fort">
+            {t("visite_metre_terminer")}
+          </button>
+          <span className="h360-metre-note">{t("visite_metre_estimation")}</span>
         </div>
       )}
 
@@ -686,6 +745,21 @@ const STYLES = `
 @media (max-width: 640px) {
   .h360-texte-large { display: none; }
 }
+.h360-bouton-actif { background: #fde047 !important; color: #0f172a !important; }
+.h360-metre-barre {
+  position: absolute; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 25; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px;
+  width: max-content; max-width: calc(100% - 32px); padding: 10px 14px; border-radius: 16px;
+  background: rgba(15, 23, 42, .85); border: 1px solid rgba(253, 224, 71, .5); color: #fff;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.h360-metre-info { font-size: 15px; font-weight: 700; color: #fff; }
+.h360-metre-bouton { padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .15); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.h360-metre-bouton:hover { background: rgba(255, 255, 255, .3); }
+.h360-metre-bouton-fort { background: #fde047; color: #0f172a; }
+.h360-metre-bouton-fort:hover { background: #facc15; }
+.h360-metre-note { flex-basis: 100%; text-align: center; font-size: 11px; color: rgba(255, 255, 255, .65); }
 .h360-partage {
   width: min(480px, 100%); padding: 20px; border-radius: 18px; background: #0f172a; color: #fff;
   border: 1px solid rgba(255, 255, 255, .15); box-shadow: 0 20px 60px rgba(0, 0, 0, .5);

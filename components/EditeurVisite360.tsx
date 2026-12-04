@@ -291,6 +291,11 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
     onChange(panoramas.map((p) => (p.id === panoramaActif.id ? { ...p, nom: nom.trim() } : p)));
   }
 
+  function changerHauteur(hauteur: number) {
+    if (!panoramaActif || !(hauteur >= 0.3 && hauteur <= 5)) return;
+    onChange(panoramas.map((p) => (p.id === panoramaActif.id ? { ...p, hauteurCamera: hauteur } : p)));
+  }
+
   function basculerStereo(stereo: boolean) {
     if (!panoramaActif) return;
     urlChargeeRef.current = "";
@@ -363,6 +368,23 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
               <strong>Image stéréo « haut/bas » pour casque VR</strong> (relief en 3D). Image carrée, l&apos;œil gauche en haut et l&apos;œil droit en
               bas : export « 360 stéréo » de Lumion, Enscape, Twinmotion ou D5 Render. Coché automatiquement pour une image carrée.
             </span>
+          </label>
+
+          <label className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-slate-700/60 p-3 text-sm text-slate-200">
+            <span>
+              <strong>Hauteur de l&apos;appareil photo</strong> (pour le mètre des visiteurs) :
+            </span>
+            <input
+              type="number"
+              min={0.3}
+              max={5}
+              step={0.05}
+              key={panoramaActif.id}
+              defaultValue={panoramaActif.hauteurCamera ?? 1.6}
+              onBlur={(e) => changerHauteur(Number(e.target.value))}
+              className="input w-24 py-1"
+            />
+            <span>m. Sur un trépied, en général 1,50 à 1,70 m.</span>
           </label>
 
           {/* Outils */}

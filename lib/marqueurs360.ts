@@ -3,6 +3,7 @@
 import type { MarkerConfig } from "@photo-sphere-viewer/markers-plugin";
 import { Hotspot360, Panorama360, PositionVue, TypeRepere360 } from "@/types";
 import type { CleTraduction } from "./translations";
+import { distanceSol, formaterMetres } from "./metre";
 
 // Icones au trait (style Lucide, licence ISC), dessinees en blanc sur les reperes.
 export const ICONES: Record<string, string> = {
@@ -257,6 +258,31 @@ export function construireMarqueurs(
   return marqueurs;
 }
 
+// Metre du visiteur : points poses au sol, segments et distances estimees.
+export function marqueursMetre(points: PositionVue[], hauteur: number, langue: string): MarkerConfig[] {
+  const marqueurs: MarkerConfig[] = [];
+  points.forEach((p, i) => {
+    marqueurs.push({ id: "metre-point-" + i, position: p, anchor: "center center", html: "<span class='h360-metre-point'></span>" });
+    if (i === 0) return;
+    const a = points[i - 1];
+    marqueurs.push({
+      id: "metre-trait-" + i,
+      polyline: [
+        [a.yaw, a.pitch],
+        [p.yaw, p.pitch],
+      ],
+      svgStyle: { stroke: "#fde047", strokeWidth: "3px", strokeLinecap: "round", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.8))" },
+    });
+    marqueurs.push({
+      id: "metre-cote-" + i,
+      position: milieu(a, p),
+      anchor: "center center",
+      html: "<span class='h360-cote'>" + echapper(formaterMetres(distanceSol(a, p, hauteur), langue, true)) + "</span>",
+    });
+  });
+  return marqueurs;
+}
+
 // Apparence des reperes (visite et editeur).
 export const STYLES_REPERES = `
 .h360-repere {
@@ -404,6 +430,12 @@ export const STYLES_REPERES = `
   background: #fff; color: #0f172a; font: 700 14px var(--font-geist-sans), system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
 }
 .h360-cote svg { width: 16px; height: 16px; }
+
+/* Metre du visiteur */
+.h360-metre-point {
+  display: block; width: 14px; height: 14px; border-radius: 999px; background: #fde047; border: 2px solid #0f172a;
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, .35), 0 0 14px rgba(253, 224, 71, .8);
+}
 
 /* Editeur : repere selectionne */
 .h360-choisi { outline: 3px solid #60a5fa; outline-offset: 4px; border-radius: 14px; }

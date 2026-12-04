@@ -139,10 +139,16 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 ### 14. Partage d'une vue précise (Fait)
 - Bouton « Partager cette vue » : un lien qui ouvre la visite dans la même pièce et dans la même direction (WhatsApp, copie du lien).
 
-### 15. Mètre du visiteur (A faire)
+### 15. Mètre du visiteur (Fait, sauf dans le casque)
 - Dans les photos 360 : le visiteur pose 2 points au sol et la distance est estimée (« ≈ 3,2 m ») à partir de la hauteur de l'appareil photo, réglable par l'admin pour chaque photo (1,60 m par défaut).
 - Dans les maquettes 3D : la distance mesurée est exacte, entre deux points lumineux.
 - Dans le casque, à l'intérieur d'un projet 3D : quand le fichier de l'architecte sera disponible.
+- Attention : la mesure 3D n'est juste que si le fichier est exporté en mètres (à demander à l'architecte).
+
+### 13 bis. Vidéos YouTube et liens vidéo directs (A faire)
+- Outil « Vidéo YouTube » : un rectangle posé par ses 4 coins (écran de télévision, mur...), qui affiche l'image de la vidéo. Au clic, la vidéo YouTube (ou Vimeo) se lance. Plusieurs liens possibles, avec des flèches ◀ ▶.
+- Rien ne pèse sur le site ni sur Supabase. Dans le casque VR, YouTube ne peut pas jouer : l'image s'affiche avec « à regarder après la visite ».
+- Outil vidéo existant : on peut coller un lien direct vers un fichier .mp4 (Bunny Stream, Cloudflare Stream...) au lieu d'envoyer le fichier. Cette vidéo marche partout, casque compris.
 
 ### 16. Variantes d'une même vue (A faire)
 - Jour ou nuit, meublé ou vide, décor mariage ou décor conférence : plusieurs photos d'un même endroit, avec un bouton pour passer de l'une à l'autre.

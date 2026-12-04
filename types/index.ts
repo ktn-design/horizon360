@@ -70,6 +70,8 @@ export interface Panorama360 {
   // par Lumion, Enscape, Twinmotion, D5... : relief dans un casque VR. Hors casque, seule
   // la moitie du haut est affichee.
   stereo?: boolean;
+  // Hauteur de l'appareil photo au-dessus du sol (m), pour le metre du visiteur. Defaut 1,60 m.
+  hauteurCamera?: number;
 }
 
 export interface Maison {

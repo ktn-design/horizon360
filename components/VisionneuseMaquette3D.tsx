@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { distance3D, formaterMetres, milieu3D } from "@/lib/metre";
 
 export interface RepereVisible {
   id: string;
@@ -29,6 +30,7 @@ type ElementModelViewer = HTMLElement & {
   autoRotate: boolean;
   cameraTarget: string;
   positionAndNormalFromPoint: (x: number, y: number) => { position: { toString(): string }; normal: { toString(): string } } | null;
+  queryHotspot: (nom: string) => { canvasPosition: { x: number; y: number }; facingCamera: boolean } | null;
 };
 
 // Balise <model-viewer> (composant web de Google) connue de TypeScript dans le JSX.
@@ -62,6 +64,15 @@ const STYLES_REPERES = `
 .repere3d:hover, .repere3d.actif { background: #2563eb; transform: translateY(-50%) scale(1.12); }
 .repere3d.actif::before { background: #fff; }
 .repere3d:not([data-visible]) { opacity: .35; }
+.metre3d-point {
+  display: block;
+  width: 14px; height: 14px; border-radius: 999px; background: #fde047; border: 2px solid #0f172a; padding: 0;
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, .35), 0 0 14px rgba(253, 224, 71, .9); pointer-events: none;
+}
+.metre3d-cote {
+  padding: 3px 10px; border-radius: 999px; background: #fff; color: #0f172a; font: 700 13px system-ui, sans-serif;
+  white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, .45); pointer-events: none;
+}
 `;
 
 // Maquette 3D (.glb) que le client fait tourner au doigt, zoome, et peut poser chez lui en
@@ -84,10 +95,44 @@ export default function VisionneuseMaquette3D({
   const viewer = useRef<ElementModelViewer | null>(null);
   const onClicMaquetteRef = useRef(onClicMaquette);
   const debutAppui = useRef({ x: 0, y: 0 });
+  // Metre : null = ferme, sinon les points poses (coordonnees du fichier, en metres).
+  const { langue } = useLanguage();
+  const [metre, setMetre] = useState<string[] | null>(null);
+  const metreRef = useRef(metre);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     onClicMaquetteRef.current = onClicMaquette;
+    metreRef.current = metre;
   });
+
+  // Traits du metre : redessines a chaque mouvement de camera.
+  const dessinerTraits = useCallback(() => {
+    const el = viewer.current;
+    const svg = svgRef.current;
+    const points = metreRef.current || [];
+    if (!el || !svg) return;
+    const lignes = svg.querySelectorAll("line");
+    lignes.forEach((ligne, i) => {
+      const a = el.queryHotspot("hotspot-metre-p" + i);
+      const b = el.queryHotspot("hotspot-metre-p" + (i + 1));
+      if (!a || !b || i + 1 >= points.length) {
+        ligne.setAttribute("visibility", "hidden");
+        return;
+      }
+      ligne.setAttribute("visibility", "visible");
+      ligne.setAttribute("x1", String(a.canvasPosition.x));
+      ligne.setAttribute("y1", String(a.canvasPosition.y));
+      ligne.setAttribute("x2", String(b.canvasPosition.x));
+      ligne.setAttribute("y2", String(b.canvasPosition.y));
+    });
+  }, []);
+
+  useEffect(() => {
+    // Apres l'ajout d'un point, model-viewer place les reperes a l'image suivante.
+    const id = requestAnimationFrame(() => requestAnimationFrame(dessinerTraits));
+    return () => cancelAnimationFrame(id);
+  }, [metre, dessinerTraits]);
 
   async function ouvrir() {
     setEtat("chargement");
@@ -122,14 +167,27 @@ export default function VisionneuseMaquette3D({
     el.addEventListener("error", () => setEtat("erreur"));
     // Clic (et non glissement pour tourner) sur la maquette : position de la surface touchee.
     el.addEventListener("pointerdown", (e) => (debutAppui.current = { x: e.clientX, y: e.clientY }));
+    el.addEventListener("camera-change", dessinerTraits);
     el.addEventListener("click", (e) => {
-      const rappel = onClicMaquetteRef.current;
-      if (!rappel) return;
       if (Math.hypot(e.clientX - debutAppui.current.x, e.clientY - debutAppui.current.y) > 6) return;
       const point = el.positionAndNormalFromPoint(e.clientX, e.clientY);
-      if (point) rappel(point.position.toString(), point.normal.toString());
+      if (!point) return;
+      if (metreRef.current !== null) {
+        const position = point.position.toString();
+        setMetre((m) => (m === null ? m : [...m, position]));
+        return;
+      }
+      onClicMaquetteRef.current?.(point.position.toString(), point.normal.toString());
     });
-  }, []);
+  }, [dessinerTraits]);
+
+  function basculerMetre() {
+    const el = viewer.current;
+    if (el) el.autoRotate = false;
+    setMetre(metre === null ? [] : null);
+  }
+
+  const totalMetre = (metre || []).reduce((total, p, i, liste) => (i === 0 ? 0 : total + distance3D(liste[i - 1], p)), 0);
 
   function pleinEcran() {
     const el = conteneur.current;
@@ -167,7 +225,7 @@ export default function VisionneuseMaquette3D({
           src={url}
           alt={titre}
           camera-controls=""
-          auto-rotate={onClicMaquette || repereActif ? undefined : ""}
+          auto-rotate={onClicMaquette || repereActif || metre !== null ? undefined : ""}
           auto-rotate-delay="1500"
           interpolation-decay="120"
           touch-action="pan-y"
@@ -176,7 +234,7 @@ export default function VisionneuseMaquette3D({
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           loading="eager"
-          style={{ width: "100%", height: "100%", backgroundColor: "#1e293b", cursor: onClicMaquette ? "crosshair" : undefined }}
+          style={{ width: "100%", height: "100%", backgroundColor: "#1e293b", cursor: onClicMaquette || metre !== null ? "crosshair" : undefined }}
         >
           {reperes.map((r) => (
             <button
@@ -195,6 +253,14 @@ export default function VisionneuseMaquette3D({
               {r.libelle}
             </button>
           ))}
+          {(metre || []).map((p, i) => (
+            <span key={"p" + i} slot={"hotspot-metre-p" + i} data-position={p} className="metre3d-point" />
+          ))}
+          {(metre || []).slice(1).map((p, i) => (
+            <span key={"c" + i} slot={"hotspot-metre-c" + i} data-position={milieu3D(metre![i], p)} className="metre3d-cote">
+              {formaterMetres(distance3D(metre![i], p), langue, false)}
+            </span>
+          ))}
           <button slot="ar-button" className="absolute bottom-4 left-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg">
             {t("maquette_ar")}
           </button>
@@ -210,8 +276,46 @@ export default function VisionneuseMaquette3D({
         <p className="absolute inset-0 flex items-center justify-center text-sm text-slate-300">{t("maquette_chargement")}</p>
       )}
 
+      {etat === "prete" && metre !== null && (
+        <svg ref={svgRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+          {metre.slice(1).map((_, i) => (
+            <line key={i} stroke="#fde047" strokeWidth="3" strokeLinecap="round" visibility="hidden" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,.8))" }} />
+          ))}
+        </svg>
+      )}
+
       {etat === "prete" && (
         <>
+          <button
+            type="button"
+            onClick={basculerMetre}
+            aria-pressed={metre !== null}
+            className={
+              "absolute right-4 top-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold shadow-lg " +
+              (metre !== null ? "bg-yellow-300 text-slate-900" : "bg-black/60 text-white hover:bg-black/75")
+            }
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z" />
+              <path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2" />
+            </svg>
+            {t("visite_metre")}
+          </button>
+          {metre !== null && (
+            <div className="absolute bottom-16 left-1/2 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl bg-slate-900/90 px-4 py-2 text-white ring-1 ring-yellow-300/60">
+              <span className="text-sm font-bold text-white">
+                {metre.length < 2 ? t("visite_metre_consigne_3d") : t("visite_metre_total") + " : " + formaterMetres(totalMetre, langue, false)}
+              </span>
+              {metre.length > 0 && (
+                <button type="button" onClick={() => setMetre([])} className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white hover:bg-white/30">
+                  {t("visite_metre_effacer")}
+                </button>
+              )}
+              <button type="button" onClick={() => setMetre(null)} className="rounded-full bg-yellow-300 px-3 py-1 text-xs font-semibold text-slate-900 hover:bg-yellow-400">
+                {t("visite_metre_terminer")}
+              </button>
+            </div>
+          )}
           <p className="pointer-events-none absolute left-4 top-3 rounded bg-black/40 px-2 py-1 text-xs text-slate-200">{t("maquette_aide")}</p>
           <button
             type="button"
