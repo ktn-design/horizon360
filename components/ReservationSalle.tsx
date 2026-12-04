@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import { creneauSalleDisponible } from "@/lib/disponibilite";
 import ModalConnexion from "./ModalConnexion";
+import Calendrier, { aujourdhuiCle, EtatJour } from "./Calendrier";
 import ChoixExtras from "./ChoixExtras";
 import { Extra } from "@/types";
 import { calculerExtras, extraParPersonne } from "@/lib/prix";
@@ -17,7 +18,7 @@ interface ReservationSalleProps {
 
 export default function ReservationSalle({ salleId }: ReservationSalleProps) {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
   const [afficherConnexion, setAfficherConnexion] = useState(false);
   const [date, setDate] = useState("");
   const [creneau, setCreneau] = useState("matin");
@@ -192,6 +193,15 @@ export default function ReservationSalle({ salleId }: ReservationSalleProps) {
     );
   }
 
+  // Jour complet si la journee est prise ou si matin ET apres-midi sont pris ; partiel si un seul.
+  function etatJourSalle(jour: string): EtatJour {
+    const matin = creneauSalleDisponible(reservationsExistantes, jour, "matin");
+    const apresMidi = creneauSalleDisponible(reservationsExistantes, jour, "apres_midi");
+    if (!matin && !apresMidi) return "complet";
+    if (!matin || !apresMidi) return "partiel";
+    return "libre";
+  }
+
   return (
     <div className="rounded-xl bg-slate-800 p-6">
       <h3 className="mb-4 text-lg font-semibold">{t("resa_titre_salle")}</h3>
@@ -204,33 +214,61 @@ export default function ReservationSalle({ salleId }: ReservationSalleProps) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="label text-slate-300">{t("resa_date_souhaitee")}</label>
-          <input
-            required
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            min={new Date().toISOString().split("T")[0]}
-            className="input"
+          <p className="label text-slate-300">{t("resa_date_souhaitee")}</p>
+          <Calendrier
+            mode="jour"
+            debut={date}
+            onChange={(d) => {
+              setDate(d);
+              // Garde le creneau choisi s'il est libre ce jour-la, sinon prend le premier libre.
+              if (d && !creneauSalleDisponible(reservationsExistantes, d, creneau)) {
+                const libre = ["matin", "apres_midi", "journee"].find((c) => creneauSalleDisponible(reservationsExistantes, d, c));
+                if (libre) setCreneau(libre);
+              }
+            }}
+            min={aujourdhuiCle()}
+            etatJour={etatJourSalle}
+            langue={langue}
           />
         </div>
 
         {date && (
           <div>
             <label className="label text-slate-300">{t("resa_creneau")}</label>
-            <div className="space-y-2">
-              <label className={matinPris ? "flex items-center gap-2 rounded-lg bg-slate-900 p-3 text-sm opacity-40" : "flex items-center gap-2 rounded-lg bg-slate-700 p-3 text-sm"}>
-                <input type="radio" name="creneau" value="matin" checked={creneau === "matin"} disabled={matinPris} onChange={(e) => setCreneau(e.target.value)} />
-                {t("resa_matin")} {matinPris && t("resa_deja_reserve")}
-              </label>
-              <label className={apresMidiPris ? "flex items-center gap-2 rounded-lg bg-slate-900 p-3 text-sm opacity-40" : "flex items-center gap-2 rounded-lg bg-slate-700 p-3 text-sm"}>
-                <input type="radio" name="creneau" value="apres_midi" checked={creneau === "apres_midi"} disabled={apresMidiPris} onChange={(e) => setCreneau(e.target.value)} />
-                {t("resa_apres_midi")} {apresMidiPris && t("resa_deja_reserve")}
-              </label>
-              <label className={(matinPris || apresMidiPris) ? "flex items-center gap-2 rounded-lg bg-slate-900 p-3 text-sm opacity-40" : "flex items-center gap-2 rounded-lg bg-slate-700 p-3 text-sm"}>
-                <input type="radio" name="creneau" value="journee" checked={creneau === "journee"} disabled={matinPris || apresMidiPris} onChange={(e) => setCreneau(e.target.value)} />
-                {t("resa_journee")} {(matinPris || apresMidiPris) && t("resa_non_disponible")}
-              </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                { valeur: "matin", icone: "☀️", libelle: t("resa_matin"), pris: matinPris, raison: t("resa_deja_reserve"), couleur: "from-amber-400 to-orange-500" },
+                { valeur: "apres_midi", icone: "🌇", libelle: t("resa_apres_midi"), pris: apresMidiPris, raison: t("resa_deja_reserve"), couleur: "from-rose-500 to-fuchsia-600" },
+                { valeur: "journee", icone: "📅", libelle: t("resa_journee"), pris: matinPris || apresMidiPris, raison: t("resa_non_disponible"), couleur: "from-indigo-600 to-blue-600" },
+              ].map((c) => {
+                const choisi = creneau === c.valeur && !c.pris;
+                return (
+                  <label
+                    key={c.valeur}
+                    className={
+                      "relative flex cursor-pointer flex-col items-center gap-1 rounded-2xl p-4 text-center transition " +
+                      (c.pris
+                        ? "cursor-not-allowed bg-slate-100 text-slate-400 line-through"
+                        : choisi
+                        ? "bg-gradient-to-br text-white shadow-lg ring-2 ring-white/60 " + c.couleur
+                        : "bg-white text-slate-800 shadow-sm ring-1 ring-slate-200 hover:ring-indigo-300")
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="creneau"
+                      value={c.valeur}
+                      checked={creneau === c.valeur}
+                      disabled={c.pris}
+                      onChange={(e) => setCreneau(e.target.value)}
+                      className="sr-only"
+                    />
+                    <span className="text-2xl" aria-hidden="true">{c.icone}</span>
+                    <span className="font-semibold">{c.libelle}</span>
+                    {c.pris && <span className="text-xs no-underline">{c.raison}</span>}
+                  </label>
+                );
+              })}
             </div>
           </div>
         )}

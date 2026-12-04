@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getVisites, Visite } from "@/lib/store";
+import { ChampDate } from "@/components/Calendrier";
 
 const BLEU = "#2563eb";
 
@@ -190,14 +191,14 @@ export default function StatistiquesPage() {
       </div>
       {periode === "perso" && (
         <div className="mb-4 flex flex-wrap items-end gap-3">
-          <label className="text-sm text-slate-300">
+          <div className="text-sm text-slate-300">
             Du
-            <input type="date" value={dateDebut} max={dateFin} onChange={(e) => setDateDebut(e.target.value)} className="input mt-1 w-44" />
-          </label>
-          <label className="text-sm text-slate-300">
+            <ChampDate valeur={dateDebut} max={dateFin} onChange={setDateDebut} className="mt-1 w-56" />
+          </div>
+          <div className="text-sm text-slate-300">
             Au
-            <input type="date" value={dateFin} min={dateDebut} max={cleJour(new Date())} onChange={(e) => setDateFin(e.target.value)} className="input mt-1 w-44" />
-          </label>
+            <ChampDate valeur={dateFin} min={dateDebut} max={cleJour(new Date())} onChange={setDateFin} className="mt-1 w-56" />
+          </div>
         </div>
       )}
 

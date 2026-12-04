@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import { periodeHotelDisponible } from "@/lib/disponibilite";
 import ModalConnexion from "./ModalConnexion";
+import Calendrier, { aujourdhuiCle, EtatJour } from "./Calendrier";
 import ChoixExtras from "./ChoixExtras";
 import { calculerExtras, extraParPersonne } from "@/lib/prix";
 import { PAIEMENT_EN_LIGNE_ACTIF } from "@/lib/fonctionnalites";
@@ -19,7 +20,7 @@ interface ReservationHotelProps {
 
 export default function ReservationHotel({ hotelId, chambreIdFixe }: ReservationHotelProps) {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
   const [afficherConnexion, setAfficherConnexion] = useState(false);
   const [dateArrivee, setDateArrivee] = useState("");
   const [dateDepart, setDateDepart] = useState("");
@@ -203,6 +204,17 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
     );
   }
 
+  // Nuit deja prise pour la chambre choisie (ou pour l'hotel entier s'il n'a pas de chambres).
+  // Tant qu'aucune chambre n'est choisie, rien n'est bloque : la verification finale a lieu a l'envoi.
+  function etatNuit(date: string): EtatJour {
+    if (chambres.length > 0 && !chambreId) return "libre";
+    const cible = chambreId || undefined;
+    const prise = reservationsExistantes.some(
+      (r) => (r.chambreId || undefined) === cible && r.dateDebut <= date && date < r.dateFin
+    );
+    return prise ? "complet" : "libre";
+  }
+
   return (
     <div className="rounded-xl bg-slate-800 p-6">
       <h3 className="mb-4 text-lg font-semibold">{t("resa_titre_hotel")}</h3>
@@ -214,29 +226,22 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label text-slate-300">{t("resa_arrivee")}</label>
-            <input
-              required
-              type="date"
-              value={dateArrivee}
-              onChange={(e) => setDateArrivee(e.target.value)}
-              min={new Date().toISOString().split("T")[0]}
-              className="input"
-            />
-          </div>
-          <div>
-            <label className="label text-slate-300">{t("resa_depart")}</label>
-            <input
-              required
-              type="date"
-              value={dateDepart}
-              onChange={(e) => setDateDepart(e.target.value)}
-              min={dateArrivee || new Date().toISOString().split("T")[0]}
-              className="input"
-            />
-          </div>
+        <div>
+          <p className="label text-slate-300">
+            {t("resa_arrivee")} / {t("resa_depart")}
+          </p>
+          <Calendrier
+            mode="periode"
+            debut={dateArrivee}
+            fin={dateDepart}
+            onChange={(a, d) => {
+              setDateArrivee(a);
+              setDateDepart(d);
+            }}
+            min={aujourdhuiCle()}
+            etatJour={etatNuit}
+            langue={langue}
+          />
         </div>
 
         {!chambreIdFixe && chambres.length === 0 && (

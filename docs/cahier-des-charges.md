@@ -33,12 +33,12 @@ Les tâches sont faites une par une. Chaque tâche est mise en ligne dès qu'ell
 - Tous les champs à remplir ont une couleur légèrement différente du fond (teinte douce), avec un contour coloré quand on écrit dedans.
 - Étiquettes, cases à cocher et listes déroulantes harmonisées sur tout le site, côté client comme côté admin.
 
-### 2. Grands calendriers pour les dates et les heures (En cours)
+### 2. Grands calendriers pour les dates et les heures (Fait)
 - Grand calendrier coloré pour choisir les dates : arrivée et départ pour un hôtel, jour et créneau pour une salle. Les dates déjà prises sont barrées.
 - Sélecteur d'heure clair, sans le petit champ par défaut du navigateur.
 - Utilisé aussi dans l'admin, partout où une date est demandée.
 
-### 3. Équipements et caractéristiques complets (A faire)
+### 3. Équipements et caractéristiques complets (En cours)
 Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et servent de filtres de recherche.
 - **Hôtels** : groupe électrogène, piscine, petit-déjeuner, wifi, parking, restaurant, bar, salle de sport, climatisation, eau chaude, sécurité 24 h/24, navette aéroport, blanchisserie, salle de conférence, spa, accès handicapé, animaux acceptés, etc.
 - **Maisons** : groupe électrogène, forage ou citerne d'eau, eau courante, électricité, panneaux solaires, gardiennage, clôture, cuisine équipée, meublée, climatisation, parking, jardin, piscine, etc.
