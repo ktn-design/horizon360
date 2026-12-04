@@ -39,7 +39,7 @@ export default function Visite360SallePage({ params }: { params: Promise<{ id: s
   }
 
   if (!charge) return null;
-  if (!salle) return <p className="p-10 text-white">Salle introuvable.</p>;
+  if (!salle) return <p className="p-10">Salle introuvable.</p>;
 
   return (
     <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">

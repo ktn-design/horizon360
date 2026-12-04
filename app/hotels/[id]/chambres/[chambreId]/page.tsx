@@ -1,5 +1,6 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import { use, useEffect, useState } from "react";
 import { getHotelParId, getChambreParId, ChambreHotel, TypeLit } from "@/lib/store";
 import Link from "next/link";
@@ -34,7 +35,8 @@ export default function ChambreDetailPage({ params }: { params: Promise<{ id: st
   const contexteIA = chambre.nom + " a " + hotel.titre + ", " + chambre.capacite + " personnes, " + chambre.description;
 
   return (
-    <main className="min-h-screen page-theme px-4 py-10">
+    <main className="relative isolate min-h-screen page-theme px-4 py-10">
+      <FondDefilant page="fiches" voile="fort" />
       <Link href={"/hotels/" + hotel.id} className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         {t("fiche_retour_hotels")} — {hotel.titre}
       </Link>

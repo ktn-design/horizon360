@@ -1,11 +1,11 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getHotels, getParametres } from "@/lib/store";
 import { ParametresSite, Hotel } from "@/types";
 import { useLanguage } from "@/lib/LanguageContext";
-import Diaporama from "@/components/Diaporama";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { imageOptimisee } from "@/lib/imageOptimisee";
 import { FiltreEquipements, correspondEquipements } from "@/components/Equipements";
@@ -76,19 +76,12 @@ export default function HotelsPage() {
 
   const aRechercheActive = filtreVille !== "";
 
-  const styleFond = parametres?.imageHotelsUrl
-    ? {
-        backgroundImage: `linear-gradient(var(--theme-voile), var(--theme-voile)), url(${imageOptimisee(parametres.imageHotelsUrl, 1200)})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundAttachment: "fixed",
-      }
-    : {};
 
   if (!charge) return <main className="min-h-screen page-theme px-4 py-10">{t("chargement")}</main>;
 
   return (
-    <main className="min-h-screen page-theme px-4 py-10" style={styleFond}>
+    <main className="relative isolate min-h-screen page-theme px-4 py-10">
+      <FondDefilant page="hotels" parametres={parametres} voile="leger" />
       <h1 className="mb-8 text-3xl font-bold">{t("hotels_titre")}</h1>
 
       <form onSubmit={handleRechercheIA} className="mb-6 rounded-xl bg-purple-50 border border-purple-200 p-6">

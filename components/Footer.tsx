@@ -20,7 +20,7 @@ export default function Footer() {
   if (!parametres) return null;
 
   return (
-    <footer className="pied-theme px-6 py-10">
+    <footer className="pied-theme relative z-10 px-6 py-10">
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 sm:grid-cols-3">
         <div>
           <h3 className="mb-3 text-lg font-bold">{parametres.nomSite}</h3>

@@ -39,7 +39,7 @@ export default function Visite360MaisonPage({ params }: { params: Promise<{ id: 
   }
 
   if (!charge) return null;
-  if (!maison) return <p className="p-10 text-white">Maison introuvable.</p>;
+  if (!maison) return <p className="p-10">Maison introuvable.</p>;
 
   return (
     <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">

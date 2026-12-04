@@ -16,7 +16,7 @@ export default function Navbar() {
   const nonLus = useNonLusClient(user);
 
   return (
-    <nav className="nav-theme flex flex-wrap items-center justify-between gap-4 px-6 py-4 shadow-sm">
+    <nav className="nav-theme relative z-20 flex flex-wrap items-center justify-between gap-4 px-6 py-4 shadow-sm">
       <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
         {t("accueil_titre")}
         <EmblemeTheme />

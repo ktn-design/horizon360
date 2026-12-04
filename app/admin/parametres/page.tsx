@@ -7,6 +7,8 @@ import { uploaderPhoto } from "@/lib/imageUtils";
 import { ParametresSite } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 import ChoixTheme from "@/components/ChoixTheme";
+import EditeurFondsPages from "@/components/EditeurFondsPages";
+import { tousLesFonds } from "@/lib/fondsPages";
 
 export default function ParametresPage() {
   const router = useRouter();
@@ -37,7 +39,7 @@ export default function ParametresPage() {
   useEffect(() => {
     async function verifierEtCharger() {
       const p = await getParametres();
-      setForm(p);
+      setForm({ ...p, fondsPages: tousLesFonds(p) });
       setCharge(true);
     }
     verifierEtCharger();
@@ -59,35 +61,6 @@ export default function ParametresPage() {
       alert(texteErreur(err));
     }
     setEnCours(false);
-  }
-
-  async function handleDiaporama(nomChampDiaporama: keyof ParametresSite, e: React.ChangeEvent<HTMLInputElement>) {
-    const fichiers = e.target.files;
-    if (!fichiers) return;
-    setEnCours(true);
-    const nouvelles: string[] = [];
-    for (let i = 0; i < fichiers.length; i++) {
-      try {
-        const url = await uploaderPhoto(fichiers[i]);
-        nouvelles.push(url);
-      } catch (err) {
-        alert(texteErreur(err));
-      }
-    }
-    setForm((prev) => ({
-      ...prev,
-      [nomChampDiaporama]: [...(prev[nomChampDiaporama] as string[]), ...nouvelles],
-    }));
-    setEnregistre(false);
-    setEnCours(false);
-  }
-
-  function supprimerImageDiaporama(nomChampDiaporama: keyof ParametresSite, index: number) {
-    setForm((prev) => ({
-      ...prev,
-      [nomChampDiaporama]: (prev[nomChampDiaporama] as string[]).filter((_, i) => i !== index),
-    }));
-    setEnregistre(false);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -154,22 +127,14 @@ export default function ParametresPage() {
           </div>
         </div>
 
-        <div className="space-y-5 border-t border-slate-200 pt-6">
-          <h2 className="text-xl font-semibold text-blue-600">Diaporama de l'accueil</h2>
-          <div>
-            <label className="mb-2 block text-sm text-slate-600">Ajouter des images</label>
-            <input type="file" accept="image/*" multiple onChange={(e) => handleDiaporama("imagesDiaporama", e)} className="input" />
-          </div>
-          {form.imagesDiaporama.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {form.imagesDiaporama.map((img, i) => (
-                <div key={i} className="relative">
-                  <img src={img} alt="" className="h-24 w-24 rounded-lg object-cover" />
-                  <button type="button" onClick={() => supprimerImageDiaporama("imagesDiaporama", i)} className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">X</button>
-                </div>
-              ))}
-            </div>
-          )}
+        <div className="border-t border-slate-200 pt-6">
+          <EditeurFondsPages
+            valeur={form.fondsPages || {}}
+            onChange={(v) => {
+              setForm((prev) => ({ ...prev, fondsPages: v }));
+              setEnregistre(false);
+            }}
+          />
         </div>
 
         <div className="space-y-5 border-t border-slate-200 pt-6">
@@ -183,20 +148,6 @@ export default function ParametresPage() {
             <label className="label text-slate-600">Couleur du bouton Maisons</label>
             <input type="color" value={form.couleurBoutonMaisons} onChange={(e) => champ("couleurBoutonMaisons", e.target.value)} className="h-12 w-24 rounded-lg" />
           </div>
-          <div>
-            <label className="mb-2 block text-sm text-slate-600">Diaporama de fond page Maisons</label>
-            <input type="file" accept="image/*" multiple onChange={(e) => handleDiaporama("imagesDiaporamaMaisons", e)} className="input" />
-          </div>
-          {form.imagesDiaporamaMaisons.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {form.imagesDiaporamaMaisons.map((img, i) => (
-                <div key={i} className="relative">
-                  <img src={img} alt="" className="h-24 w-24 rounded-lg object-cover" />
-                  <button type="button" onClick={() => supprimerImageDiaporama("imagesDiaporamaMaisons", i)} className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">X</button>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         <div className="space-y-5 border-t border-slate-200 pt-6">
@@ -210,20 +161,6 @@ export default function ParametresPage() {
             <label className="label text-slate-600">Couleur du bouton Hotels</label>
             <input type="color" value={form.couleurBoutonHotels} onChange={(e) => champ("couleurBoutonHotels", e.target.value)} className="h-12 w-24 rounded-lg" />
           </div>
-          <div>
-            <label className="mb-2 block text-sm text-slate-600">Diaporama de fond page Hotels</label>
-            <input type="file" accept="image/*" multiple onChange={(e) => handleDiaporama("imagesDiaporamaHotels", e)} className="input" />
-          </div>
-          {form.imagesDiaporamaHotels.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {form.imagesDiaporamaHotels.map((img, i) => (
-                <div key={i} className="relative">
-                  <img src={img} alt="" className="h-24 w-24 rounded-lg object-cover" />
-                  <button type="button" onClick={() => supprimerImageDiaporama("imagesDiaporamaHotels", i)} className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">X</button>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         <div className="space-y-5 border-t border-slate-200 pt-6">
@@ -237,20 +174,6 @@ export default function ParametresPage() {
             <label className="label text-slate-600">Couleur du bouton Salles</label>
             <input type="color" value={form.couleurBoutonSalles} onChange={(e) => champ("couleurBoutonSalles", e.target.value)} className="h-12 w-24 rounded-lg" />
           </div>
-          <div>
-            <label className="mb-2 block text-sm text-slate-600">Diaporama de fond page Salles</label>
-            <input type="file" accept="image/*" multiple onChange={(e) => handleDiaporama("imagesDiaporamaSalles", e)} className="input" />
-          </div>
-          {form.imagesDiaporamaSalles.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {form.imagesDiaporamaSalles.map((img, i) => (
-                <div key={i} className="relative">
-                  <img src={img} alt="" className="h-24 w-24 rounded-lg object-cover" />
-                  <button type="button" onClick={() => supprimerImageDiaporama("imagesDiaporamaSalles", i)} className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">X</button>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         <button type="submit" className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 text-white">

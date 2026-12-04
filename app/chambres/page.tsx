@@ -1,5 +1,6 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getToutesLesChambres, getHotels, ChambreHotel, TypeLit } from "@/lib/store";
@@ -98,7 +99,8 @@ export default function ChambresPage() {
   if (!charge) return <main className="min-h-screen page-theme px-4 py-10">{t("chargement")}</main>;
 
   return (
-    <main className="min-h-screen page-theme px-4 py-10">
+    <main className="relative isolate min-h-screen page-theme px-4 py-10">
+      <FondDefilant page="chambres" voile="leger" />
       <h1 className="mb-8 text-3xl font-bold">{t("chambres_titre")}</h1>
 
       <form onSubmit={handleRechercheIA} className="mb-10 rounded-xl border border-purple-200 bg-purple-50 p-6">

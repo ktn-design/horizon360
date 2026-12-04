@@ -39,7 +39,7 @@ export default function Visite360HotelPage({ params }: { params: Promise<{ id: s
   }
 
   if (!charge) return null;
-  if (!hotel) return <p className="p-10 text-white">Hotel introuvable.</p>;
+  if (!hotel) return <p className="p-10">Hotel introuvable.</p>;
 
   return (
     <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">

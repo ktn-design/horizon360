@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ParametresSite } from "@/types";
 import Diaporama from "@/components/Diaporama";
+import { imagesFond } from "@/lib/fondsPages";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
@@ -13,7 +14,8 @@ export default function AccueilClient({ parametres }: { parametres: ParametresSi
   const { t } = useLanguage();
   useEnregistrerVisite("accueil");
 
-  const aDiaporama = parametres && parametres.imagesDiaporama.length > 0;
+  const imagesAccueil = imagesFond(parametres, "accueil");
+  const aDiaporama = imagesAccueil.length > 0;
 
   const styleFondSimple = !aDiaporama && parametres?.imageAccueilUrl
     ? {
@@ -52,7 +54,7 @@ export default function AccueilClient({ parametres }: { parametres: ParametresSi
       className="relative flex min-h-screen flex-col items-center justify-center bg-slate-900 px-4 py-16"
       style={styleFondSimple}
     >
-      {aDiaporama && <Diaporama images={parametres!.imagesDiaporama} />}
+      {aDiaporama && <Diaporama images={imagesAccueil} />}
 
       <div style={{ position: "relative", zIndex: 1 }} className="flex flex-col items-center">
         <h1 className="mb-4 text-center text-5xl font-bold text-white">

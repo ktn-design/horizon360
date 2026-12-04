@@ -1,5 +1,6 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import { useState } from "react";
 import Link from "next/link";
 import { Salle, TypeEvenement } from "@/types";
@@ -32,7 +33,8 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
   const contexteIA = salle.titre + ", capacite " + salle.capacite + " personnes, " + salle.superficie + " m2, " + salle.description;
 
   return (
-    <main className="min-h-screen page-theme px-4 py-10">
+    <main className="relative isolate min-h-screen page-theme px-4 py-10">
+      <FondDefilant page="fiches" voile="fort" />
       <Link href="/salles" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         {t("fiche_retour_salles")}
       </Link>

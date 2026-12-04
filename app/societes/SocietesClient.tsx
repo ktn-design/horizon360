@@ -1,5 +1,6 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import Link from "next/link";
 import { Societe } from "@/types";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -10,7 +11,8 @@ export default function SocietesClient({ societes, nbProjets }: { societes: Soci
   const { t } = useLanguage();
 
   return (
-    <main className="min-h-screen page-theme px-4 py-12">
+    <main className="relative isolate min-h-screen page-theme px-4 py-12">
+      <FondDefilant page="partenaires" voile="leger" />
       <div className="mx-auto max-w-6xl">
         <header className="mb-10 text-center">
           <h1 className="text-3xl font-bold sm:text-4xl">{t("societes_titre")}</h1>

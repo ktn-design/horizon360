@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { Maison, Hotel, Salle, ParametresSite, Societe, Immeuble, Panorama360, Extra, OffreRestauration } from "@/types";
+import { Maison, Hotel, Salle, ParametresSite, Societe, Immeuble, Panorama360, Extra, OffreRestauration, ImageFond } from "@/types";
 import { ExtraChoisi } from "./prix";
 import { messageErreurBase } from "./erreurs";
 import { normaliserPays } from "./pays";
@@ -423,7 +423,25 @@ export async function getParametres(): Promise<ParametresSite> {
     couleurBoutonMaisons: data.couleur_bouton_maisons || "#2563eb",
     couleurBoutonHotels: data.couleur_bouton_hotels || "#2563eb",
     couleurBoutonSalles: data.couleur_bouton_salles || "#2563eb",
+    fondsPages: lireFondsPages(data.fonds_pages),
   };
+}
+
+// Colonne fonds_pages (migration 20261209_fonds_pages.sql) : { page: [{ url, legende, lien }] }.
+function lireFondsPages(v: unknown): Record<string, ImageFond[]> | undefined {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+  const resultat: Record<string, ImageFond[]> = {};
+  for (const [page, liste] of Object.entries(v as Record<string, unknown>)) {
+    if (!Array.isArray(liste)) continue;
+    resultat[page] = liste
+      .filter((i): i is Record<string, unknown> => !!i && typeof i === "object" && typeof (i as Record<string, unknown>).url === "string")
+      .map((i) => ({
+        url: i.url as string,
+        legende: typeof i.legende === "string" && i.legende ? i.legende : undefined,
+        lien: typeof i.lien === "string" && i.lien ? i.lien : undefined,
+      }));
+  }
+  return resultat;
 }
 
 // Theme du site (lib/themes.ts). Colonne ajoutee par 20261208_themes.sql : tant qu'elle
@@ -470,8 +488,14 @@ export async function sauvegarderParametres(parametres: ParametresSite) {
     couleur_bouton_maisons: parametres.couleurBoutonMaisons,
     couleur_bouton_hotels: parametres.couleurBoutonHotels,
     couleur_bouton_salles: parametres.couleurBoutonSalles,
+    ...(parametres.fondsPages !== undefined ? { fonds_pages: parametres.fondsPages } : {}),
   });
-  if (error) throw new Error(messageErreurBase(error, "les parametres"));
+  if (error) {
+    if (/fonds_pages/.test(error.message)) {
+      throw new Error("Appliquez d'abord la migration 20261209_fonds_pages.sql dans Supabase (SQL Editor) pour enregistrer les fonds des pages.");
+    }
+    throw new Error(messageErreurBase(error, "les parametres"));
+  }
   rafraichirSitePublic();
 }
 

@@ -1,10 +1,10 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import { useState } from "react";
 import Link from "next/link";
 import { ParametresSite, Maison } from "@/types";
 import { useLanguage } from "@/lib/LanguageContext";
-import Diaporama from "@/components/Diaporama";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { plafondPrix } from "@/lib/prix";
 import { imageOptimisee } from "@/lib/imageOptimisee";
@@ -76,17 +76,10 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
 
   const aRechercheActive = filtreVille || filtreQuartier || prixMinIA > 0;
 
-  const styleFond = parametres?.imageMaisonsUrl
-    ? {
-        backgroundImage: `linear-gradient(var(--theme-voile), var(--theme-voile)), url(${imageOptimisee(parametres.imageMaisonsUrl, 1200)})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundAttachment: "fixed",
-      }
-    : {};
 
   return (
-    <main className="min-h-screen page-theme px-4 py-10" style={styleFond}>
+    <main className="relative isolate min-h-screen page-theme px-4 py-10">
+      <FondDefilant page="maisons" parametres={parametres} voile="leger" />
       <h1 className="mb-8 text-3xl font-bold">{t("maisons_titre")}</h1>
 
       <form onSubmit={handleRechercheIA} className="mb-6 rounded-xl bg-purple-50 border border-purple-200 p-6">

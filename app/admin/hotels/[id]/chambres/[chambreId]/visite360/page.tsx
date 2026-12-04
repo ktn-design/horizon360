@@ -39,7 +39,7 @@ export default function Visite360ChambrePage({ params }: { params: Promise<{ id:
   }
 
   if (!charge) return null;
-  if (!chambre) return <p className="p-10 text-white">Chambre introuvable.</p>;
+  if (!chambre) return <p className="p-10">Chambre introuvable.</p>;
 
   return (
     <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">

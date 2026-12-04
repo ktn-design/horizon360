@@ -205,7 +205,7 @@ export function FiltreEquipements({
 
   return (
     <div className="w-full">
-      <p className="label text-slate-300">{titre}</p>
+      <p className="label text-slate-600">{titre}</p>
       <div className="flex flex-wrap gap-2">
         {liste.map((e) => {
           const actif = actifs.has(e.id);

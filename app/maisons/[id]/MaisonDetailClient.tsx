@@ -1,5 +1,6 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import { useState } from "react";
 import Link from "next/link";
 import { Maison } from "@/types";
@@ -20,7 +21,8 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
   const contexteIA = maison.titre + ", " + maison.chambres + " chambres, " + maison.superficie + " m2, " + maison.description;
 
   return (
-    <main className="min-h-screen page-theme px-4 py-10">
+    <main className="relative isolate min-h-screen page-theme px-4 py-10">
+      <FondDefilant page="fiches" voile="fort" />
       <Link href="/maisons" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         {t("fiche_retour_maisons")}
       </Link>

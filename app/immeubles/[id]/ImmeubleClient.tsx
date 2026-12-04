@@ -1,5 +1,6 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import Link from "next/link";
 import { Immeuble, Maison, Societe } from "@/types";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -22,7 +23,8 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
   const adresse = (immeuble.localisation.quartier ? immeuble.localisation.quartier + ", " : "") + immeuble.localisation.ville + ", " + immeuble.localisation.pays;
 
   return (
-    <main className="min-h-screen page-theme px-4 py-10">
+    <main className="relative isolate min-h-screen page-theme px-4 py-10">
+      <FondDefilant page="fiches" voile="fort" />
       <div className="mx-auto max-w-6xl">
         <Link href={societe ? "/societes/" + societe.id : "/societes"} className="mb-6 inline-block text-slate-500 hover:text-slate-900">
           ← {societe ? t("retour_societe") : t("societes_retour")}

@@ -1,5 +1,6 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import { useState } from "react";
 import Link from "next/link";
 import { getMaisons, getHotels } from "@/lib/store";
@@ -46,7 +47,8 @@ export default function RecherchePage() {
   }
 
   return (
-    <main className="min-h-screen page-theme px-4 py-10">
+    <main className="relative isolate min-h-screen page-theme px-4 py-10">
+      <FondDefilant page="recherche" />
       <h1 className="mb-8 text-3xl font-bold">{t("recherche_titre")}</h1>
 
       <form onSubmit={handleRecherche} className="mb-10 flex flex-wrap gap-4 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">

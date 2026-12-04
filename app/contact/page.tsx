@@ -1,5 +1,6 @@
 "use client";
 
+import FondDefilant from "@/components/FondDefilant";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { envoyerMessageContact, getHotelParId, getMaisonParId, getSalleParId } from "@/lib/store";
@@ -67,7 +68,8 @@ export default function ContactPage() {
   }
 
   return (
-    <main className="min-h-screen page-theme px-4 py-10">
+    <main className="relative isolate min-h-screen page-theme px-4 py-10">
+      <FondDefilant page="contact" />
       <h1 className="mb-8 text-3xl font-bold">{t("contact_titre")}</h1>
 
       {envoye ? (

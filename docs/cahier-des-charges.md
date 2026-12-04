@@ -52,10 +52,11 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - **Thèmes choisis par l'admin principal** dans Admin > Paramètres : Clair, Gris, Sombre, Bleu nuit, Bleu ciel, Rouge, Noël (nuit verte, neige et sapin animé), Indépendance RDC (drapeau qui flotte, confettis bleu, rouge et jaune), Fête / Or. Un clic = aperçu pour l'admin seulement ; « Enregistrer ce thème » = visible par tous. Ils changent le fond, le menu, le pied de page et les boutons de tout le site.
 - Pour ajouter un thème : `lib/themes.ts` + un bloc `[data-theme]` dans `app/globals.css`.
 
-### 5. Fonds défilants publicitaires sur toutes les pages (A faire)
+### 5. Fonds défilants publicitaires sur toutes les pages (Fait)
 - Ce n'est **pas** une bannière : c'est le **fond** de la page, avec plusieurs images qui défilent, comme sur la page d'accueil.
 - Sur chaque page publique : Maisons, Hôtels, Salles, Partenaires, Recherche, Contact, etc.
 - Ces fonds serviront de publicité, par exemple pour les hôtels qui paient. L'admin choisit les images de chaque page dans Paramètres.
+- Réalisé : Admin > Paramètres > « Fonds des pages (publicité) ». Images par page (accueil, listes, partenaires, recherche, contact, fiches), avec texte et lien facultatifs. Une étiquette « Publicité » cliquable s'affiche en bas à gauche.
 
 ### 6. Page d'accueil : Partenaires et avis clients (A faire)
 - **Carreau « Partenaires »** bien visible, au-dessus des trois boutons Maisons / Hôtels / Salles.

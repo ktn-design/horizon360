@@ -15,7 +15,7 @@ export default function ChampMotDePasse({ className = "input", style, ...props }
         onClick={() => setVisible(!visible)}
         aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
         title={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-        className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-white"
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-700"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           {visible ? (

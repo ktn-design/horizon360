@@ -336,3 +336,28 @@ body {
 :is([data-theme="sombre"], [data-theme="bleu_nuit"], [data-theme="noel"]) .page-theme :is(.text-slate-800, .text-slate-900):not([class*="bg-"]):not([class*="bg-"] *) {
   color: var(--theme-texte);
 }
+
+/* Lisibilite dans TOUS les themes : un bloc a fond clair (blanc, gris clair, pastel)
+   sans couleur de texte precise ecrit en fonce. Sinon il heriterait du texte clair des
+   themes sombres (Bleu nuit, Sombre, Noel) et deviendrait invisible.
+   Couche « base » : une classe text-... posee sur l'element reste prioritaire. */
+@layer base {
+  :where(
+    .bg-white, .bg-white\/90, .bg-white\/95,
+    .bg-slate-50, .bg-slate-100, .bg-slate-200,
+    .bg-gray-50, .bg-gray-100, .bg-gray-200,
+    .bg-red-50, .bg-red-100, .bg-purple-50, .bg-sky-50, .bg-amber-50, .bg-amber-100,
+    .bg-emerald-50, .bg-blue-50, .bg-green-50, .bg-yellow-50, .bg-rose-50, .bg-orange-50, .bg-indigo-50
+  ) {
+    color: #0f172a;
+  }
+  /* Et l'inverse : fond fonce ou colore (boutons, bandeaux) = texte blanc par defaut. */
+  :where(
+    .bg-black, .bg-slate-600, .bg-slate-700, .bg-slate-800, .bg-slate-900,
+    .bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-red-500, .bg-red-600, .bg-red-700,
+    .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-emerald-500, .bg-emerald-600, .bg-emerald-700,
+    .bg-green-600, .bg-green-700, .bg-purple-600, .bg-purple-700, .bg-violet-500, .bg-orange-500
+  ) {
+    color: #ffffff;
+  }
+}

@@ -154,6 +154,16 @@ export interface ParametresSite {
   couleurBoutonMaisons: string;
   couleurBoutonHotels: string;
   couleurBoutonSalles: string;
+  // Images qui defilent en fond de chaque page (publicite possible : legende + lien).
+  // Cle = page (lib/fondsPages.ts). Absent tant que la migration 20261209 n'est pas appliquee.
+  fondsPages?: Record<string, ImageFond[]>;
+}
+
+export interface ImageFond {
+  url: string;
+  // Publicite : texte de l'etiquette et lien (site de l'annonceur, fiche d'un hotel...).
+  legende?: string;
+  lien?: string;
 }
 
 export interface Societe {
