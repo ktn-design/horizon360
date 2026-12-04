@@ -160,7 +160,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 ### 18. Visite accompagnée en direct (Fait)
 - L'agent ouvre une session et partage un code ou un lien. Le client voit la vue tourner en même temps que l'agent, et ils peuvent s'écrire. Pour la voix, un appel WhatsApp en parallèle.
 
-### 19. Guide IA dans la visite (A faire)
+### 19. Guide IA dans la visite (Fait)
 - Un assistant répond aux questions sur le bien (équipements, prix, disponibilité), dans la langue du visiteur.
 
 ### 20. Régie publicitaire et statistiques (A faire)

@@ -36,6 +36,7 @@ export default function VisiteChambrePage({ params }: { params: Promise<{ id: st
   return (
     <main className="fixed inset-0 z-50 h-dvh w-full overflow-hidden bg-black">
       <VisiteVirtuelle
+        bien={{ type: "chambre", id: chambre.id }}
         adresseQuitter={"/hotels/" + hotelId}
         panoramaUrl={panoramaActuel}
         hotspots={hotspotsActuels}

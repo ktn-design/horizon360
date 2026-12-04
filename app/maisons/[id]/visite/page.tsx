@@ -48,6 +48,7 @@ export default function VisitePage({ params }: { params: Promise<{ id: string }>
   return (
     <main className="fixed inset-0 z-50 h-dvh w-full overflow-hidden bg-black">
       <VisiteVirtuelle
+        bien={{ type: "maison", id: maison.id }}
         adresseQuitter={"/maisons/" + maison.id}
         panoramaUrl={panoramaActuel}
         hotspots={hotspotsActuels}

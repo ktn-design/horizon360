@@ -15,6 +15,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { adresseVue, vueDepuisAdresse } from "@/lib/partageVue";
 import { adresseLecteur, videosDepuisLiens } from "@/lib/videosEnLigne";
 import PanneauEnsemble, { LienEnsemble } from "./PanneauEnsemble";
+import GuideIA, { BienGuide } from "./GuideIA";
 import type { EtatVue } from "@/lib/visiteEnsemble";
 import { HAUTEUR_CAMERA_DEFAUT, distanceSol, estAuSol, formaterMetres } from "@/lib/metre";
 import type { PositionVue } from "@/types";
@@ -33,6 +34,8 @@ interface VisiteVirtuelleProps {
   adresseQuitter: string;
   // Appartement d'un immeuble : sa position sur la maquette 3D (bouton « Situer l'appartement »).
   emplacement?: EmplacementAppartement;
+  // Bien visite : active le guide IA (questions sur le bien).
+  bien?: BienGuide;
 }
 
 export interface EmplacementAppartement {
@@ -53,7 +56,9 @@ export default function VisiteVirtuelle({
   onChangerPanorama,
   adresseQuitter,
   emplacement,
+  bien,
 }: VisiteVirtuelleProps) {
+  const [guideOuvert, setGuideOuvert] = useState(false);
   const { t, langue } = useLanguage();
   // Metre du visiteur : null = ferme, sinon les points poses au sol.
   const [metre, setMetre] = useState<PositionVue[] | null>(null);
@@ -605,6 +610,18 @@ export default function VisiteVirtuelle({
           <span dangerouslySetInnerHTML={{ __html: svg("regle") }} />
           <span className="h360-texte-large">{t("visite_metre")}</span>
         </button>
+        {bien && (
+          <button
+            type="button"
+            onClick={() => setGuideOuvert(!guideOuvert)}
+            className={"h360-bouton-quitter h360-bouton-situer" + (guideOuvert ? " h360-bouton-actif" : "")}
+            aria-pressed={guideOuvert}
+            aria-label={t("guide_bouton")}
+          >
+            <span dangerouslySetInnerHTML={{ __html: svg("etincelles") }} />
+            <span className="h360-texte-large">{t("guide_bouton")}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setDemandeEnsemble((n) => n + 1)}
@@ -654,6 +671,8 @@ export default function VisiteVirtuelle({
           </div>
         </div>
       )}
+
+      {bien && <GuideIA bien={bien} piece={pieceActuelle?.nom} ouvert={guideOuvert} onFermer={() => setGuideOuvert(false)} />}
 
       <PanneauEnsemble
         demande={demandeEnsemble}
