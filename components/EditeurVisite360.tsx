@@ -7,7 +7,7 @@ import type { MarkerConfig } from "@photo-sphere-viewer/markers-plugin";
 import "@photo-sphere-viewer/core/index.css";
 import "@photo-sphere-viewer/markers-plugin/index.css";
 import { uploaderPhoto, uploaderVideo } from "@/lib/imageUtils";
-import { Panorama360, Hotspot360, PositionVue, TypeRepere360 } from "@/types";
+import { Panorama360, Hotspot360, PositionVue, TypeRepere360, VariantePanorama } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 import { sourceAffichage } from "@/lib/panoramaStereo";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -308,6 +308,44 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
     onChange(panoramas.map((p) => (p.id === panoramaActif.id ? { ...p, nom: nom.trim() } : p)));
   }
 
+  // Variantes de la vue (jour/nuit, meuble/vide...) : meme endroit, meme direction.
+  async function ajouterVariante(e: React.ChangeEvent<HTMLInputElement>) {
+    const fichier = e.target.files?.[0];
+    e.target.value = "";
+    if (!fichier || !panoramaActif) return;
+    const nom = prompt("Nom de cette variante (ex. Nuit, Meublé, Décor mariage)");
+    if (!nom?.trim()) return;
+    setEnvoi("Envoi de la variante...");
+    try {
+      let stereo = false;
+      try {
+        const image = await createImageBitmap(fichier);
+        stereo = Math.abs(image.width / image.height - 1) < 0.1;
+        image.close();
+      } catch {
+        // dimensions illisibles : image classique
+      }
+      const url = await uploaderPhoto(fichier, { panorama: true });
+      const variante: VariantePanorama = { id: nouvelId(), nom: nom.trim(), url, stereo };
+      onChange(panoramas.map((p) => (p.id === panoramaActif.id ? { ...p, variantes: [...(p.variantes || []), variante] } : p)));
+    } catch (err) {
+      alert(texteErreur(err));
+    }
+    setEnvoi("");
+  }
+
+  function modifierVariante(id: string, modif: Partial<VariantePanorama> | null) {
+    if (!panoramaActif) return;
+    if (modif === null && !confirm("Supprimer cette variante ?")) return;
+    const variantes = (panoramaActif.variantes || []).flatMap((v) => (v.id !== id ? [v] : modif === null ? [] : [{ ...v, ...modif }]));
+    onChange(panoramas.map((p) => (p.id === panoramaActif.id ? { ...p, variantes } : p)));
+  }
+
+  function changerNomVue(nom: string) {
+    if (!panoramaActif || nom.trim() === (panoramaActif.nomVue || "")) return;
+    onChange(panoramas.map((p) => (p.id === panoramaActif.id ? { ...p, nomVue: nom.trim() || undefined } : p)));
+  }
+
   function changerHauteur(hauteur: number) {
     if (!panoramaActif || !(hauteur >= 0.3 && hauteur <= 5)) return;
     onChange(panoramas.map((p) => (p.id === panoramaActif.id ? { ...p, hauteurCamera: hauteur } : p)));
@@ -403,6 +441,46 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
             />
             <span>m. Sur un trépied, en général 1,50 à 1,70 m.</span>
           </label>
+
+          <details className="mb-3 rounded-lg bg-slate-700/60 p-3 text-sm text-slate-200" open={(panoramaActif.variantes || []).length > 0}>
+            <summary className="cursor-pointer font-semibold text-white">
+              Variantes de cette vue ({(panoramaActif.variantes || []).length}) : jour / nuit, meublé / vide, décor mariage / conférence...
+            </summary>
+            <p className="mt-2 text-slate-300">
+              Photos prises <strong>du même endroit et dans la même direction</strong> : les repères restent au bon endroit. Le visiteur passe de l&apos;une à
+              l&apos;autre avec des boutons.
+            </p>
+            <label className="mt-3 flex flex-wrap items-center gap-2">
+              <span>Nom de la photo principale :</span>
+              <input
+                key={"nom-" + panoramaActif.id}
+                defaultValue={panoramaActif.nomVue || ""}
+                onBlur={(e) => changerNomVue(e.target.value)}
+                placeholder="Jour"
+                maxLength={30}
+                className="input w-40 py-1"
+              />
+            </label>
+            <div className="mt-3 space-y-2">
+              {(panoramaActif.variantes || []).map((v) => (
+                <div key={v.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-slate-800 px-3 py-2 text-white">
+                  <span className="font-semibold text-white">{v.nom}</span>
+                  <label className="flex items-center gap-1 text-xs text-slate-300">
+                    <input type="checkbox" checked={!!v.illustration} onChange={(e) => modifierVariante(v.id, { illustration: e.target.checked })} />
+                    Image retouchée ou générée par IA (mention « Image d&apos;illustration »)
+                  </label>
+                  <button type="button" onClick={() => modifierVariante(v.id, null)} className="ml-auto rounded bg-red-600 px-2 py-1 text-xs text-white hover:bg-red-700">
+                    Supprimer
+                  </button>
+                </div>
+              ))}
+            </div>
+            <label className="mt-3 block">
+              <span className="mb-1 block text-slate-300">Ajouter une variante (photo 360) :</span>
+              <input type="file" accept="image/*" onChange={ajouterVariante} className="input" />
+            </label>
+            {envoi && !brouillon && <p className="mt-2 text-blue-300">{envoi}</p>}
+          </details>
 
           {/* Outils */}
           <p className="mb-2 text-sm text-slate-300">Ajouter dans la vue :</p>

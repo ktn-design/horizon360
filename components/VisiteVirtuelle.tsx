@@ -63,6 +63,9 @@ export default function VisiteVirtuelle({
   const [fiche, setFiche] = useState<Hotspot360 | null>(null);
   // Lecteur YouTube / Vimeo ouvert depuis un rectangle video (plusieurs videos possibles).
   const [lecteur, setLecteur] = useState<{ repere: Hotspot360; index: number } | null>(null);
+  // Variante affichee de la piece (null = photo principale).
+  const [variante, setVariante] = useState<string | null>(null);
+  const varianteAfficheeRef = useRef<string | null>(null);
   // Deplacement A -> B : la vue « avance » vers la fleche avant de changer de photo.
   const avanceeRef = useRef(false);
   // Videos et hologrammes fermes par le visiteur (✕), ou tous masques (choix memorise).
@@ -332,6 +335,8 @@ export default function VisiteVirtuelle({
     urlAfficheeRef.current = panoramaUrl;
     setFiche(null);
     setLecteur(null);
+    setVariante(null);
+    varianteAfficheeRef.current = null;
     if (metreRef.current?.length) setMetre([]);
     markersPlugin.clearMarkers();
     const apresAvancee = avanceeRef.current;
@@ -352,6 +357,21 @@ export default function VisiteVirtuelle({
       })
       .catch(() => {});
   }, [panoramaUrl, hotspots, panoramas, t, masques, masquerMedias, metre, langue]);
+
+  // Changement de variante : meme piece, memes reperes, autre photo (fondu sans rotation).
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    const piece = panoramas.find((p) => p.url === panoramaUrl);
+    if (!viewer || !piece || variante === varianteAfficheeRef.current) return;
+    varianteAfficheeRef.current = variante;
+    const v = piece.variantes?.find((x) => x.id === variante);
+    sourceAffichage(v ? v.url : piece.url, v ? v.stereo : piece.stereo)
+      .then((source) => {
+        if (varianteAfficheeRef.current !== variante) return;
+        return viewer.setPanorama(source, { transition: { speed: 700, rotation: false, effect: "fade" }, showLoader: false });
+      })
+      .catch(() => {});
+  }, [variante, panoramaUrl, panoramas]);
 
   function basculerMedias() {
     const valeur = !masquerMedias;
@@ -436,6 +456,25 @@ export default function VisiteVirtuelle({
     <div style={{ position: "relative", width: "100%", height: "100%" }}>
       <style>{STYLES_REPERES + STYLES}</style>
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
+
+      {pieceActuelle?.variantes && pieceActuelle.variantes.length > 0 && (
+        <div className="h360-variantes">
+          <div className="h360-variantes-boutons" role="group">
+            {[{ id: null, nom: pieceActuelle.nomVue || t("visite_vue_principale") }, ...pieceActuelle.variantes].map((v) => (
+              <button
+                key={v.id || "principale"}
+                type="button"
+                onClick={() => setVariante(v.id)}
+                aria-pressed={variante === v.id}
+                className={"h360-variante" + (variante === v.id ? " h360-variante-active" : "")}
+              >
+                {v.nom}
+              </button>
+            ))}
+          </div>
+          {pieceActuelle.variantes.find((v) => v.id === variante)?.illustration && <span className="h360-illustration">{t("visite_illustration")}</span>}
+        </div>
+      )}
 
       {pieceActuelle && (
         <div className="h360-piece-actuelle">
@@ -809,6 +848,20 @@ const STYLES = `
 .h360-metre-bouton-fort { background: #fde047; color: #0f172a; }
 .h360-metre-bouton-fort:hover { background: #facc15; }
 .h360-metre-note { flex-basis: 100%; text-align: center; font-size: 11px; color: rgba(255, 255, 255, .65); }
+.h360-variantes {
+  position: absolute; left: 16px; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 15;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 32px);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.h360-variantes-boutons {
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px;
+  background: rgba(15, 23, 42, .6); border: 1px solid rgba(255, 255, 255, .2);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.h360-variante { padding: 6px 14px; border-radius: 999px; background: transparent; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.h360-variante:hover { background: rgba(255, 255, 255, .15); }
+.h360-variante-active, .h360-variante-active:hover { background: #fff; color: #0f172a; }
+.h360-illustration { padding: 3px 10px; border-radius: 999px; background: rgba(15, 23, 42, .75); color: #fff; font-size: 11px; font-weight: 600; }
 .h360-lecteur {
   width: min(960px, 100%); padding: 14px; border-radius: 18px; background: #0f172a; color: #fff;
   border: 1px solid rgba(255, 255, 255, .15); box-shadow: 0 20px 60px rgba(0, 0, 0, .5);

@@ -75,6 +75,20 @@ export interface Panorama360 {
   stereo?: boolean;
   // Hauteur de l'appareil photo au-dessus du sol (m), pour le metre du visiteur. Defaut 1,60 m.
   hauteurCamera?: number;
+  // Variantes de la meme vue (jour/nuit, meuble/vide, decor mariage/conference...), prises du
+  // meme endroit et dans la meme direction : les reperes restent valables.
+  variantes?: VariantePanorama[];
+  // Nom de la photo principale quand il y a des variantes (ex. « Jour »).
+  nomVue?: string;
+}
+
+export interface VariantePanorama {
+  id: string;
+  nom: string;
+  url: string;
+  stereo?: boolean;
+  // Image retouchee ou generee par IA : mention « Image d'illustration ».
+  illustration?: boolean;
 }
 
 export interface Maison {

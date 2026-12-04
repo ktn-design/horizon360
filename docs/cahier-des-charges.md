@@ -150,7 +150,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Rien ne pèse sur le site ni sur Supabase. Dans le casque VR, YouTube ne peut pas jouer : l'image s'affiche avec « à regarder après la visite ».
 - Outil vidéo existant : on peut coller un lien direct vers un fichier .mp4 (Bunny Stream, Cloudflare Stream...) au lieu d'envoyer le fichier. Cette vidéo marche partout, casque compris.
 
-### 16. Variantes d'une même vue (A faire)
+### 16. Variantes d'une même vue (Fait)
 - Jour ou nuit, meublé ou vide, décor mariage ou décor conférence : plusieurs photos d'un même endroit, avec un bouton pour passer de l'une à l'autre.
 - Une image retouchée ou générée par IA porte la mention « Image d'illustration ».
 

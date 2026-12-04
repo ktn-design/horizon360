@@ -156,7 +156,11 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
   boutonQuitter.userData.action = "quitter";
   boutonPlusPetit.userData.action = "plus_petit";
   boutonPlusGrand.userData.action = "plus_grand";
-  const boutons = [boutonPlusPetit, boutonQuitter, boutonPlusGrand];
+  // Variantes de la piece (jour/nuit, meuble/vide...) : un bouton au-dessus pour passer a la suivante.
+  const boutonVariante = creerEtiquette("", "", "rgba(255,255,255,0.9)", "#0f172a");
+  boutonVariante.userData.action = "variante";
+  boutonVariante.visible = false;
+  const boutons = [boutonPlusPetit, boutonQuitter, boutonPlusGrand, boutonVariante];
   monde.add(...boutons);
 
   let rayonMono = lireReglage();
@@ -179,6 +183,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     placer(boutonPlusPetit, direction(-0.42, -0.85), dBoutons, 1 / 4);
     placer(boutonQuitter, direction(0, -0.85), dBoutons, 1 / 4);
     placer(boutonPlusGrand, direction(0.42, -0.85), dBoutons, 1 / 4);
+    placer(boutonVariante, direction(0, -0.6), dBoutons, 1 / 4);
     // Le reglage de taille ne sert qu'aux photos classiques.
     boutonPlusPetit.visible = boutonPlusGrand.visible = !stereo;
   }
@@ -471,15 +476,41 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     }
   }
 
-  async function afficherPiece(url: string) {
+  let indexVariante = 0;
+
+  function majBoutonVariante() {
+    const variantes = pieceActuelle?.variantes || [];
+    boutonVariante.visible = variantes.length > 0;
+    if (!variantes.length || !pieceActuelle) return;
+    const noms = [pieceActuelle.nomVue || t("visite_vue_principale"), ...variantes.map((v) => v.nom)];
+    const suivant = noms[(indexVariante + 1) % noms.length];
+    const nouvelle = creerEtiquette("⟳ " + suivant, noms[indexVariante], "rgba(255,255,255,0.9)", "#0f172a");
+    boutonVariante.material.map?.dispose();
+    boutonVariante.material.map = nouvelle.material.map;
+    boutonVariante.material.needsUpdate = true;
+    nouvelle.material.dispose();
+  }
+
+  async function changerVariante() {
+    const piece = pieceActuelle;
+    const variantes = piece?.variantes || [];
+    if (!piece || !variantes.length) return;
+    indexVariante = (indexVariante + 1) % (variantes.length + 1);
+    const v = indexVariante > 0 ? variantes[indexVariante - 1] : null;
+    const url = v ? v.url : piece.url;
     chargementEnCours = url;
     const texture = await chargeur.loadAsync(url);
     if (chargementEnCours !== url) {
       texture.dispose();
       return;
     }
-    pieceActuelle = panoramas.find((p) => p.url === url);
-    stereo = !!pieceActuelle?.stereo;
+    appliquerTexture(texture, v ? !!v.stereo : !!piece.stereo);
+    majBoutonVariante();
+    disposer();
+  }
+
+  function appliquerTexture(texture: THREE.Texture, estStereo: boolean) {
+    stereo = estStereo;
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
     sphereMono.material.map = stereo ? null : texture;
@@ -491,6 +522,19 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     sphereDroite.visible = stereo;
     textureActuelle?.dispose();
     textureActuelle = texture;
+  }
+
+  async function afficherPiece(url: string) {
+    chargementEnCours = url;
+    const texture = await chargeur.loadAsync(url);
+    if (chargementEnCours !== url) {
+      texture.dispose();
+      return;
+    }
+    pieceActuelle = panoramas.find((p) => p.url === url);
+    indexVariante = 0;
+    appliquerTexture(texture, !!pieceActuelle?.stereo);
+    majBoutonVariante();
 
     viderReperes();
     for (const hotspot of pieceActuelle?.hotspots || []) ajouterRepere(hotspot);
@@ -515,6 +559,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
       if (action === "quitter") session.end();
       else if (action === "plus_petit") changerTaille(1 / 1.2);
       else if (action === "plus_grand") changerTaille(1.2);
+      else if (action === "variante") changerVariante().catch(() => {});
       else if (action === "fermer_fiche") fermerFiche();
       else if (vise.userData.cible) afficherPiece(vise.userData.cible).catch(() => {});
       else if (vise.userData.fiche) ouvrirFiche(vise.userData.fiche);
