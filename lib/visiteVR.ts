@@ -32,6 +32,8 @@ interface OptionsVisiteVR {
   // Appelee a chaque changement de piece, pour retrouver la meme piece en sortant du casque.
   onChangementPiece: (url: string) => void;
   t: Traduire;
+  // Videos et hologrammes masques par le visiteur dans la visite classique.
+  masquerMedias?: boolean;
 }
 
 // Direction d'un repere (yaw/pitch en radians, comme dans la visite classique) : yaw 0 = centre de l'image.
@@ -113,7 +115,7 @@ export async function vrDisponible(): Promise<boolean> {
 
 // Ouvre la visite dans le casque. Doit etre appelee depuis un clic (exigence des navigateurs).
 // La promesse se termine quand le visiteur quitte la VR.
-export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, t }: OptionsVisiteVR): Promise<void> {
+export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, t, masquerMedias }: OptionsVisiteVR): Promise<void> {
   if (!navigator.xr) throw new Error("Realite virtuelle non disponible sur cet appareil.");
   // Demandee en premier, tant que le clic du visiteur est encore « frais ».
   const session = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor", "hand-tracking"] });
@@ -325,6 +327,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
 
   function ajouterRepere(h: Hotspot360) {
     const type = typeRepere(h);
+    if (masquerMedias && (type === "hologramme" || type === "video")) return;
     if (type === "piece" || type === "deplacement") {
       if (!h.panoramaCible) return;
       const cible = panoramas.find((p) => p.url === h.panoramaCible);
@@ -392,7 +395,12 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
       const video = creerVideo(h.videoUrl);
       const texture = new THREE.VideoTexture(video);
       texture.colorSpace = THREE.SRGBColorSpace;
-      const materiau = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide });
+      const holo = h.styleVideo === "hologramme" && !(h.coins && h.coins.length === 4);
+      const materiau = new THREE.MeshBasicMaterial(
+        holo
+          ? { map: texture, side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }
+          : { map: texture, side: THREE.DoubleSide }
+      );
       let ecran: THREE.Mesh;
       if (h.coins && h.coins.length === 4) {
         const geometrie = new THREE.BufferGeometry();
@@ -410,7 +418,10 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
           const largeur = d * ((h.taille || 320) / 320) * 0.6;
           ecran.scale.set(largeur, largeur, 1);
           planFace(ecran, h.yaw, h.pitch, d * 0.95);
+          ecran.userData.base = ecran.position.clone();
         };
+        // Video hologramme : flotte comme les images hologrammes.
+        ecran.userData.flotte = holo;
       }
       ecran.userData.video = video;
       reperes.add(ecran);

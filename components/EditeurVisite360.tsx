@@ -155,7 +155,7 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
       liste = liste.some((h) => h.id === brouillon.id) ? liste.map((h) => (h.id === brouillon.id ? brouillon : h)) : [...liste, brouillon];
     }
     if (placement?.repereId) liste = liste.filter((h) => h.id !== placement.repereId);
-    const configs: MarkerConfig[] = construireMarqueurs(liste, panoramas, t, { selection: brouillon?.id });
+    const configs: MarkerConfig[] = construireMarqueurs(liste, panoramas, t, { selection: brouillon?.id, edition: true });
     placement?.points.forEach((p, i) =>
       configs.push({
         id: "point-" + i,
@@ -515,6 +515,32 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
                   <Champ titre="Titre (facultatif)">
                     <input value={brouillon.label} onChange={(e) => setBrouillon({ ...brouillon, label: e.target.value })} className="input" maxLength={60} />
                   </Champ>
+                  {!brouillon.coins && (
+                    <div className="text-sm">
+                      <span className="mb-1 block font-semibold text-slate-700">Style</span>
+                      <span className="flex flex-wrap gap-2">
+                        {(
+                          [
+                            ["ecran", "📺 Écran"],
+                            ["hologramme", "✨ Hologramme (semi-transparent, lumineux)"],
+                          ] as const
+                        ).map(([valeur, nom]) => (
+                          <button
+                            key={valeur}
+                            type="button"
+                            onClick={() => setBrouillon({ ...brouillon, styleVideo: valeur })}
+                            className={
+                              (brouillon.styleVideo || "ecran") === valeur
+                                ? "rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white"
+                                : "rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+                            }
+                          >
+                            {nom}
+                          </button>
+                        ))}
+                      </span>
+                    </div>
+                  )}
                   {!brouillon.coins && <Taille valeur={brouillon.taille || 320} min={160} max={800} onChange={(taille) => setBrouillon({ ...brouillon, taille })} />}
                 </>
               )}

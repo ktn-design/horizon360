@@ -12,7 +12,7 @@ import VisionneuseMaquette3D from "./VisionneuseMaquette3D";
 import { sourceAffichage } from "@/lib/panoramaStereo";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
-import { STYLES_REPERES, construireMarqueurs, iconePourPiece, idRepere, ouvrirLien, svg, typeRepere } from "@/lib/marqueurs360";
+import { STYLES_REPERES, construireMarqueurs, estMedia, iconePourPiece, idRepere, ouvrirLien, svg, typeRepere } from "@/lib/marqueurs360";
 
 export type Hotspot = Hotspot360;
 
@@ -55,6 +55,16 @@ export default function VisiteVirtuelle({
   const [fiche, setFiche] = useState<Hotspot360 | null>(null);
   // Deplacement A -> B : la vue « avance » vers la fleche avant de changer de photo.
   const avanceeRef = useRef(false);
+  // Videos et hologrammes fermes par le visiteur (✕), ou tous masques (choix memorise).
+  const [masques, setMasques] = useState<ReadonlySet<string>>(() => new Set());
+  const [masquerMedias, setMasquerMedias] = useState(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem("h360-masquer-medias") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const optionsRef = useRef({ masques, masquerMedias });
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const urlAfficheeRef = useRef(panoramaUrl);
@@ -79,6 +89,7 @@ export default function VisiteVirtuelle({
     onChangerPanoramaRef.current = onChangerPanorama;
     panoramasRef.current = panoramas;
     tRef.current = t;
+    optionsRef.current = { masques, masquerMedias };
   });
 
   useEffect(() => {
@@ -103,6 +114,7 @@ export default function VisiteVirtuelle({
         urlDepart: urlAfficheeRef.current,
         onChangementPiece: (url) => onChangerPanoramaRef.current(url),
         t: tRef.current,
+        masquerMedias: optionsRef.current.masquerMedias,
       });
     } catch (err) {
       alert(tRef.current("visite_vr_erreur") + (err instanceof Error ? err.message : String(err)));
@@ -131,7 +143,7 @@ export default function VisiteVirtuelle({
     const viewer = new Viewer({
       container: containerRef.current,
       plugins: [
-        [MarkersPlugin, { markers: construireMarqueurs(hotspotsRef.current, panoramas, tRef.current) }],
+        [MarkersPlugin, { markers: construireMarqueurs(hotspotsRef.current, panoramas, tRef.current, optionsRef.current) }],
         [GyroscopePlugin, {}],
       ],
       navbar: ["zoom", "fullscreen"],
@@ -147,7 +159,30 @@ export default function VisiteVirtuelle({
     });
 
     const markersPlugin = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
+    // Bouton ✕ d'une video ou d'un hologramme : on le repere des que le doigt se pose, avant le
+    // clic du marqueur (qui sinon ouvrirait le lien ou activerait le son).
+    const fermesRef = { id: "" };
+    function surFermer(e: Event) {
+      const bouton = (e.target as HTMLElement | null)?.closest?.("[data-fermer]") as HTMLElement | null;
+      if (!bouton) return;
+      fermesRef.id = bouton.dataset.fermer || "";
+      e.stopPropagation();
+      e.preventDefault();
+      if (e.type === "click" && fermesRef.id) {
+        const id = fermesRef.id;
+        setMasques((m) => new Set(m).add(id));
+      }
+    }
+    containerRef.current.addEventListener("pointerdown", surFermer, true);
+    containerRef.current.addEventListener("click", surFermer, true);
+
     markersPlugin.addEventListener("select-marker", (e) => {
+      if (fermesRef.id) {
+        const id = fermesRef.id;
+        fermesRef.id = "";
+        setMasques((m) => new Set(m).add(id));
+        return;
+      }
       const hotspot = hotspotsRef.current.find((h) => h.id === idRepere(e.marker.id));
       if (!hotspot) return;
       switch (typeRepere(hotspot)) {
@@ -238,6 +273,8 @@ export default function VisiteVirtuelle({
     }
 
     return () => {
+      conteneur.removeEventListener("pointerdown", surFermer, true);
+      conteneur.removeEventListener("click", surFermer, true);
       conteneur.removeEventListener("pointerdown", doigtPose, true);
       window.removeEventListener("pointerup", doigtLeve);
       window.removeEventListener("pointercancel", doigtLeve);
@@ -254,7 +291,7 @@ export default function VisiteVirtuelle({
     const markersPlugin = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
 
     if (panoramaUrl === urlAfficheeRef.current) {
-      markersPlugin.setMarkers(construireMarqueurs(hotspots, panoramas, t));
+      markersPlugin.setMarkers(construireMarqueurs(hotspots, panoramas, t, { masques, masquerMedias }));
       return;
     }
 
@@ -274,11 +311,24 @@ export default function VisiteVirtuelle({
       })
       .then(() => {
         if (urlAfficheeRef.current === panoramaUrl) {
-          markersPlugin.setMarkers(construireMarqueurs(hotspotsRef.current, panoramas, tRef.current));
+          markersPlugin.setMarkers(construireMarqueurs(hotspotsRef.current, panoramas, tRef.current, optionsRef.current));
         }
       })
       .catch(() => {});
-  }, [panoramaUrl, hotspots, panoramas, t]);
+  }, [panoramaUrl, hotspots, panoramas, t, masques, masquerMedias]);
+
+  function basculerMedias() {
+    const valeur = !masquerMedias;
+    setMasquerMedias(valeur);
+    if (!valeur) setMasques(new Set());
+    try {
+      localStorage.setItem("h360-masquer-medias", valeur ? "1" : "0");
+    } catch {
+      // choix non memorise : sans consequence
+    }
+  }
+
+  const aDesMedias = panoramas.some((p) => p.hotspots.some(estMedia)) || hotspots.some(estMedia);
 
   function basculerGyroscope() {
     const viewer = viewerRef.current;
@@ -334,6 +384,11 @@ export default function VisiteVirtuelle({
           <button type="button" onClick={ouvrirVR} disabled={enVR} className="h360-bouton-vr">
             <span dangerouslySetInnerHTML={{ __html: svg("casque") }} />
             {enVR ? t("visite_vr_en_cours") : t("visite_voir_vr")}
+          </button>
+        )}
+        {aDesMedias && (
+          <button type="button" onClick={basculerMedias} className="h360-bouton-quitter" aria-pressed={masquerMedias}>
+            {masquerMedias ? t("visite_afficher_medias") : t("visite_masquer_medias")}
           </button>
         )}
         {emplacement && (

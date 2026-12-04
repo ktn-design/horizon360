@@ -128,3 +128,35 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
   - apparence commune des repères dans `lib/marqueurs360.ts` ; visite (`components/VisiteVirtuelle.tsx`) et casque (`lib/visiteVR.ts`) ; textes en français et en anglais ;
   - les repères sont enregistrés dans la colonne `panoramas` ; les vidéos dans l'espace `videos` (`20261216_videos_visites.sql`) ;
   - dans le casque, les liens vers d'autres sites ne s'ouvrent pas.
+
+## Nouvelles idées (validées le 4 décembre 2026)
+
+### 13. Le visiteur garde le contrôle (Fait)
+- Un **✕** sur chaque vidéo et chaque hologramme, pour le fermer pendant la visite.
+- Un bouton **« Masquer vidéos et publicités »** en haut de la visite.
+- Un style **« vidéo hologramme »** au choix de l'admin : semi-transparente, avec un halo, qui flotte.
+
+### 14. Partage d'une vue précise (A faire)
+- Bouton « Partager cette vue » : un lien qui ouvre la visite dans la même pièce et dans la même direction (WhatsApp, copie du lien).
+
+### 15. Mètre du visiteur (A faire)
+- Dans les photos 360 : le visiteur pose 2 points au sol et la distance est estimée (« ≈ 3,2 m ») à partir de la hauteur de l'appareil photo, réglable par l'admin pour chaque photo (1,60 m par défaut).
+- Dans les maquettes 3D : la distance mesurée est exacte, entre deux points lumineux.
+- Dans le casque, à l'intérieur d'un projet 3D : quand le fichier de l'architecte sera disponible.
+
+### 16. Variantes d'une même vue (A faire)
+- Jour ou nuit, meublé ou vide, décor mariage ou décor conférence : plusieurs photos d'un même endroit, avec un bouton pour passer de l'une à l'autre.
+- Une image retouchée ou générée par IA porte la mention « Image d'illustration ».
+
+### 17. Suivi de chantier en 360 (A faire)
+- Pour un immeuble : des étapes datées (fondations, gros œuvre, finitions...), chacune avec ses photos 360 et un commentaire. L'acheteur suit l'avancement depuis l'étranger.
+
+### 18. Visite accompagnée en direct (A faire)
+- L'agent ouvre une session et partage un code ou un lien. Le client voit la vue tourner en même temps que l'agent, et ils peuvent s'écrire. Pour la voix, un appel WhatsApp en parallèle.
+
+### 19. Guide IA dans la visite (A faire)
+- Un assistant répond aux questions sur le bien (équipements, prix, disponibilité), dans la langue du visiteur.
+
+### 20. Régie publicitaire et statistiques (A faire)
+- Hologrammes et fiches objets avec le nom de l'annonceur et un bouton « Acheter » ou « Voir l'offre ».
+- Statistiques des visites : pièces les plus vues, clics sur les objets, les hologrammes et les vidéos, par bien et par annonceur, pour les partenaires.

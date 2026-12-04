@@ -43,6 +43,8 @@ export interface Hotspot360 {
   videoUrl?: string;
   // Video plaquee sur un mur : les 4 coins (haut gauche, haut droit, bas droit, bas gauche).
   coins?: PositionVue[];
+  // Video flottante : ecran classique ou « hologramme » (semi-transparente, halo, flotte).
+  styleVideo?: "ecran" | "hologramme";
   // Largeur d'un hologramme ou d'une video flottante, en pixels a zoom moyen.
   taille?: number;
   // Mesure : second point de la cote (le premier est yaw/pitch).

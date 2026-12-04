@@ -97,6 +97,16 @@ export function milieu(a: PositionVue, b: PositionVue): PositionVue {
   return { yaw: Math.atan2(m[0] / n, -m[2] / n), pitch: Math.asin(m[1] / n) };
 }
 
+// Videos et hologrammes : le visiteur peut les fermer ou tous les masquer.
+export function estMedia(h: Hotspot360): boolean {
+  const type = typeRepere(h);
+  return type === "hologramme" || type === "video";
+}
+
+function boutonFermer(h: Hotspot360, t: Traduire): string {
+  return "<button type='button' class='h360-fermer' data-fermer='" + echapper(h.id) + "' aria-label='" + echapper(t("visite_fermer")) + "'>×</button>";
+}
+
 // Identifiant du repere a partir de celui du marqueur (une mesure a 2 marqueurs : trait + cote).
 export function idRepere(idMarqueur: string): string {
   return idMarqueur.split("__")[0];
@@ -110,11 +120,14 @@ export function construireMarqueurs(
   hotspots: Hotspot360[],
   panoramas: Panorama360[],
   t: Traduire,
-  options: { selection?: string | null } = {}
+  options: { selection?: string | null; masques?: ReadonlySet<string>; masquerMedias?: boolean; edition?: boolean } = {}
 ): MarkerConfig[] {
   const marqueurs: MarkerConfig[] = [];
   for (const h of hotspots) {
     const type = typeRepere(h);
+    if (estMedia(h) && (options.masquerMedias || options.masques?.has(h.id))) continue;
+    // Bouton de fermeture : pour le visiteur seulement.
+    const fermer = options.edition ? "" : boutonFermer(h, t);
     const position = { yaw: h.yaw, pitch: h.pitch };
     const choisi = options.selection === h.id ? " h360-choisi" : "";
 
@@ -177,6 +190,7 @@ export function construireMarqueurs(
           "<div class='h360-holo-flotte'>" +
           (h.imageUrl ? "<img src='" + echapper(h.imageUrl) + "' alt='" + echapper(h.label) + "' draggable='false'/>" : "") +
           (h.label ? "<span class='h360-holo-texte'>" + echapper(h.label) + "</span>" : "") +
+          fermer +
           "</div><div class='h360-holo-socle'></div></div>",
       });
     } else if (type === "video" && h.videoUrl) {
@@ -188,8 +202,19 @@ export function construireMarqueurs(
           autoplay: true,
           tooltip: { content: echapper(t("visite_toucher_son")), trigger: "hover" },
         });
+        if (fermer) {
+          // Video plaquee : le bouton de fermeture est pose sur son coin haut droit.
+          marqueurs.push({ id: h.id + "__fermer", position: h.coins[1], anchor: "center center", html: fermer });
+        }
       } else {
         const largeur = h.taille || 320;
+        const ecran =
+          "<div class='h360-ecran" + choisi + "' style='width:" + largeur + "px'>" +
+          "<video src='" + echapper(h.videoUrl) + "' autoplay muted loop playsinline preload='metadata'></video>" +
+          "<span class='h360-ecran-son'>" + svg("son") + echapper(t("visite_toucher_son")) + "</span>" +
+          (h.label ? "<span class='h360-ecran-titre'>" + echapper(h.label) + "</span>" : "") +
+          fermer +
+          "</div>";
         marqueurs.push({
           id: h.id,
           position,
@@ -197,11 +222,9 @@ export function construireMarqueurs(
           size: { width: largeur, height: Math.round(largeur * 0.5625) },
           scale: ZOOM_TAILLE,
           html:
-            "<div class='h360-ecran" + choisi + "' style='width:" + largeur + "px'>" +
-            "<video src='" + echapper(h.videoUrl) + "' autoplay muted loop playsinline preload='metadata'></video>" +
-            "<span class='h360-ecran-son'>" + svg("son") + echapper(t("visite_toucher_son")) + "</span>" +
-            (h.label ? "<span class='h360-ecran-titre'>" + echapper(h.label) + "</span>" : "") +
-            "</div>",
+            h.styleVideo === "hologramme"
+              ? "<div class='h360-holo h360-holo-video'><div class='h360-holo-flotte'>" + ecran + "</div><div class='h360-holo-socle'></div></div>"
+              : ecran,
         });
       }
     } else if (type === "mesure" && h.fin) {
@@ -350,6 +373,28 @@ export const STYLES_REPERES = `
   position: absolute; left: 8px; top: 8px; padding: 3px 10px; border-radius: 999px; background: rgba(15, 23, 42, .7);
   color: #fff; font: 600 12px var(--font-geist-sans), system-ui, sans-serif;
 }
+
+/* Video hologramme : semi-transparente, halo, flotte */
+.h360-holo-video .h360-ecran {
+  background: transparent; border-color: rgba(147, 197, 253, .7); overflow: visible;
+  box-shadow: 0 0 18px rgba(147, 197, 253, .7), 0 0 40px rgba(147, 197, 253, .35);
+}
+.h360-holo-video video {
+  border-radius: 12px; opacity: .8; mix-blend-mode: screen;
+  -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 3px, rgba(0,0,0,.8) 3px 4px);
+  mask-image: repeating-linear-gradient(to bottom, #000 0 3px, rgba(0,0,0,.8) 3px 4px);
+}
+
+/* Fermer une video ou un hologramme */
+.h360-fermer {
+  position: absolute; top: -12px; right: -12px; z-index: 2; display: grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 999px; cursor: pointer;
+  background: rgba(15, 23, 42, .85); border: 1px solid rgba(255, 255, 255, .6); color: #fff;
+  font: 700 18px/1 system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+}
+.h360-fermer:hover { background: #fff; color: #0f172a; }
+.h360-ecran > .h360-fermer { top: 6px; right: 6px; }
+.psv-marker > .h360-fermer { position: static; }
 
 /* Mesure */
 .h360-mesure-bout { display: block; width: 10px; height: 10px; border-radius: 999px; background: #fff; border: 2px solid #0f172a; }
