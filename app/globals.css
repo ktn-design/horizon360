@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  /* Temoin lu par le script de app/layout.tsx : le style du site est bien charge. */
+  --style-charge: 1;
   --background: #ffffff;
   --foreground: #171717;
 }

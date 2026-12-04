@@ -185,7 +185,10 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
             href={"/maisons/" + maison.id}
             className="overflow-hidden rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 transition hover:bg-white text-slate-900"
           >
-            <div className="aspect-video w-full overflow-hidden bg-slate-100">
+            <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
+              {maison.photos.length > 1 && (
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white">📷 {maison.photos.length}</span>
+              )}
               {maison.photos.length > 0 ? (
                 <img src={imageOptimisee(maison.photos[0], 640)} alt={maison.titre} loading="lazy" decoding="async" className="h-full w-full object-cover" />
               ) : (

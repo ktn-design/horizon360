@@ -1,7 +1,8 @@
 "use client";
 
+import GaleriePhotos from "@/components/GaleriePhotos";
 import FondDefilant from "@/components/FondDefilant";
-import { useState } from "react";
+
 import Link from "next/link";
 import { Salle, TypeEvenement } from "@/types";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -9,7 +10,6 @@ import ReservationSalle from "@/components/ReservationSalle";
 import AssistantDeco from "@/components/AssistantDeco";
 import VisionneuseMaquette3D from "@/components/VisionneuseMaquette3D";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
-import { imageOptimisee } from "@/lib/imageOptimisee";
 import BoutonFavori from "@/components/BoutonFavori";
 import { ListeEquipements } from "@/components/Equipements";
 
@@ -28,7 +28,6 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
     polyvalente: t("evenement_polyvalente"),
   };
 
-  const [photoActive, setPhotoActive] = useState(0);
 
   const contexteIA = salle.titre + ", capacite " + salle.capacite + " personnes, " + salle.superficie + " m2, " + salle.description;
 
@@ -41,27 +40,7 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <div className="mb-3 aspect-video overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
-            {salle.photos.length > 0 ? (
-              <img src={imageOptimisee(salle.photos[photoActive], 1200)} alt={salle.titre} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center text-slate-500">{t("aucune_photo")}</div>
-            )}
-          </div>
-
-          {salle.photos.length > 1 && (
-            <div className="flex gap-2">
-              {salle.photos.map((photo, i) => (
-                <button
-                  key={i}
-                  onClick={() => setPhotoActive(i)}
-                  className={i === photoActive ? "h-16 w-24 overflow-hidden rounded-lg border-2 border-blue-500" : "h-16 w-24 overflow-hidden rounded-lg border-2 border-transparent"}
-                >
-                  <img src={imageOptimisee(photo, 256)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+          <GaleriePhotos photos={salle.photos} titre={salle.titre} texteVide={t("aucune_photo")} />
 
           {salle.visiteVirtuelle && (
             <Link href={"/salles/" + salle.id + "/visite"} className="mt-5 block w-full rounded-xl bg-blue-600 py-4 text-center text-lg font-semibold hover:bg-blue-700 text-white">

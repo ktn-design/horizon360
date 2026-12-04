@@ -193,7 +193,12 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
             className="rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 p-5 transition hover:bg-white text-slate-900"
           >
             {salle.photos.length > 0 && (
-              <img src={imageOptimisee(salle.photos[0], 640)} alt="" loading="lazy" decoding="async" className="mb-3 h-40 w-full rounded-lg object-cover" />
+              <div className="relative mb-3">
+                <img src={imageOptimisee(salle.photos[0], 640)} alt="" loading="lazy" decoding="async" className="h-40 w-full rounded-lg object-cover" />
+                {salle.photos.length > 1 && (
+                  <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white">📷 {salle.photos.length}</span>
+                )}
+              </div>
             )}
             <h2 className="mb-2 text-xl font-semibold">{salle.titre}</h2>
             <p className="mb-1 text-slate-600">

@@ -1,5 +1,6 @@
 "use client";
 
+import GaleriePhotos from "@/components/GaleriePhotos";
 import FondDefilant from "@/components/FondDefilant";
 import { use, useEffect, useState } from "react";
 import { getHotelParId, getChambreParId, ChambreHotel, TypeLit } from "@/lib/store";
@@ -9,14 +10,12 @@ import { Hotel } from "@/types";
 import { useLanguage } from "@/lib/LanguageContext";
 import ReservationHotel from "@/components/ReservationHotel";
 import AssistantDeco from "@/components/AssistantDeco";
-import { imageOptimisee } from "@/lib/imageOptimisee";
 
 export default function ChambreDetailPage({ params }: { params: Promise<{ id: string; chambreId: string }> }) {
   const { id: hotelId, chambreId } = use(params);
   const { t } = useLanguage();
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [chambre, setChambre] = useState<ChambreHotel | null>(null);
-  const [photoActive, setPhotoActive] = useState(0);
   const [charge, setCharge] = useState(false);
 
   useEffect(() => {
@@ -43,27 +42,7 @@ export default function ChambreDetailPage({ params }: { params: Promise<{ id: st
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <div className="mb-3 aspect-video overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
-            {chambre.photos.length > 0 ? (
-              <img src={imageOptimisee(chambre.photos[photoActive], 1200)} alt={chambre.nom} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center text-slate-500">{t("aucune_photo")}</div>
-            )}
-          </div>
-
-          {chambre.photos.length > 1 && (
-            <div className="flex gap-2">
-              {chambre.photos.map((photo, i) => (
-                <button
-                  key={i}
-                  onClick={() => setPhotoActive(i)}
-                  className={i === photoActive ? "h-16 w-24 overflow-hidden rounded-lg border-2 border-blue-500" : "h-16 w-24 overflow-hidden rounded-lg border-2 border-transparent"}
-                >
-                  <img src={imageOptimisee(photo, 256)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+          <GaleriePhotos photos={chambre.photos} titre={chambre.nom} texteVide={t("aucune_photo")} />
 
           {chambre.visiteVirtuelle && (
             <Link href={"/hotels/" + hotel.id + "/chambres/" + chambre.id + "/visite"} className="mt-5 block w-full rounded-xl bg-blue-600 py-4 text-center text-lg font-semibold hover:bg-blue-700 text-white">

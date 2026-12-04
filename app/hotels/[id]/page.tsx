@@ -1,5 +1,6 @@
 "use client";
 
+import GaleriePhotos from "@/components/GaleriePhotos";
 import FondDefilant from "@/components/FondDefilant";
 import { use, useEffect, useState } from "react";
 import { getHotelParId, getChambresParHotel, ChambreHotel, TypeLit } from "@/lib/store";
@@ -19,7 +20,6 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
   useEnregistrerVisite("hotel_detail");
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [chambres, setChambres] = useState<ChambreHotel[]>([]);
-  const [photoActive, setPhotoActive] = useState(0);
   const [charge, setCharge] = useState(false);
 
   useEffect(() => {
@@ -46,27 +46,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <div className="mb-3 aspect-video overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
-            {hotel.photos.length > 0 ? (
-              <img src={imageOptimisee(hotel.photos[photoActive], 1200)} alt={hotel.titre} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center text-slate-500">{t("aucune_photo")}</div>
-            )}
-          </div>
-
-          {hotel.photos.length > 1 && (
-            <div className="flex gap-2">
-              {hotel.photos.map((photo, i) => (
-                <button
-                  key={i}
-                  onClick={() => setPhotoActive(i)}
-                  className={i === photoActive ? "h-16 w-24 overflow-hidden rounded-lg border-2 border-blue-500" : "h-16 w-24 overflow-hidden rounded-lg border-2 border-transparent"}
-                >
-                  <img src={imageOptimisee(photo, 256)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+          <GaleriePhotos photos={hotel.photos} titre={hotel.titre} texteVide={t("aucune_photo")} />
 
           {hotel.visiteVirtuelle && (
             <Link href={"/hotels/" + hotel.id + "/visite"} className="mt-5 block w-full rounded-xl bg-blue-600 py-4 text-center text-lg font-semibold hover:bg-blue-700 text-white">

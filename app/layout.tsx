@@ -11,6 +11,24 @@ import { getTheme } from "@/lib/store";
 import { themeParId } from "@/lib/themes";
 import DecorationsTheme from "@/components/DecorationsTheme";
 
+// Apres une mise a jour du site, le bouton Retour peut reafficher une ancienne copie de la
+// page qui demande un fichier de style qui n'existe plus : page « nue », sans mise en forme.
+// Dans ce cas, on recharge la page une fois (version a jour). Garde-fou : 20 s entre deux essais.
+const SCRIPT_STYLE_MANQUANT = `(function(){
+  function verifier(){
+    var v = getComputedStyle(document.documentElement).getPropertyValue("--style-charge");
+    if (v && v.trim()) return;
+    try {
+      var t = +sessionStorage.getItem("h360-recharge") || 0;
+      if (Date.now() - t < 20000) return;
+      sessionStorage.setItem("h360-recharge", String(Date.now()));
+    } catch (e) {}
+    location.reload();
+  }
+  window.addEventListener("load", verifier);
+  window.addEventListener("pageshow", function(e){ if (e.persisted) verifier(); });
+})();`;
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -39,6 +57,7 @@ export default async function RootLayout({
   return (
     <html lang="fr" data-theme={theme.id} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_STYLE_MANQUANT }} />
         {/* Ouvre la connexion a Supabase des le debut (connexion, reservations) : evite ~0,5 s plus tard. */}
         {process.env.NEXT_PUBLIC_SUPABASE_URL && (
           <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="" />

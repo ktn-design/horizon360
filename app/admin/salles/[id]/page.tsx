@@ -268,7 +268,7 @@ export default function ModifierSallePage({ params }: { params: Promise<{ id: st
         />
 
         <div>
-          <label className="mb-2 block text-sm text-slate-600">Photos</label>
+          <label className="mb-2 block text-sm text-slate-600">Photos <span className="text-slate-500">(vous pouvez en choisir plusieurs à la fois ; la première est la photo principale, les visiteurs voient toutes les photos dans la galerie)</span></label>
           <input type="file" accept="image/*" multiple onChange={handlePhotos} className="input" />
           {enCours && <p className="mt-2 text-sm text-blue-600">Envoi des photos en cours...</p>}
 
