@@ -2,6 +2,7 @@
 
 import FondDefilant from "@/components/FondDefilant";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Immeuble, Maison, Societe } from "@/types";
 import { useLanguage } from "@/lib/LanguageContext";
 import { imageOptimisee } from "@/lib/imageOptimisee";
@@ -15,10 +16,23 @@ interface ImmeubleClientProps {
 }
 
 // Les donnees arrivent deja chargees du serveur (app/immeubles/[id]/page.tsx).
-// La maquette 3D est montree sans reperes : chaque visiteur ne voit l'emplacement que de
-// l'appartement qu'il visite (bouton « Situer l'appartement » dans la visite 360).
+// Maquette 3D : seuls les appartements DISPONIBLES y ont un repere. Un clic sur le repere
+// ouvre directement la visite 360 de l'appartement (ou sa fiche s'il n'a pas de visite).
 export default function ImmeubleClient({ immeuble, societe, appartements }: ImmeubleClientProps) {
   const { t } = useLanguage();
+  const router = useRouter();
+  const appartementsParId = new Map(appartements.map((a) => [a.id, a]));
+  const reperesDisponibles = (immeuble.reperesMaquette || [])
+    .filter((r) => appartementsParId.get(r.maisonId)?.statut === "disponible")
+    .map((r) => ({ id: r.id, libelle: r.libelle, position: r.position, normal: r.normal, maisonId: r.maisonId }));
+
+  function ouvrirAppartement(repereId: string) {
+    const repere = reperesDisponibles.find((r) => r.id === repereId);
+    const appart = repere && appartementsParId.get(repere.maisonId);
+    if (!appart) return;
+    router.push("/maisons/" + appart.id + (appart.visiteVirtuelle ? "/visite" : ""));
+  }
+
   const [photoAccueil, ...autresPhotos] = immeuble.photos;
   const adresse = (immeuble.localisation.quartier ? immeuble.localisation.quartier + ", " : "") + immeuble.localisation.ville + ", " + immeuble.localisation.pays;
 
@@ -57,7 +71,15 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
         {immeuble.maquette3dUrl && (
           <section className="mb-12">
             <h2 className="mb-2 text-2xl font-semibold">{t("immeuble_maquette")}</h2>
-            <VisionneuseMaquette3D url={immeuble.maquette3dUrl} titre={immeuble.nom} ouverteDirectement hauteur="min(65vh, 600px)" />
+            {reperesDisponibles.length > 0 && <p className="mb-3 text-slate-600">👆 {t("immeuble_maquette_cliquer")}</p>}
+            <VisionneuseMaquette3D
+              url={immeuble.maquette3dUrl}
+              titre={immeuble.nom}
+              ouverteDirectement
+              hauteur="min(65vh, 600px)"
+              reperes={reperesDisponibles}
+              onClicRepere={ouvrirAppartement}
+            />
           </section>
         )}
 
