@@ -42,7 +42,7 @@ const LIBELLES_DEFAUT: Required<Pick<LibellesFil, "repondre" | "joindre" | "emoj
   annuler: "Annuler",
   aujourdhui: "Aujourd'hui",
   hier: "Hier",
-  tropLourd: "Fichier trop lourd (10 Mo maximum).",
+  tropLourd: "Fichier trop lourd (4 Mo maximum).",
   fichier: "Fichier",
   glisser: "Glissez un message vers la droite pour y repondre.",
 };

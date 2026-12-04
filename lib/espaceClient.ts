@@ -225,7 +225,7 @@ export async function envoyerMessage(
 // Pieces jointes
 // ---------------------------------------------------------------------
 
-export const TAILLE_MAX_PIECE_JOINTE = 10 * 1024 * 1024;
+export const TAILLE_MAX_PIECE_JOINTE = 4 * 1024 * 1024;
 export const TYPES_PIECES_JOINTES =
   "image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip";
 

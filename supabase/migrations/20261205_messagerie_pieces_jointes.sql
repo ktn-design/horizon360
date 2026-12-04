@@ -83,11 +83,11 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- 2. Stockage prive des pieces jointes (10 Mo maximum par fichier)
+-- 2. Stockage prive des pieces jointes (4 Mo maximum par fichier)
 -- ---------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
-  'messagerie', 'messagerie', false, 10485760,
+  'messagerie', 'messagerie', false, 4194304,
   array[
     'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic',
     'application/pdf',
