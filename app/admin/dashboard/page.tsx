@@ -104,6 +104,9 @@ export default function DashboardPage() {
               Avis clients
               {avisEnAttente > 0 && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs text-amber-950">{avisEnAttente} à valider</span>}
             </Link>
+            <Link href="/admin/notifications" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
+              🔔 Notifications
+            </Link>
             <Link href="/admin/reservations" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Reservations
             </Link>

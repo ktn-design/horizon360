@@ -91,6 +91,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Réalisé (Web Push) :
   - bouton 🔔 dans le menu : préférences par type de bien et par ville, invitation discrète après 25 s, en français et en anglais ;
   - notifications envoyées : nouveau bien publié (selon les préférences), nouveau message (au client ou à l'admin principal), nouvelle réservation (à l'admin principal), réservation confirmée ou refusée (au client, selon son email).
+- Admin > Notifications : envoi d'annonces ou de publicités, ciblées par type de bien et par ville, avec image, lien, version anglaise, envoi de test et statistiques des abonnés.
 - Reste à faire :
   - rappel la veille d'une réservation, qui demande une tâche programmée (Vercel Cron) ;
   - notifications natives dans l'application Android (Firebase).
