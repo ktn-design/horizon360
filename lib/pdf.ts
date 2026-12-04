@@ -106,7 +106,7 @@ function dessinerCachet(doc: PDFKit.PDFDocument, cx: number, cy: number, date: D
   const R = 66;
   doc.save();
   doc.rotate(-12, { origin: [cx, cy] });
-  doc.scale(0.86, { origin: [cx, cy] });
+  doc.scale(0.86, 0.86, { origin: [cx, cy] });
   doc.fillColor(ENCRE).strokeColor(ENCRE).fillOpacity(0.88).strokeOpacity(0.88);
 
   // Couronne d'etoiles (comme le logo Revival)

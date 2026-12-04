@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { getParametres } from "@/lib/store";
 import {
   EtatVue,
   MessageEnsemble,
@@ -32,11 +33,16 @@ interface PanneauEnsembleProps {
   // Invite : suit-il la vue du guide ?
   suivre: boolean;
   onSuivre: () => void;
+  // Seul un administrateur peut lancer une visite accompagnee. Un visiteur peut seulement
+  // la demander, ou rejoindre celle a laquelle on l'a invite (lien ?ensemble=CODE).
+  peutGuider: boolean;
 }
 
 // Visite accompagnee en direct : demarrage (guide), invitation, participants et messages.
-export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel, suivre, onSuivre }: PanneauEnsembleProps) {
+export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel, suivre, onSuivre, peutGuider }: PanneauEnsembleProps) {
   const { t } = useLanguage();
+  // Visiteur : fenetre « Demander une visite accompagnee » (numero WhatsApp d'Horizon 360).
+  const [demandeVisiteur, setDemandeVisiteur] = useState<{ whatsapp: string } | null>(null);
   const [dialogue, setDialogue] = useState<{ code: string; guide: boolean } | null>(null);
   const [session, setSession] = useState<{ code: string; guide: boolean } | null>(null);
   const [nom, setNom] = useState(nomMemorise);
@@ -50,8 +56,10 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   const rappelsRef = useRef({ onSession, onVue, etatActuel });
   const listeRef = useRef<HTMLDivElement>(null);
 
+  const peutGuiderRef = useRef(peutGuider);
   useEffect(() => {
     rappelsRef.current = { onSession, onVue, etatActuel };
+    peutGuiderRef.current = peutGuider;
   });
 
   // Lien d'invitation (?ensemble=CODE) : on propose de rejoindre.
@@ -65,7 +73,13 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   useEffect(() => {
     if (demande === 0) return;
     if (sessionRef.current) setReplie((r) => !r);
-    else setDialogue({ code: nouveauCode(), guide: true });
+    else if (peutGuiderRef.current) setDialogue({ code: nouveauCode(), guide: true });
+    else {
+      setDemandeVisiteur({ whatsapp: "" });
+      getParametres()
+        .then((p) => setDemandeVisiteur((d) => (d ? { whatsapp: (p.whatsapp || "").replace(/[^0-9]/g, "") } : d)))
+        .catch(() => {});
+    }
   }, [demande]);
 
   useEffect(() => {
@@ -159,6 +173,38 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {demandeVisiteur && (
+        <div className="h360-fenetre-emplacement" onClick={() => setDemandeVisiteur(null)}>
+          <div className="h360-ens-dialogue" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("ensemble_demande_titre")}>
+            <p className="h360-ens-titre">{t("ensemble_demande_titre")}</p>
+            <p className="h360-ens-texte">{t("ensemble_demande_texte")}</p>
+            <div className="h360-ens-actions">
+              {demandeVisiteur.whatsapp && (
+                <a
+                  href={
+                    "https://wa.me/" +
+                    demandeVisiteur.whatsapp +
+                    "?text=" +
+                    encodeURIComponent(t("ensemble_demande_message") + " " + location.origin + location.pathname)
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h360-partage-whatsapp"
+                >
+                  {t("ensemble_demande_whatsapp")}
+                </a>
+              )}
+              <a href="/contact" className="h360-ens-bouton">
+                {t("ensemble_demande_contact")}
+              </a>
+              <button type="button" onClick={() => setDemandeVisiteur(null)} className="h360-ens-bouton">
+                {t("visite_fermer")}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

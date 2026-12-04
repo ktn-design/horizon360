@@ -17,6 +17,8 @@ import { adresseLecteur, videosDepuisLiens } from "@/lib/videosEnLigne";
 import PanneauEnsemble, { LienEnsemble } from "./PanneauEnsemble";
 import GuideIA, { BienGuide } from "./GuideIA";
 import { noterEvenement } from "@/lib/statsVisite";
+import { useAuth } from "@/lib/AuthContext";
+import { chargerMonProfilAdmin } from "@/lib/sessionAdmin";
 import type { EtatVue } from "@/lib/visiteEnsemble";
 import { HAUTEUR_CAMERA_DEFAUT, distanceSol, estAuSol, formaterMetres } from "@/lib/metre";
 import type { PositionVue } from "@/types";
@@ -92,6 +94,20 @@ export default function VisiteVirtuelle({
   // Visite accompagnee : session en cours, et pour un invite, s'il suit la vue du guide.
   const ensembleRef = useRef<LienEnsemble | null>(null);
   const [demandeEnsemble, setDemandeEnsemble] = useState(0);
+  // Administrateur connecte : peut lancer une visite accompagnee (les visiteurs la demandent).
+  const { user } = useAuth();
+  const [estAdmin, setEstAdmin] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    let actif = true;
+    chargerMonProfilAdmin()
+      .then((p) => actif && setEstAdmin(!!p && p.actif))
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
+  }, [user]);
+  const peutGuider = !!user && estAdmin;
   const [suivreGuide, setSuivreGuide] = useState(true);
   const suivreGuideRef = useRef(true);
   const derniereVueGuideRef = useRef<EtatVue | null>(null);
@@ -612,13 +628,8 @@ export default function VisiteVirtuelle({
         </div>
       )}
 
-      {pieceActuelle && (
-        <div className="h360-piece-actuelle">
-          <span className="h360-piece-actuelle-icone" dangerouslySetInnerHTML={{ __html: svg(iconePourPiece(pieceActuelle.nom)) }} />
-          <span>{pieceActuelle.nom}</span>
-        </div>
-      )}
-
+      {/* Haut de l'ecran : boutons a gauche, piece actuelle a droite (dessous sur telephone). */}
+      <div className="h360-haut">
       <div className="h360-barre-haut">
         <Link href={adresseQuitter} className="h360-bouton-quitter">
           {t("quitter_visite")}
@@ -658,10 +669,10 @@ export default function VisiteVirtuelle({
           type="button"
           onClick={() => setDemandeEnsemble((n) => n + 1)}
           className="h360-bouton-quitter h360-bouton-situer"
-          aria-label={t("ensemble_bouton")}
+          aria-label={peutGuider ? t("ensemble_bouton") : t("ensemble_bouton_visiteur")}
         >
           <span dangerouslySetInnerHTML={{ __html: svg("groupe") }} />
-          <span className="h360-texte-large">{t("ensemble_bouton")}</span>
+          <span className="h360-texte-large">{peutGuider ? t("ensemble_bouton") : t("ensemble_bouton_visiteur")}</span>
         </button>
         <button type="button" onClick={partagerVue} className="h360-bouton-quitter h360-bouton-situer" aria-label={t("visite_partager")}>
           <span dangerouslySetInnerHTML={{ __html: svg("partager") }} />
@@ -677,6 +688,13 @@ export default function VisiteVirtuelle({
             <span dangerouslySetInnerHTML={{ __html: svg("immeuble") }} />
             {t("visite_situer")}
           </button>
+        )}
+      </div>
+        {pieceActuelle && (
+          <div className="h360-piece-actuelle">
+            <span className="h360-piece-actuelle-icone" dangerouslySetInnerHTML={{ __html: svg(iconePourPiece(pieceActuelle.nom)) }} />
+            <span>{pieceActuelle.nom}</span>
+          </div>
         )}
       </div>
 
@@ -713,6 +731,7 @@ export default function VisiteVirtuelle({
         etatActuel={() => etatActuelRef.current()}
         suivre={suivreGuide}
         onSuivre={suivreDeNouveau}
+        peutGuider={peutGuider}
       />
 
       {partage && (
@@ -875,12 +894,23 @@ export default function VisiteVirtuelle({
 }
 
 const STYLES = `
-.h360-piece-actuelle {
+.h360-haut {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
+  left: 16px;
   right: 16px;
-  max-width: calc(100% - 200px);
-  z-index: 10;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+.h360-haut .h360-barre-haut > * { pointer-events: auto; }
+.h360-piece-actuelle {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -925,15 +955,12 @@ const STYLES = `
   color: #0f172a;
 }
 .h360-barre-haut {
-  position: absolute;
-  top: max(16px, env(safe-area-inset-top));
-  left: 16px;
-  z-index: 20;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  max-width: calc(100% - 32px);
 }
 .h360-bouton-quitter {
   padding: 8px 16px;
@@ -1024,6 +1051,11 @@ const STYLES = `
 }
 @media (max-width: 640px) {
   .h360-texte-large { display: none; }
+  /* Telephone : la piece actuelle passe sous les boutons, au lieu de se glisser entre eux. */
+  .h360-haut { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .h360-barre-haut { gap: 6px; }
+  .h360-barre-haut .h360-bouton-quitter { padding: 8px 12px; }
+  .h360-piece-actuelle { max-width: 100%; padding: 6px 14px; font-size: 13px; }
 }
 .h360-bouton-actif { background: #fde047 !important; color: #0f172a !important; }
 .h360-metre-barre {
