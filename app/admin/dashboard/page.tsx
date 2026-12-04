@@ -8,6 +8,7 @@ import { useProfilAdmin } from "@/components/GardeAdmin";
 import { aPermission } from "@/lib/permissions";
 import { getConversations } from "@/lib/espaceClient";
 import { compterAvisEnAttente } from "@/lib/avis";
+import { compterDemandesEnAttente } from "@/lib/controle";
 import { supabase } from "@/lib/supabase";
 
 export default function DashboardPage() {
@@ -26,6 +27,7 @@ export default function DashboardPage() {
   const [messagesNonLus, setMessagesNonLus] = useState(0);
   const [avisEnAttente, setAvisEnAttente] = useState(0);
   const [sansDoubleAuth, setSansDoubleAuth] = useState(false);
+  const [demandesEnAttente, setDemandesEnAttente] = useState(0);
 
   useEffect(() => {
     // Arrivee apres une tentative d'ouvrir une section non attribuee (proxy.ts / GardeAdmin).
@@ -50,6 +52,7 @@ export default function DashboardPage() {
     if (!estPrincipal) return;
     getConversations().then((c) => setMessagesNonLus(c.reduce((t, x) => t + x.nonLusAdmin, 0)));
     compterAvisEnAttente().then(setAvisEnAttente);
+    compterDemandesEnAttente().then(setDemandesEnAttente);
     supabase.auth.mfa.listFactors().then(({ data }) => setSansDoubleAuth(!!data && !data.totp.some((f) => f.status === "verified")));
   }, [estPrincipal]);
 
@@ -116,6 +119,10 @@ export default function DashboardPage() {
             <Link href="/admin/avis" className="flex items-center gap-2 rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Avis clients
               {avisEnAttente > 0 && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs text-amber-950">{avisEnAttente} à valider</span>}
+            </Link>
+            <Link href="/admin/controle" className="flex items-center gap-2 rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
+              🛡️ Contrôle
+              {demandesEnAttente > 0 && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs text-amber-950">{demandesEnAttente} suppression(s) à valider</span>}
             </Link>
             <Link href="/admin/notifications" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               🔔 Notifications

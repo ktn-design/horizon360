@@ -1,5 +1,9 @@
 "use client";
 
+import { useProfilAdmin } from "@/components/GardeAdmin";
+
+import { supprimerOuDemander } from "@/lib/controle";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -9,6 +13,7 @@ import { Societe } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 
 export default function SocietesAdminPage() {
+  const profilAdmin = useProfilAdmin();
   const router = useRouter();
   const [pret, setPret] = useState(false);
   const [societes, setSocietes] = useState<Societe[]>([]);
@@ -59,10 +64,15 @@ export default function SocietesAdminPage() {
   }
 
   async function handleSupprimer(id: string) {
-    if (confirm("Supprimer cette societe ? Les immeubles lies resteront mais ne seront plus rattaches.")) {
-      await supprimerSociete(id);
-      setSocietes(await getSocietes());
-    }
+    const resultat = await supprimerOuDemander({
+      estPrincipal: profilAdmin.role === "principal",
+      type: "societe",
+      id,
+      nom: societes.find((x) => x.id === id)?.nom || "Partenaire",
+      confirmation: "Supprimer cette societe ? Les immeubles lies resteront mais ne seront plus rattaches.",
+      supprimer: () => supprimerSociete(id),
+    });
+    if (resultat === "supprime") setSocietes(await getSocietes());
   }
 
   if (!pret) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;

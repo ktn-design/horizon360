@@ -1,5 +1,9 @@
 "use client";
 
+import { useProfilAdmin } from "@/components/GardeAdmin";
+
+import { supprimerOuDemander } from "@/lib/controle";
+
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getMaisonParId, getImmeubles, sauvegarderMaison, supprimerMaison } from "@/lib/store";
@@ -11,6 +15,7 @@ import { EditeurEquipements } from "@/components/Equipements";
 import ChoixPositionCarte from "@/components/ChoixPositionCarte";
 
 export default function ModifierMaisonPage({ params }: { params: Promise<{ id: string }> }) {
+  const profilAdmin = useProfilAdmin();
   const { id } = use(params);
   const router = useRouter();
   const [charge, setCharge] = useState(false);
@@ -164,10 +169,18 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
   }
 
   async function handleSupprimer() {
-    if (confirm("Supprimer cette maison definitivement ?")) {
-      await supprimerMaison(id);
-      router.push("/admin/dashboard");
-    }
+    const appartement = !!maisonExistante?.immeubleId;
+    const resultat = await supprimerOuDemander({
+      estPrincipal: profilAdmin.role === "principal",
+      type: "maison",
+      id,
+      nom: form.titre || "Maison",
+      // Maison independante : suppression directe (10 par 24 h) ; appartement : accord du principal.
+      directPourSecondaire: !appartement,
+      confirmation: appartement ? "Supprimer cet appartement definitivement ?" : "Supprimer cette maison definitivement ?",
+      supprimer: () => supprimerMaison(id),
+    });
+    if (resultat === "supprime") router.push("/admin/dashboard");
   }
 
   if (!charge) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;

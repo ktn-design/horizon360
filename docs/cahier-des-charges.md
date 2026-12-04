@@ -106,11 +106,14 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
   - `/api/envoyer-email` est réservée aux administrateurs, `/api/confirmer-reservation` à l'admin principal, et cette dernière passe par la clé serveur ;
   - les routes IA sont limitées à 30 appels par 10 minutes et par adresse IP.
 
-### 11. Contrôle par l'admin principal (A faire)
+### 11. Contrôle par l'admin principal (Fait)
 - **Capacité Supabase** : taille de la base, stockage, nombre de comptes, limites du forfait.
 - **Suppressions soumises à validation**, contrôlées dans la base :
   - **hôtels, chambres, sociétés partenaires, immeubles et appartements** : un admin secondaire fait une demande, que l'admin principal approuve ou refuse ;
   - **maisons** : suppression directe, mais **10 au maximum par jour et par admin**. Au-delà, il faut une validation.
+- Réalisé :
+  - page Admin > Contrôle : jauges base, stockage et comptes selon le forfait, détail par espace et par table, demandes de suppression à approuver ou refuser avec un message ;
+  - règles imposées dans la base (`20261215_controle_principal.sql`) : politiques de suppression, déclencheur des 10 maisons par 24 h, table `demandes_suppression`, fonction `capacite_site()`.
 
 ### 12. Visite virtuelle 360 et casque VR (A faire)
 1. **Précision des repères** : un repère posé sur une porte doit rester sur cette porte. On placera les repères directement dans la vue 360, au lieu de l'image à plat (`components/EditeurVisite360.tsx`).

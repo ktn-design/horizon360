@@ -141,6 +141,7 @@ export async function sauvegarderMaison(maison: Maison) {
 
 export async function supprimerMaison(id: string) {
   const { data, error } = await supabase.from("maisons").delete().eq("id", id).select("id");
+  if (error && /LIMITE_SUPPRESSIONS/.test(error.message)) throw new Error("LIMITE_SUPPRESSIONS");
   if (error) throw new Error(messageErreurBase(error, "la maison").replace("d'enregistrer", "de supprimer"));
   if (!data || data.length === 0) throw new Error("Suppression refusee : votre compte n'a pas la permission de supprimer cet element, ou il n'existe plus.");
   rafraichirSitePublic();
@@ -350,7 +351,9 @@ export async function sauvegarderSociete(societe: Societe) {
 }
 
 export async function supprimerSociete(id: string) {
-  await supabase.from("societes").delete().eq("id", id);
+  const { data, error } = await supabase.from("societes").delete().eq("id", id).select("id");
+  if (error) throw new Error(messageErreurBase(error, "le partenaire").replace("d'enregistrer", "de supprimer"));
+  if (!data || data.length === 0) throw new Error("Suppression refusee : votre compte n'a pas la permission de supprimer cet element, ou il n'existe plus.");
   rafraichirSitePublic();
 }
 
@@ -398,7 +401,9 @@ export async function sauvegarderImmeuble(immeuble: Immeuble) {
 }
 
 export async function supprimerImmeuble(id: string) {
-  await supabase.from("immeubles").delete().eq("id", id);
+  const { data, error } = await supabase.from("immeubles").delete().eq("id", id).select("id");
+  if (error) throw new Error(messageErreurBase(error, "l'immeuble").replace("d'enregistrer", "de supprimer"));
+  if (!data || data.length === 0) throw new Error("Suppression refusee : votre compte n'a pas la permission de supprimer cet element, ou il n'existe plus.");
   rafraichirSitePublic();
 }
 

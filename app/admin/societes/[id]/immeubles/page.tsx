@@ -1,5 +1,9 @@
 "use client";
 
+import { useProfilAdmin } from "@/components/GardeAdmin";
+
+import { supprimerOuDemander } from "@/lib/controle";
+
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -10,6 +14,7 @@ import { Immeuble } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 
 export default function ImmeublesAdminPage({ params }: { params: Promise<{ id: string }> }) {
+  const profilAdmin = useProfilAdmin();
   const { id: societeId } = use(params);
   const router = useRouter();
   const [pret, setPret] = useState(false);
@@ -81,10 +86,16 @@ export default function ImmeublesAdminPage({ params }: { params: Promise<{ id: s
   }
 
   async function handleSupprimer(id: string) {
-    if (confirm("Supprimer cet immeuble ?")) {
-      await supprimerImmeuble(id);
-      setImmeubles(await getImmeublesParSociete(societeId));
-    }
+    const resultat = await supprimerOuDemander({
+      estPrincipal: profilAdmin.role === "principal",
+      type: "immeuble",
+      id,
+      nom: immeubles.find((x) => x.id === id)?.nom || "Immeuble",
+      parentId: societeId,
+      confirmation: "Supprimer cet immeuble ?",
+      supprimer: () => supprimerImmeuble(id),
+    });
+    if (resultat === "supprime") setImmeubles(await getImmeublesParSociete(societeId));
   }
 
   if (!pret) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;

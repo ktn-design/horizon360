@@ -1,5 +1,9 @@
 "use client";
 
+import { useProfilAdmin } from "@/components/GardeAdmin";
+
+import { supprimerOuDemander } from "@/lib/controle";
+
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -10,6 +14,7 @@ import EditeurExtras from "@/components/EditeurExtras";
 import { Extra } from "@/types";
 
 export default function ModifierChambrePage({ params }: { params: Promise<{ id: string; chambreId: string }> }) {
+  const profilAdmin = useProfilAdmin();
   const { id: hotelId, chambreId } = use(params);
   const router = useRouter();
   const [charge, setCharge] = useState(false);
@@ -142,14 +147,16 @@ export default function ModifierChambrePage({ params }: { params: Promise<{ id: 
   }
 
   async function handleSupprimer() {
-    if (confirm("Supprimer cette chambre definitivement ?")) {
-      try {
-        await supprimerChambre(chambreId);
-        router.push("/admin/hotels/" + hotelId + "/chambres");
-      } catch (err) {
-        setErreur(texteErreur(err));
-      }
-    }
+    const resultat = await supprimerOuDemander({
+      estPrincipal: profilAdmin.role === "principal",
+      type: "chambre",
+      id: chambreId,
+      nom: form.nom || "Chambre",
+      parentId: hotelId,
+      confirmation: "Supprimer cette chambre definitivement ?",
+      supprimer: () => supprimerChambre(chambreId),
+    });
+    if (resultat === "supprime") router.push("/admin/hotels/" + hotelId + "/chambres");
   }
 
   if (!charge) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
