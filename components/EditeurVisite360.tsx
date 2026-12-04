@@ -12,6 +12,7 @@ import { texteErreur } from "@/lib/erreurs";
 import { sourceAffichage } from "@/lib/panoramaStereo";
 import { useLanguage } from "@/lib/LanguageContext";
 import { STYLES_REPERES, construireMarqueurs, idRepere, typeRepere } from "@/lib/marqueurs360";
+import { lireLienVideo } from "@/lib/videosEnLigne";
 
 interface EditeurVisite360Props {
   panoramas: Panorama360[];
@@ -19,7 +20,7 @@ interface EditeurVisite360Props {
 }
 
 // Outils de l'editeur : chacun cree un type de repere en cliquant 1, 2 ou 4 points dans la vue.
-type Outil = "piece" | "deplacement" | "lien" | "objet" | "hologramme" | "video" | "video_mur" | "mesure";
+type Outil = "piece" | "deplacement" | "lien" | "objet" | "hologramme" | "video" | "video_mur" | "youtube" | "mesure";
 
 const OUTILS: { id: Outil; nom: string; icone: string; points: number; consigne: string }[] = [
   { id: "piece", nom: "Vers une pièce", icone: "🚪", points: 1, consigne: "Cliquez sur la porte ou le passage qui mène à l'autre pièce." },
@@ -29,6 +30,13 @@ const OUTILS: { id: Outil; nom: string; icone: string; points: number; consigne:
   { id: "hologramme", nom: "Hologramme / pub", icone: "✨", points: 1, consigne: "Cliquez à l'endroit où l'hologramme doit flotter." },
   { id: "video", nom: "Vidéo flottante", icone: "🎬", points: 1, consigne: "Cliquez à l'endroit où l'écran doit flotter." },
   { id: "video_mur", nom: "Vidéo sur un mur", icone: "🖼️", points: 4, consigne: "Cliquez les 4 coins de l'écran sur le mur : haut gauche, haut droit, bas droit, bas gauche." },
+  {
+    id: "youtube",
+    nom: "Vidéo YouTube (rectangle)",
+    icone: "▶️",
+    points: 4,
+    consigne: "Cliquez les 4 coins du rectangle (écran de télévision, mur...) : haut gauche, haut droit, bas droit, bas gauche.",
+  },
   { id: "mesure", nom: "Mesure", icone: "📏", points: 2, consigne: "Cliquez le début puis la fin de la cote (ex. d'un mur à l'autre, ou du sol au plafond)." },
 ];
 
@@ -39,6 +47,7 @@ const NOMS_TYPES: Record<TypeRepere360, string> = {
   objet: "Fiche objet",
   hologramme: "Hologramme",
   video: "Vidéo",
+  youtube: "Vidéo YouTube",
   mesure: "Mesure",
 };
 
@@ -176,7 +185,7 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
       ({ id: nouvelId(), label: "", panoramaCible: "", type: typePourOutil(outil) } as Hotspot360);
     const repere: Hotspot360 = { ...base, yaw: premier.yaw, pitch: premier.pitch };
     if (outil === "mesure") repere.fin = points[1];
-    if (outil === "video_mur") repere.coins = points;
+    if (outil === "video_mur" || outil === "youtube") repere.coins = points;
     if (outil === "video") delete repere.coins;
     // Repositionnement d'un repere existant : enregistre tout de suite.
     if (repereId) {
@@ -218,7 +227,15 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
     }
     if (type === "objet" && !r.label) return alert("Indiquez le nom de l'objet.");
     if (type === "hologramme" && !r.imageUrl) return alert("Ajoutez l'image de l'hologramme.");
-    if (type === "video" && !r.videoUrl) return alert("Ajoutez la vidéo.");
+    if (type === "video" && !r.videoUrl) return alert("Ajoutez la vidéo (fichier ou lien direct).");
+    if (type === "video" && r.videoUrl && !/^https:\/\//i.test(r.videoUrl)) return alert("Le lien direct de la vidéo doit commencer par https://");
+    if (type === "youtube") {
+      const liens = (r.liensVideo || []).map((l) => l.trim()).filter(Boolean);
+      const invalides = liens.filter((l) => !lireLienVideo(l));
+      if (liens.length === 0) return alert("Collez au moins un lien YouTube ou Vimeo.");
+      if (invalides.length) return alert("Ces liens ne sont pas des vidéos YouTube ou Vimeo :\n" + invalides.join("\n"));
+      r.liensVideo = liens;
+    }
     if (type === "mesure" && !r.label) return alert("Indiquez la mesure (ex. 3 m).");
     if (r.lienUrl && type !== "lien") r.lienUrl = normaliserLien(r.lienUrl);
     enregistrerRepere(r);
@@ -530,9 +547,15 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
 
               {typeBrouillon === "video" && (
                 <>
-                  <Champ titre="Vidéo (.mp4, 50 Mo maximum)" aide="Elle démarre sans le son ; le visiteur la touche pour activer le son.">
+                  <Champ titre="Vidéo : envoyer un fichier (.mp4, 50 Mo maximum)" aide="Elle démarre sans le son ; le visiteur la touche pour activer le son. Visible aussi dans le casque VR.">
                     <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(e) => envoyerFichier(e.target.files?.[0], "video", "videoUrl")} className="input" />
-                    {brouillon.videoUrl && <p className="mt-1 text-xs text-emerald-700">✓ Vidéo prête</p>}
+                  </Champ>
+                  <Champ
+                    titre="... ou coller un lien direct vers le fichier .mp4"
+                    aide="Lien fourni par un hébergeur vidéo comme Bunny Stream ou Cloudflare Stream : la vidéo ne pèse pas sur le site et marche aussi dans le casque. (Pour YouTube, utilisez l'outil « Vidéo YouTube ».)"
+                  >
+                    <input value={brouillon.videoUrl || ""} onChange={(e) => setBrouillon({ ...brouillon, videoUrl: e.target.value.trim() })} className="input" placeholder="https://..." />
+                    {brouillon.videoUrl && <span className="mt-1 block text-xs text-emerald-700">✓ Vidéo prête</span>}
                   </Champ>
                   <Champ titre="Titre (facultatif)">
                     <input value={brouillon.label} onChange={(e) => setBrouillon({ ...brouillon, label: e.target.value })} className="input" maxLength={60} />
@@ -564,6 +587,25 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
                     </div>
                   )}
                   {!brouillon.coins && <Taille valeur={brouillon.taille || 320} min={160} max={800} onChange={(taille) => setBrouillon({ ...brouillon, taille })} />}
+                </>
+              )}
+
+              {typeBrouillon === "youtube" && (
+                <>
+                  <Champ
+                    titre="Liens des vidéos YouTube ou Vimeo (un par ligne)"
+                    aide="Plusieurs liens : le visiteur passe de l'une à l'autre avec des flèches. L'image de la première vidéo s'affiche dans le rectangle. Rien ne pèse sur le site. Dans le casque VR, ces vidéos ne peuvent pas être lues."
+                  >
+                    <textarea
+                      value={(brouillon.liensVideo || []).join("\n")}
+                      onChange={(e) => setBrouillon({ ...brouillon, liensVideo: e.target.value.split("\n") })}
+                      className="input"
+                      placeholder={"https://www.youtube.com/watch?v=...\nhttps://youtu.be/..."}
+                    />
+                  </Champ>
+                  <Champ titre="Titre (facultatif)">
+                    <input value={brouillon.label} onChange={(e) => setBrouillon({ ...brouillon, label: e.target.value })} className="input" maxLength={60} placeholder="Présentation du quartier" />
+                  </Champ>
                 </>
               )}
 

@@ -4,6 +4,7 @@ import type { MarkerConfig } from "@photo-sphere-viewer/markers-plugin";
 import { Hotspot360, Panorama360, PositionVue, TypeRepere360 } from "@/types";
 import type { CleTraduction } from "./translations";
 import { distanceSol, formaterMetres } from "./metre";
+import { videosDepuisLiens, vignette } from "./videosEnLigne";
 
 // Icones au trait (style Lucide, licence ISC), dessinees en blanc sur les reperes.
 export const ICONES: Record<string, string> = {
@@ -102,7 +103,19 @@ export function milieu(a: PositionVue, b: PositionVue): PositionVue {
 // Videos et hologrammes : le visiteur peut les fermer ou tous les masquer.
 export function estMedia(h: Hotspot360): boolean {
   const type = typeRepere(h);
-  return type === "hologramme" || type === "video";
+  return type === "hologramme" || type === "video" || type === "youtube";
+}
+
+// Centre de plusieurs positions (sur la sphere).
+export function centre(points: PositionVue[]): PositionVue {
+  const v = [0, 0, 0];
+  for (const p of points) {
+    v[0] += Math.sin(p.yaw) * Math.cos(p.pitch);
+    v[1] += Math.sin(p.pitch);
+    v[2] += -Math.cos(p.yaw) * Math.cos(p.pitch);
+  }
+  const n = Math.hypot(v[0], v[1], v[2]) || 1;
+  return { yaw: Math.atan2(v[0] / n, -v[2] / n), pitch: Math.asin(v[1] / n) };
 }
 
 function boutonFermer(h: Hotspot360, t: Traduire): string {
@@ -229,6 +242,29 @@ export function construireMarqueurs(
               : ecran,
         });
       }
+    } else if (type === "youtube" && h.coins && h.coins.length === 4) {
+      const videos = videosDepuisLiens(h.liensVideo);
+      if (videos.length === 0) continue;
+      // Image d'apercu plaquee dans le rectangle (perspective du mur), bouton lecture au centre.
+      marqueurs.push({
+        id: h.id,
+        imageLayer: vignette(videos[0]),
+        position: h.coins.map((c) => ({ yaw: c.yaw, pitch: c.pitch })) as MarkerConfig["position"],
+        opacity: 0.97,
+      });
+      marqueurs.push({
+        id: h.id + "__lire",
+        position: centre(h.coins),
+        anchor: "center center",
+        html:
+          "<div class='h360-lire" + choisi + "'>" +
+          "<span class='h360-lire-bouton'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M8 5v14l11-7z' fill='currentColor'/></svg></span>" +
+          (h.label || videos.length > 1
+            ? "<span class='h360-lire-texte'>" + echapper(h.label || "") + (videos.length > 1 ? (h.label ? " · " : "") + videos.length + " " + echapper(t("visite_videos")) : "") + "</span>"
+            : "") +
+          fermer +
+          "</div>",
+      });
     } else if (type === "mesure" && h.fin) {
       marqueurs.push({
         id: h.id,
@@ -410,6 +446,19 @@ export const STYLES_REPERES = `
   border-radius: 12px; opacity: .8; mix-blend-mode: screen;
   -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 3px, rgba(0,0,0,.8) 3px 4px);
   mask-image: repeating-linear-gradient(to bottom, #000 0 3px, rgba(0,0,0,.8) 3px 4px);
+}
+
+/* Rectangle YouTube : bouton lecture */
+.h360-lire { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.h360-lire-bouton {
+  display: grid; place-items: center; width: 58px; height: 58px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #0f172a;
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, .25), 0 8px 24px rgba(0, 0, 0, .5); transition: transform .2s ease;
+}
+.h360-lire-bouton svg { width: 28px; height: 28px; margin-left: 3px; }
+.h360-lire:hover .h360-lire-bouton { transform: scale(1.1); }
+.h360-lire-texte {
+  padding: 3px 10px; border-radius: 999px; background: rgba(15, 23, 42, .75); color: #fff;
+  font: 600 12px var(--font-geist-sans), system-ui, sans-serif; white-space: nowrap;
 }
 
 /* Fermer une video ou un hologramme */

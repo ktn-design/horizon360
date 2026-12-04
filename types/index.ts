@@ -17,7 +17,8 @@ export interface Localisation {
 // lien : site, video ou autre bien | objet : fiche (photo, marque, provenance...)
 // hologramme : image publicitaire flottante | video : ecran flottant ou plaque sur un mur
 // mesure : cote entre deux points (« 3 m »)
-export type TypeRepere360 = "piece" | "deplacement" | "lien" | "objet" | "hologramme" | "video" | "mesure";
+// youtube : rectangle (4 coins) qui lance une ou plusieurs videos YouTube / Vimeo
+export type TypeRepere360 = "piece" | "deplacement" | "lien" | "objet" | "hologramme" | "video" | "mesure" | "youtube";
 
 export interface PositionVue {
   yaw: number;
@@ -41,7 +42,9 @@ export interface Hotspot360 {
   description?: string;
   // Video : fichier .mp4 / .webm.
   videoUrl?: string;
-  // Video plaquee sur un mur : les 4 coins (haut gauche, haut droit, bas droit, bas gauche).
+  // Rectangle YouTube : liens des videos (YouTube ou Vimeo), lues l'une apres l'autre.
+  liensVideo?: string[];
+  // Video plaquee sur un mur, rectangle YouTube : les 4 coins (haut gauche, haut droit, bas droit, bas gauche).
   coins?: PositionVue[];
   // Video flottante : ecran classique ou « hologramme » (semi-transparente, halo, flotte).
   styleVideo?: "ecran" | "hologramme";

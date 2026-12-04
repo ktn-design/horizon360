@@ -13,6 +13,7 @@ import { sourceAffichage } from "@/lib/panoramaStereo";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
 import { adresseVue, vueDepuisAdresse } from "@/lib/partageVue";
+import { adresseLecteur, videosDepuisLiens } from "@/lib/videosEnLigne";
 import { HAUTEUR_CAMERA_DEFAUT, distanceSol, estAuSol, formaterMetres } from "@/lib/metre";
 import type { PositionVue } from "@/types";
 import { STYLES_REPERES, construireMarqueurs, marqueursMetre, estMedia, iconePourPiece, idRepere, ouvrirLien, svg, typeRepere } from "@/lib/marqueurs360";
@@ -60,6 +61,8 @@ export default function VisiteVirtuelle({
   const [emplacementOuvert, setEmplacementOuvert] = useState(false);
   // Fiche d'un objet (table, television...) ouverte par un clic sur son repere.
   const [fiche, setFiche] = useState<Hotspot360 | null>(null);
+  // Lecteur YouTube / Vimeo ouvert depuis un rectangle video (plusieurs videos possibles).
+  const [lecteur, setLecteur] = useState<{ repere: Hotspot360; index: number } | null>(null);
   // Deplacement A -> B : la vue « avance » vers la fleche avant de changer de photo.
   const avanceeRef = useRef(false);
   // Videos et hologrammes fermes par le visiteur (✕), ou tous masques (choix memorise).
@@ -235,6 +238,9 @@ export default function VisiteVirtuelle({
         case "video":
           basculerSon(e.marker);
           break;
+        case "youtube":
+          setLecteur({ repere: hotspot, index: 0 });
+          break;
       }
     });
 
@@ -325,6 +331,7 @@ export default function VisiteVirtuelle({
 
     urlAfficheeRef.current = panoramaUrl;
     setFiche(null);
+    setLecteur(null);
     if (metreRef.current?.length) setMetre([]);
     markersPlugin.clearMarkers();
     const apresAvancee = avanceeRef.current;
@@ -544,6 +551,48 @@ export default function VisiteVirtuelle({
         </div>
       )}
 
+      {lecteur &&
+        (() => {
+          const videos = videosDepuisLiens(lecteur.repere.liensVideo);
+          const video = videos[lecteur.index];
+          if (!video) return null;
+          const aller = (pas: number) => setLecteur({ ...lecteur, index: (lecteur.index + pas + videos.length) % videos.length });
+          return (
+            <div className="h360-fenetre-emplacement" onClick={() => setLecteur(null)}>
+              <div className="h360-lecteur" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={lecteur.repere.label || "Video"}>
+                <div className="h360-fenetre-entete">
+                  <p className="h360-fiche-titre">
+                    {lecteur.repere.label}
+                    {videos.length > 1 && <span className="h360-lecteur-compteur"> {lecteur.index + 1} / {videos.length}</span>}
+                  </p>
+                  <button type="button" onClick={() => setLecteur(null)} className="h360-bouton-quitter">
+                    {t("visite_fermer")}
+                  </button>
+                </div>
+                <div className="h360-lecteur-cadre">
+                  <iframe
+                    key={video.fournisseur + video.id}
+                    src={adresseLecteur(video)}
+                    title={lecteur.repere.label || "Video"}
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                  />
+                </div>
+                {videos.length > 1 && (
+                  <div className="h360-lecteur-fleches">
+                    <button type="button" onClick={() => aller(-1)} className="h360-metre-bouton" aria-label={t("visite_video_precedente")}>
+                      ◀ {t("visite_video_precedente")}
+                    </button>
+                    <button type="button" onClick={() => aller(1)} className="h360-metre-bouton h360-metre-bouton-fort" aria-label={t("visite_video_suivante")}>
+                      {t("visite_video_suivante")} ▶
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
       {fiche && (
         <div className="h360-fiche" role="dialog" aria-label={fiche.label}>
           <button type="button" onClick={() => setFiche(null)} className="h360-fiche-fermer" aria-label={t("visite_fermer")}>
@@ -760,6 +809,15 @@ const STYLES = `
 .h360-metre-bouton-fort { background: #fde047; color: #0f172a; }
 .h360-metre-bouton-fort:hover { background: #facc15; }
 .h360-metre-note { flex-basis: 100%; text-align: center; font-size: 11px; color: rgba(255, 255, 255, .65); }
+.h360-lecteur {
+  width: min(960px, 100%); padding: 14px; border-radius: 18px; background: #0f172a; color: #fff;
+  border: 1px solid rgba(255, 255, 255, .15); box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.h360-lecteur-compteur { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .7); }
+.h360-lecteur-cadre { position: relative; width: min(100%, calc(70vh * 16 / 9)); margin: 12px auto 0; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+.h360-lecteur-cadre iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.h360-lecteur-fleches { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
 .h360-partage {
   width: min(480px, 100%); padding: 20px; border-radius: 18px; background: #0f172a; color: #fff;
   border: 1px solid rgba(255, 255, 255, .15); box-shadow: 0 20px 60px rgba(0, 0, 0, .5);

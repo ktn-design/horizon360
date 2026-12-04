@@ -145,7 +145,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Dans le casque, à l'intérieur d'un projet 3D : quand le fichier de l'architecte sera disponible.
 - Attention : la mesure 3D n'est juste que si le fichier est exporté en mètres (à demander à l'architecte).
 
-### 13 bis. Vidéos YouTube et liens vidéo directs (A faire)
+### 13 bis. Vidéos YouTube et liens vidéo directs (Fait)
 - Outil « Vidéo YouTube » : un rectangle posé par ses 4 coins (écran de télévision, mur...), qui affiche l'image de la vidéo. Au clic, la vidéo YouTube (ou Vimeo) se lance. Plusieurs liens possibles, avec des flèches ◀ ▶.
 - Rien ne pèse sur le site ni sur Supabase. Dans le casque VR, YouTube ne peut pas jouer : l'image s'affiche avec « à regarder après la visite ».
 - Outil vidéo existant : on peut coller un lien direct vers un fichier .mp4 (Bunny Stream, Cloudflare Stream...) au lieu d'envoyer le fichier. Cette vidéo marche partout, casque compris.

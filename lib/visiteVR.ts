@@ -14,7 +14,8 @@
 //   aussi affiches. Les liens vers d'autres sites ne s'ouvrent pas dans le casque.
 import * as THREE from "three";
 import { Hotspot360, Panorama360 } from "@/types";
-import { Traduire, milieu, typeRepere } from "./marqueurs360";
+import { Traduire, centre, milieu, typeRepere } from "./marqueurs360";
+import { videosDepuisLiens, vignette } from "./videosEnLigne";
 
 // Distance des murs pour une photo classique (metres) : valeur de depart, bornes du reglage.
 const RAYON_MONO_DEFAUT = 3;
@@ -327,7 +328,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
 
   function ajouterRepere(h: Hotspot360) {
     const type = typeRepere(h);
-    if (masquerMedias && (type === "hologramme" || type === "video")) return;
+    if (masquerMedias && (type === "hologramme" || type === "video" || type === "youtube")) return;
     if (type === "piece" || type === "deplacement") {
       if (!h.panoramaCible) return;
       const cible = panoramas.find((p) => p.url === h.panoramaCible);
@@ -424,6 +425,35 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
         ecran.userData.flotte = holo;
       }
       ecran.userData.video = video;
+      reperes.add(ecran);
+    } else if (type === "youtube" && h.coins && h.coins.length === 4) {
+      // YouTube ne peut pas etre lu dans le casque : image d'apercu dans le rectangle + mention.
+      const coins = h.coins;
+      const videos = videosDepuisLiens(h.liensVideo);
+      if (videos.length === 0) return;
+      const geometrie = new THREE.BufferGeometry();
+      geometrie.setAttribute("uv", new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
+      geometrie.setIndex([0, 3, 1, 1, 3, 2]);
+      const materiau = new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.DoubleSide });
+      chargeur
+        .loadAsync(vignette(videos[0]))
+        .then((texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          materiau.map = texture;
+          materiau.color.set(0xffffff);
+          materiau.needsUpdate = true;
+        })
+        .catch(() => {});
+      const ecran = new THREE.Mesh(geometrie, materiau);
+      const mention = creerEtiquette(t("visite_video_apres_vr"), "▶", "rgba(15,23,42,0.85)");
+      ecran.add(mention);
+      ecran.userData.disposer = (d: number) => {
+        const points = coins.flatMap((p) => direction(p.yaw, p.pitch).multiplyScalar(d * 0.97).toArray());
+        geometrie.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+        geometrie.computeBoundingSphere();
+        const c = centre(coins);
+        placer(mention, direction(c.yaw, c.pitch), d * 0.9, 1 / 4);
+      };
       reperes.add(ecran);
     } else if (type === "mesure" && h.fin) {
       const fin = h.fin;
