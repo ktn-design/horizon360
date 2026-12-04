@@ -14,6 +14,8 @@ import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
 import { adresseVue, vueDepuisAdresse } from "@/lib/partageVue";
 import { adresseLecteur, videosDepuisLiens } from "@/lib/videosEnLigne";
+import PanneauEnsemble, { LienEnsemble } from "./PanneauEnsemble";
+import type { EtatVue } from "@/lib/visiteEnsemble";
 import { HAUTEUR_CAMERA_DEFAUT, distanceSol, estAuSol, formaterMetres } from "@/lib/metre";
 import type { PositionVue } from "@/types";
 import { STYLES_REPERES, construireMarqueurs, marqueursMetre, estMedia, iconePourPiece, idRepere, ouvrirLien, svg, typeRepere } from "@/lib/marqueurs360";
@@ -80,6 +82,14 @@ export default function VisiteVirtuelle({
   const optionsRef = useRef({ masques, masquerMedias });
   // Partage de la vue : petit menu (WhatsApp, copier) quand le partage du telephone n'existe pas.
   const [partage, setPartage] = useState<{ url: string; copie: boolean } | null>(null);
+  // Visite accompagnee : session en cours, et pour un invite, s'il suit la vue du guide.
+  const ensembleRef = useRef<LienEnsemble | null>(null);
+  const [demandeEnsemble, setDemandeEnsemble] = useState(0);
+  const [suivreGuide, setSuivreGuide] = useState(true);
+  const suivreGuideRef = useRef(true);
+  const derniereVueGuideRef = useRef<EtatVue | null>(null);
+  const varianteRef = useRef<string | null>(null);
+  const setVarianteRef = useRef(setVariante);
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const urlAfficheeRef = useRef(panoramaUrl);
@@ -106,7 +116,65 @@ export default function VisiteVirtuelle({
     tRef.current = t;
     optionsRef.current = { masques, masquerMedias };
     metreRef.current = metre;
+    varianteRef.current = variante;
+    suivreGuideRef.current = suivreGuide;
   });
+
+  // --- Visite accompagnee ---
+  function etatActuel(): EtatVue | null {
+    const viewer = viewerRef.current;
+    if (!viewer) return null;
+    const position = viewer.getPosition();
+    return { url: urlAfficheeRef.current, variante: varianteRef.current, yaw: position.yaw, pitch: position.pitch, zoom: viewer.getZoomLevel() };
+  }
+  const etatActuelRef = useRef(etatActuel);
+  useEffect(() => {
+    etatActuelRef.current = etatActuel;
+  });
+
+  // Invite : applique la vue du guide (piece, variante, direction, zoom).
+  function appliquerVueGuide(etat: EtatVue | null) {
+    const viewer = viewerRef.current;
+    if (!viewer || !etat || !suivreGuideRef.current) return;
+    if (etat.url !== urlAfficheeRef.current) {
+      // La rotation sera appliquee une fois la nouvelle piece chargee.
+      if (panoramasRef.current.some((p) => p.url === etat.url)) onChangerPanoramaRef.current(etat.url);
+      return;
+    }
+    if (etat.variante !== varianteRef.current) setVarianteRef.current(etat.variante);
+    viewer.animate({ yaw: etat.yaw, pitch: etat.pitch, zoom: etat.zoom, speed: 250 });
+  }
+  const appliquerVueGuideRef = useRef(appliquerVueGuide);
+  useEffect(() => {
+    appliquerVueGuideRef.current = appliquerVueGuide;
+  });
+
+  function recevoirVueGuide(etat: EtatVue) {
+    derniereVueGuideRef.current = etat;
+    appliquerVueGuide(etat);
+  }
+
+  function changerSessionEnsemble(lien: LienEnsemble | null) {
+    ensembleRef.current = lien;
+    setSuivreGuide(true);
+    derniereVueGuideRef.current = null;
+    if (lien && !lien.guide) {
+      // Le gyroscope de l'invite ferait tourner sa vue : on le coupe pendant qu'il suit le guide.
+      gyroVouluRef.current = false;
+      const viewer = viewerRef.current;
+      (viewer?.getPlugin(GyroscopePlugin) as GyroscopePlugin | undefined)?.stop();
+    }
+    if (lien?.guide) {
+      const etat = etatActuel();
+      if (etat) lien.envoyerVue(etat);
+    }
+  }
+
+  function suivreDeNouveau() {
+    setSuivreGuide(true);
+    suivreGuideRef.current = true;
+    appliquerVueGuide(derniereVueGuideRef.current);
+  }
 
   useEffect(() => {
     if (!navigator.xr) return;
@@ -175,6 +243,25 @@ export default function VisiteVirtuelle({
         viewer.setPanorama(source, { transition: false, ...(vueInitiale ? { position: vueInitiale } : {}) }).catch(() => {});
       }
     });
+
+    // Guide d'une visite accompagnee : chaque mouvement est envoye aux invites (8 fois par seconde au plus).
+    let dernierEnvoi = 0;
+    let envoiPrevu: ReturnType<typeof setTimeout> | null = null;
+    function signalerVue() {
+      const lien = ensembleRef.current;
+      if (!lien?.guide) return;
+      const maintenant = Date.now();
+      if (envoiPrevu) return;
+      const attente = Math.max(0, 120 - (maintenant - dernierEnvoi));
+      envoiPrevu = setTimeout(() => {
+        envoiPrevu = null;
+        dernierEnvoi = Date.now();
+        const etat = etatActuelRef.current();
+        if (etat) ensembleRef.current?.envoyerVue(etat);
+      }, attente);
+    }
+    viewer.addEventListener("position-updated", signalerVue);
+    viewer.addEventListener("zoom-updated", signalerVue);
 
     const markersPlugin = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
     // Bouton ✕ d'une video ou d'un hologramme : on le repere des que le doigt se pose, avant le
@@ -282,6 +369,11 @@ export default function VisiteVirtuelle({
     const conteneur = containerRef.current;
     function doigtPose(e: PointerEvent) {
       doigtsPosesRef.current.add(e.pointerId);
+      // Invite qui tourne lui-meme la vue : il ne suit plus le guide (bouton pour revenir).
+      if (ensembleRef.current && !ensembleRef.current.guide && suivreGuideRef.current) {
+        suivreGuideRef.current = false;
+        setSuivreGuide(false);
+      }
     }
     function doigtLeve(e: PointerEvent) {
       doigtsPosesRef.current.delete(e.pointerId);
@@ -353,10 +445,20 @@ export default function VisiteVirtuelle({
       .then(() => {
         if (urlAfficheeRef.current === panoramaUrl) {
           markersPlugin.setMarkers(construireMarqueurs(hotspotsRef.current, panoramas, tRef.current, optionsRef.current));
+          // Invite d'une visite accompagnee : direction du guide dans la nouvelle piece.
+          if (ensembleRef.current && !ensembleRef.current.guide) appliquerVueGuideRef.current(derniereVueGuideRef.current);
         }
       })
       .catch(() => {});
   }, [panoramaUrl, hotspots, panoramas, t, masques, masquerMedias, metre, langue]);
+
+  // Guide : la piece et la variante sont envoyees aux invites des qu'elles changent.
+  useEffect(() => {
+    const lien = ensembleRef.current;
+    if (!lien?.guide) return;
+    const etat = etatActuelRef.current();
+    if (etat) lien.envoyerVue({ ...etat, url: panoramaUrl, variante });
+  }, [panoramaUrl, variante]);
 
   // Changement de variante : meme piece, memes reperes, autre photo (fondu sans rotation).
   useEffect(() => {
@@ -503,6 +605,15 @@ export default function VisiteVirtuelle({
           <span dangerouslySetInnerHTML={{ __html: svg("regle") }} />
           <span className="h360-texte-large">{t("visite_metre")}</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setDemandeEnsemble((n) => n + 1)}
+          className="h360-bouton-quitter h360-bouton-situer"
+          aria-label={t("ensemble_bouton")}
+        >
+          <span dangerouslySetInnerHTML={{ __html: svg("groupe") }} />
+          <span className="h360-texte-large">{t("ensemble_bouton")}</span>
+        </button>
         <button type="button" onClick={partagerVue} className="h360-bouton-quitter h360-bouton-situer" aria-label={t("visite_partager")}>
           <span dangerouslySetInnerHTML={{ __html: svg("partager") }} />
           <span className="h360-texte-large">{t("visite_partager")}</span>
@@ -543,6 +654,15 @@ export default function VisiteVirtuelle({
           </div>
         </div>
       )}
+
+      <PanneauEnsemble
+        demande={demandeEnsemble}
+        onSession={changerSessionEnsemble}
+        onVue={recevoirVueGuide}
+        etatActuel={() => etatActuelRef.current()}
+        suivre={suivreGuide}
+        onSuivre={suivreDeNouveau}
+      />
 
       {partage && (
         <div className="h360-fenetre-emplacement" onClick={() => setPartage(null)}>

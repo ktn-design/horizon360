@@ -1,0 +1,266 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/lib/LanguageContext";
+import {
+  EtatVue,
+  MessageEnsemble,
+  Participant,
+  SessionEnsemble,
+  adresseInvitation,
+  codeDepuisAdresse,
+  memoriserNom,
+  nomMemorise,
+  nouveauCode,
+  rejoindreEnsemble,
+} from "@/lib/visiteEnsemble";
+
+export interface LienEnsemble {
+  guide: boolean;
+  envoyerVue: (etat: EtatVue) => void;
+}
+
+interface PanneauEnsembleProps {
+  // Incremente a chaque clic sur le bouton « Visite accompagnee » de la barre du haut.
+  demande: number;
+  // Session ouverte (ou fermee) : la visite envoie alors sa vue (guide) ou suit celle du guide.
+  onSession: (lien: LienEnsemble | null) => void;
+  // Invite : nouvelle vue du guide.
+  onVue: (etat: EtatVue) => void;
+  // Guide : vue actuelle, renvoyee a chaque nouvel arrivant.
+  etatActuel: () => EtatVue | null;
+  // Invite : suit-il la vue du guide ?
+  suivre: boolean;
+  onSuivre: () => void;
+}
+
+// Visite accompagnee en direct : demarrage (guide), invitation, participants et messages.
+export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel, suivre, onSuivre }: PanneauEnsembleProps) {
+  const { t } = useLanguage();
+  const [dialogue, setDialogue] = useState<{ code: string; guide: boolean } | null>(null);
+  const [session, setSession] = useState<{ code: string; guide: boolean } | null>(null);
+  const [nom, setNom] = useState(nomMemorise);
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [messages, setMessages] = useState<MessageEnsemble[]>([]);
+  const [texte, setTexte] = useState("");
+  const [connecte, setConnecte] = useState(false);
+  const [replie, setReplie] = useState(false);
+  const [copie, setCopie] = useState(false);
+  const sessionRef = useRef<SessionEnsemble | null>(null);
+  const rappelsRef = useRef({ onSession, onVue, etatActuel });
+  const listeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    rappelsRef.current = { onSession, onVue, etatActuel };
+  });
+
+  // Lien d'invitation (?ensemble=CODE) : on propose de rejoindre.
+  useEffect(() => {
+    const code = codeDepuisAdresse();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (code) setDialogue({ code, guide: false });
+  }, []);
+
+  // Bouton de la barre du haut : demarrer une visite, ou deplier le panneau.
+  useEffect(() => {
+    if (demande === 0) return;
+    if (sessionRef.current) setReplie((r) => !r);
+    else setDialogue({ code: nouveauCode(), guide: true });
+  }, [demande]);
+
+  useEffect(() => {
+    listeRef.current?.scrollTo({ top: listeRef.current.scrollHeight });
+  }, [messages]);
+
+  useEffect(() => () => sessionRef.current?.quitter(), []);
+
+  function demarrer() {
+    if (!dialogue) return;
+    const { code, guide } = dialogue;
+    const nomFinal = nom.trim().slice(0, 40) || (guide ? t("ensemble_guide_nom") : "Invité");
+    memoriserNom(nom.trim());
+    const s = rejoindreEnsemble(
+      code,
+      { nom: nomFinal, guide },
+      {
+        onVue: (etat) => !guide && rappelsRef.current.onVue(etat),
+        onMessage: (m) => setMessages((liste) => [...liste.slice(-60), m]),
+        onParticipants: setParticipants,
+        onArrivee: () => {
+          if (!guide) return;
+          const etat = rappelsRef.current.etatActuel();
+          // Petit delai : le nouvel arrivant doit d'abord etre abonne.
+          if (etat) setTimeout(() => sessionRef.current?.envoyerVue(etat), 600);
+        },
+        onConnecte: setConnecte,
+      }
+    );
+    sessionRef.current = s;
+    setSession({ code, guide });
+    setDialogue(null);
+    setReplie(false);
+    onSession({ guide, envoyerVue: s.envoyerVue });
+  }
+
+  function quitter() {
+    sessionRef.current?.quitter();
+    sessionRef.current = null;
+    setSession(null);
+    setMessages([]);
+    setParticipants([]);
+    onSession(null);
+  }
+
+  function envoyer(e: React.FormEvent) {
+    e.preventDefault();
+    if (!texte.trim()) return;
+    sessionRef.current?.envoyerMessage(texte.trim());
+    setTexte("");
+  }
+
+  async function copier() {
+    if (!session) return;
+    try {
+      await navigator.clipboard.writeText(adresseInvitation(session.code));
+      setCopie(true);
+      setTimeout(() => setCopie(false), 2000);
+    } catch {
+      prompt("", adresseInvitation(session.code));
+    }
+  }
+
+  const guideNom = participants.find((p) => p.guide)?.nom;
+
+  return (
+    <>
+      <style>{STYLES}</style>
+      {dialogue && (
+        <div className="h360-fenetre-emplacement" onClick={() => setDialogue(null)}>
+          <form
+            className="h360-ens-dialogue"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              demarrer();
+            }}
+          >
+            <p className="h360-ens-titre">{dialogue.guide ? t("ensemble_titre") : t("ensemble_rejoindre_texte")}</p>
+            {dialogue.guide && <p className="h360-ens-texte">{t("ensemble_explication")}</p>}
+            <label className="h360-ens-champ">
+              <span>{t("ensemble_votre_nom")}</span>
+              <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={40} autoFocus className="input" />
+            </label>
+            <div className="h360-ens-actions">
+              <button type="submit" className="h360-ens-bouton-fort">
+                {dialogue.guide ? t("ensemble_demarrer") : t("ensemble_rejoindre")}
+              </button>
+              <button type="button" onClick={() => setDialogue(null)} className="h360-ens-bouton">
+                {t("visite_fermer")}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {session && (
+        <div className={"h360-ens-panneau" + (replie ? " h360-ens-replie" : "")}>
+          <div className="h360-ens-entete">
+            <button type="button" onClick={() => setReplie(!replie)} className="h360-ens-statut">
+              <span className={"h360-ens-pastille" + (connecte ? " h360-ens-pastille-ok" : "")} />
+              {!connecte ? t("ensemble_connexion") : session.guide ? t("ensemble_guide") : t("ensemble_invite") + " " + (guideNom || "...")}
+              <span className="h360-ens-nombre">
+                · {participants.length} {t("ensemble_participants")}
+              </span>
+            </button>
+            <button type="button" onClick={quitter} className="h360-ens-quitter" aria-label={t("ensemble_quitter")} title={t("ensemble_quitter")}>
+              ×
+            </button>
+          </div>
+
+          {!replie && (
+            <>
+              {session.guide && (
+                <div className="h360-ens-invitation">
+                  <p>{t("ensemble_inviter")}</p>
+                  <p className="h360-partage-url">{adresseInvitation(session.code)}</p>
+                  <div className="h360-ens-actions">
+                    <a
+                      href={"https://wa.me/?text=" + encodeURIComponent(t("ensemble_partage_texte") + " " + adresseInvitation(session.code))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h360-partage-whatsapp"
+                    >
+                      WhatsApp
+                    </a>
+                    <button type="button" onClick={copier} className="h360-ens-bouton">
+                      {copie ? t("visite_lien_copie") : t("visite_copier_lien")}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {!session.guide && !suivre && (
+                <button type="button" onClick={onSuivre} className="h360-ens-suivre">
+                  {t("ensemble_libre")} · <strong>{t("ensemble_suivre")}</strong>
+                </button>
+              )}
+              <div ref={listeRef} className="h360-ens-messages">
+                {messages.map((m) => (
+                  <p key={m.id} className="h360-ens-message">
+                    <strong className={m.guide ? "h360-ens-auteur-guide" : ""}>{m.nom}</strong> {m.texte}
+                  </p>
+                ))}
+              </div>
+              <form onSubmit={envoyer} className="h360-ens-saisie">
+                <input value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={t("ensemble_ecrire")} maxLength={500} className="input" />
+                <button type="submit" className="h360-ens-bouton-fort">
+                  {t("ensemble_envoyer")}
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+const STYLES = `
+.h360-ens-dialogue {
+  width: min(460px, 100%); padding: 20px; border-radius: 18px; background: #0f172a; color: #fff;
+  border: 1px solid rgba(255, 255, 255, .15); box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.h360-ens-titre { font-size: 18px; font-weight: 700; color: #fff; }
+.h360-ens-texte { margin-top: 8px; font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .8); }
+.h360-ens-champ { display: block; margin-top: 14px; font-size: 13px; color: rgba(255, 255, 255, .8); }
+.h360-ens-champ span { display: block; margin-bottom: 4px; font-weight: 600; }
+.h360-ens-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.h360-ens-bouton-fort { padding: 8px 16px; border-radius: 999px; background: #fff; color: #0f172a; font-size: 13px; font-weight: 700; cursor: pointer; }
+.h360-ens-bouton-fort:hover { background: #e2e8f0; }
+.h360-ens-bouton { padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, .15); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.h360-ens-bouton:hover { background: rgba(255, 255, 255, .28); }
+.h360-ens-panneau {
+  position: absolute; right: 16px; top: calc(64px + env(safe-area-inset-top)); z-index: 26;
+  display: flex; flex-direction: column; width: min(340px, calc(100% - 32px)); max-height: min(60vh, 520px);
+  border-radius: 16px; background: rgba(15, 23, 42, .9); border: 1px solid rgba(255, 255, 255, .18); color: #fff;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+  font-family: var(--font-geist-sans), system-ui, sans-serif; overflow: hidden;
+}
+.h360-ens-entete { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 14px; }
+.h360-ens-statut { flex: 1; display: flex; align-items: center; gap: 8px; text-align: left; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; background: none; }
+.h360-ens-nombre { font-weight: 500; color: rgba(255, 255, 255, .7); }
+.h360-ens-pastille { width: 9px; height: 9px; border-radius: 999px; background: #f59e0b; flex: none; }
+.h360-ens-pastille-ok { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .3); }
+.h360-ens-quitter { width: 28px; height: 28px; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+.h360-ens-quitter:hover { background: rgba(255, 255, 255, .25); }
+.h360-ens-invitation { padding: 0 14px 10px; font-size: 13px; color: rgba(255, 255, 255, .85); }
+.h360-ens-invitation .h360-partage-url { margin-top: 6px; }
+.h360-ens-suivre { margin: 0 14px 8px; padding: 8px 12px; border-radius: 10px; background: #fde047; color: #0f172a; font-size: 13px; text-align: left; cursor: pointer; }
+.h360-ens-messages { flex: 1; min-height: 60px; overflow-y: auto; padding: 8px 14px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.h360-ens-message { margin: 4px 0; font-size: 14px; line-height: 1.4; color: rgba(255, 255, 255, .92); word-wrap: break-word; }
+.h360-ens-message strong { color: #fff; }
+.h360-ens-auteur-guide { color: #fde047 !important; }
+.h360-ens-saisie { display: flex; gap: 6px; padding: 10px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.h360-ens-saisie .input { padding: 6px 12px; }
+.h360-ens-replie { max-height: none; }
+`;

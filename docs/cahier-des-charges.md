@@ -157,7 +157,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 ### 17. Suivi de chantier en 360 (Fait : migration 20261217_suivi_chantier.sql)
 - Pour un immeuble : des étapes datées (fondations, gros œuvre, finitions...), chacune avec ses photos 360 et un commentaire. L'acheteur suit l'avancement depuis l'étranger.
 
-### 18. Visite accompagnée en direct (A faire)
+### 18. Visite accompagnée en direct (Fait)
 - L'agent ouvre une session et partage un code ou un lien. Le client voit la vue tourner en même temps que l'agent, et ils peuvent s'écrire. Pour la voix, un appel WhatsApp en parallèle.
 
 ### 19. Guide IA dans la visite (A faire)
