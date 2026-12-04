@@ -72,10 +72,14 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Interrupteur dans Admin > Paramètres, réservé à l'admin principal, pour afficher ou masquer la section Hôtels sans toucher au code.
 - Réalisé : colonne `parametres_site.hotels_visibles`. Le menu, l'accueil, le pied de page et la recherche suivent l'interrupteur, et l'accès aux pages /hotels et /chambres est filtré par proxy.ts.
 
-### 8. Cartes GPS (A faire)
+### 8. Cartes GPS (Fait)
 - Carte moderne (MapLibre, bâtiments en 3D, vue satellite) sur les fiches maison, hôtel et salle, avec un bouton « Itinéraire » vers Google Maps ou le GPS du téléphone.
 - Admin : placer le point en cliquant sur la carte ou en collant des coordonnées.
 - Colonnes `latitude` et `longitude`. La bibliothèque `maplibre-gl` est déjà installée.
+- Réalisé :
+  - fiches publiques : carte Plan, Satellite ou 3D, avec les boutons Itinéraire et Google Maps, en français et en anglais ;
+  - admin : clic sur la carte, point déplaçable, recherche d'adresse, « Ma position », coller des coordonnées ou un lien Google Maps ;
+  - fonds de carte : OpenFreeMap pour le plan, Esri pour le satellite.
 
 ### 9. Notifications sur le téléphone et l'ordinateur (A faire)
 - Le site demande l'autorisation d'envoyer des notifications (Web Push). L'application Android utilisera les notifications natives (Firebase).

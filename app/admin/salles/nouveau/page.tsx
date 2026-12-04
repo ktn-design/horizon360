@@ -10,6 +10,7 @@ import EditeurExtras from "@/components/EditeurExtras";
 import { texteErreur } from "@/lib/erreurs";
 import EditeurMaquette3D from "@/components/EditeurMaquette3D";
 import { EditeurEquipements } from "@/components/Equipements";
+import ChoixPositionCarte from "@/components/ChoixPositionCarte";
 import { OffreRestauration } from "@/types";
 
 const evenementsListe: { valeur: TypeEvenement; label: string }[] = [
@@ -31,6 +32,7 @@ export default function NouvelleSallePage() {
   const [enCours, setEnCours] = useState(false);
 
   const [equipements, setEquipements] = useState<string[]>([]);
+  const [gps, setGps] = useState<{ lat: number | null; lng: number | null }>({ lat: null, lng: null });
   const [restauration, setRestauration] = useState<{ nourriture?: OffreRestauration; boissons?: OffreRestauration }>({});
   const [form, setForm] = useState({
     titre: "",
@@ -90,6 +92,7 @@ export default function NouvelleSallePage() {
 
     const nouvelleSalle: Salle = {
       equipements: equipements.length > 0 ? equipements : undefined,
+      ...(gps.lat !== null ? { latitude: gps.lat, longitude: gps.lng } : {}),
       nourriture: restauration.nourriture,
       boissons: restauration.boissons,
       maquette3dUrl,
@@ -198,6 +201,12 @@ export default function NouvelleSallePage() {
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
 
+        <ChoixPositionCarte
+          latitude={gps.lat}
+          longitude={gps.lng}
+          onChange={(lat, lng) => setGps({ lat, lng })}
+          adresseSuggeree={[form.quartier, form.ville, form.pays].filter(Boolean).join(", ")}
+        />
         <EditeurEquipements
           type="salle"
           valeur={equipements}

@@ -10,6 +10,7 @@ import EditeurExtras from "@/components/EditeurExtras";
 import { texteErreur } from "@/lib/erreurs";
 import EditeurMaquette3D from "@/components/EditeurMaquette3D";
 import { EditeurEquipements } from "@/components/Equipements";
+import ChoixPositionCarte from "@/components/ChoixPositionCarte";
 import { OffreRestauration } from "@/types";
 
 const evenementsListe: { valeur: TypeEvenement; label: string }[] = [
@@ -34,6 +35,7 @@ export default function ModifierSallePage({ params }: { params: Promise<{ id: st
   const [salleExistante, setSalleExistante] = useState<Salle | null>(null);
 
   const [equipements, setEquipements] = useState<string[]>([]);
+  const [gps, setGps] = useState<{ lat: number | null; lng: number | null }>({ lat: null, lng: null });
   const [restauration, setRestauration] = useState<{ nourriture?: OffreRestauration; boissons?: OffreRestauration }>({});
   const [form, setForm] = useState({
     titre: "",
@@ -86,6 +88,7 @@ export default function ModifierSallePage({ params }: { params: Promise<{ id: st
         });
         setPhotos(salle.photos || []);
         setEquipements(salle.equipements || []);
+        setGps({ lat: salle.latitude ?? null, lng: salle.longitude ?? null });
         setRestauration({ nourriture: salle.nourriture ?? undefined, boissons: salle.boissons ?? undefined });
         setMaquette3dUrl(salle.maquette3dUrl);
         setEvenements(salle.evenementsAcceptes || []);
@@ -132,6 +135,7 @@ export default function ModifierSallePage({ params }: { params: Promise<{ id: st
     const salleMaj: Salle = {
       // Colonne envoyee si elle existe deja en base (migration appliquee) ou si un equipement est choisi.
       equipements: salleExistante?.equipements !== undefined || equipements.length > 0 ? equipements : undefined,
+      ...(salleExistante?.latitude !== undefined || gps.lat !== null ? { latitude: gps.lat, longitude: gps.lng } : {}),
       // null = « non precise » choisi alors qu'une valeur existait : efface la valeur en base.
       nourriture: restauration.nourriture ?? (salleExistante?.nourriture ? null : undefined),
       boissons: restauration.boissons ?? (salleExistante?.boissons ? null : undefined),
@@ -260,6 +264,12 @@ export default function ModifierSallePage({ params }: { params: Promise<{ id: st
           <Case label="Wifi" checked={form.wifi} onChange={(v) => champ("wifi", v)} />
         </div>
 
+        <ChoixPositionCarte
+          latitude={gps.lat}
+          longitude={gps.lng}
+          onChange={(lat, lng) => setGps({ lat, lng })}
+          adresseSuggeree={[form.quartier, form.ville, form.pays].filter(Boolean).join(", ")}
+        />
         <EditeurEquipements
           type="salle"
           valeur={equipements}

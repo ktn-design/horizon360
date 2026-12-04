@@ -8,6 +8,7 @@ import SelectPays from "@/components/SelectPays";
 import { Hotel } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 import { EditeurEquipements } from "@/components/Equipements";
+import ChoixPositionCarte from "@/components/ChoixPositionCarte";
 
 export default function NouvelHotelPage() {
   const router = useRouter();
@@ -15,6 +16,7 @@ export default function NouvelHotelPage() {
   const [enCours, setEnCours] = useState(false);
 
   const [equipements, setEquipements] = useState<string[]>([]);
+  const [gps, setGps] = useState<{ lat: number | null; lng: number | null }>({ lat: null, lng: null });
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -66,6 +68,7 @@ export default function NouvelHotelPage() {
 
     const nouvelHotel: Hotel = {
       equipements: equipements.length > 0 ? equipements : undefined,
+      ...(gps.lat !== null ? { latitude: gps.lat, longitude: gps.lng } : {}),
       id: Date.now().toString(),
       titre: form.titre,
       description: form.description,
@@ -144,6 +147,12 @@ export default function NouvelHotelPage() {
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
 
+        <ChoixPositionCarte
+          latitude={gps.lat}
+          longitude={gps.lng}
+          onChange={(lat, lng) => setGps({ lat, lng })}
+          adresseSuggeree={[form.ville, form.pays].filter(Boolean).join(", ")}
+        />
         <EditeurEquipements
           type="hotel"
           valeur={equipements}

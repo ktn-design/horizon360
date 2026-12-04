@@ -67,6 +67,9 @@ export interface Maison {
   maquette3dUrl?: string;
   // Equipements et services (ids de lib/equipements.ts : groupe electrogene, forage...).
   equipements?: string[];
+  // Position GPS (carte de la fiche). undefined : colonne pas encore creee (migration 20261212_gps.sql).
+  latitude?: number | null;
+  longitude?: number | null;
   contact: {
     whatsapp: string;
     telephone: string;
@@ -95,6 +98,9 @@ export interface Hotel {
   extras?: Extra[];
   // Equipements et services (ids de lib/equipements.ts : groupe electrogene, forage...).
   equipements?: string[];
+  // Position GPS (carte de la fiche). undefined : colonne pas encore creee (migration 20261212_gps.sql).
+  latitude?: number | null;
+  longitude?: number | null;
   contact: {
     whatsapp: string;
     telephone: string;
@@ -126,6 +132,9 @@ export interface Salle {
   extras?: Extra[];
   // Equipements et services (ids de lib/equipements.ts : groupe electrogene, forage...).
   equipements?: string[];
+  // Position GPS (carte de la fiche). undefined : colonne pas encore creee (migration 20261212_gps.sql).
+  latitude?: number | null;
+  longitude?: number | null;
   // undefined = non precise ; null = efface (« non precise » choisi dans l'admin).
   nourriture?: OffreRestauration | null;
   boissons?: OffreRestauration | null;

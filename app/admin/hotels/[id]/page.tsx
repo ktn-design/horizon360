@@ -8,6 +8,7 @@ import { uploaderPhoto } from "@/lib/imageUtils";
 import { Hotel } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 import { EditeurEquipements } from "@/components/Equipements";
+import ChoixPositionCarte from "@/components/ChoixPositionCarte";
 
 export default function ModifierHotelPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -18,6 +19,7 @@ export default function ModifierHotelPage({ params }: { params: Promise<{ id: st
   const [hotelExistant, setHotelExistant] = useState<Hotel | null>(null);
 
   const [equipements, setEquipements] = useState<string[]>([]);
+  const [gps, setGps] = useState<{ lat: number | null; lng: number | null }>({ lat: null, lng: null });
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -66,6 +68,7 @@ export default function ModifierHotelPage({ params }: { params: Promise<{ id: st
         });
         setPhotos(hotel.photos || []);
         setEquipements(hotel.equipements || []);
+        setGps({ lat: hotel.latitude ?? null, lng: hotel.longitude ?? null });
       }
       setCharge(true);
     }
@@ -103,6 +106,7 @@ export default function ModifierHotelPage({ params }: { params: Promise<{ id: st
     const hotelMaj: Hotel = {
       // Colonne envoyee si elle existe deja en base (migration appliquee) ou si un equipement est choisi.
       equipements: hotelExistant?.equipements !== undefined || equipements.length > 0 ? equipements : undefined,
+      ...(hotelExistant?.latitude !== undefined || gps.lat !== null ? { latitude: gps.lat, longitude: gps.lng } : {}),
       id,
       titre: form.titre,
       description: form.description,
@@ -205,6 +209,12 @@ export default function ModifierHotelPage({ params }: { params: Promise<{ id: st
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
 
+        <ChoixPositionCarte
+          latitude={gps.lat}
+          longitude={gps.lng}
+          onChange={(lat, lng) => setGps({ lat, lng })}
+          adresseSuggeree={[form.ville, form.pays].filter(Boolean).join(", ")}
+        />
         <EditeurEquipements
           type="hotel"
           valeur={equipements}

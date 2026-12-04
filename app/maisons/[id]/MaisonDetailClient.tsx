@@ -1,5 +1,6 @@
 "use client";
 
+import CarteBien from "@/components/CarteBien";
 import GaleriePhotos from "@/components/GaleriePhotos";
 import FondDefilant from "@/components/FondDefilant";
 
@@ -68,6 +69,7 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
           </div>
 
           <ListeEquipements ids={maison.equipements} langue={langue} titre={t("fiche_equipements")} />
+          <CarteBien latitude={maison.latitude} longitude={maison.longitude} titre={maison.titre} />
         </div>
 
         <div className="h-fit rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">

@@ -9,6 +9,7 @@ import { Maison, Immeuble } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 import EditeurMaquette3D from "@/components/EditeurMaquette3D";
 import { EditeurEquipements } from "@/components/Equipements";
+import ChoixPositionCarte from "@/components/ChoixPositionCarte";
 
 export default function NouvelleMaisonPage() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function NouvelleMaisonPage() {
   }, []);
 
   const [equipements, setEquipements] = useState<string[]>([]);
+  const [gps, setGps] = useState<{ lat: number | null; lng: number | null }>({ lat: null, lng: null });
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -84,6 +86,7 @@ export default function NouvelleMaisonPage() {
 
     const nouvelleMaison: Maison = {
       equipements: equipements.length > 0 ? equipements : undefined,
+      ...(gps.lat !== null ? { latitude: gps.lat, longitude: gps.lng } : {}),
       maquette3dUrl,
       id: Date.now().toString(),
       titre: form.titre,
@@ -187,6 +190,12 @@ export default function NouvelleMaisonPage() {
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
 
+        <ChoixPositionCarte
+          latitude={gps.lat}
+          longitude={gps.lng}
+          onChange={(lat, lng) => setGps({ lat, lng })}
+          adresseSuggeree={[form.quartier, form.ville, form.pays].filter(Boolean).join(", ")}
+        />
         <EditeurEquipements
           type="maison"
           valeur={equipements}

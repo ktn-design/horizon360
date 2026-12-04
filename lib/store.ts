@@ -30,6 +30,21 @@ function colonneEquipements(equipements: string[] | undefined): { equipements?: 
   return equipements === undefined ? {} : { equipements };
 }
 
+// Position GPS (migration 20261212_gps.sql) : envoyee seulement si connue de la fiche.
+function colonnesGps(b: { latitude?: number | null; longitude?: number | null }): { latitude?: number | null; longitude?: number | null } {
+  if (b.latitude === undefined || b.longitude === undefined) return {};
+  const ok = typeof b.latitude === "number" && typeof b.longitude === "number" && isFinite(b.latitude) && isFinite(b.longitude);
+  return ok ? { latitude: b.latitude, longitude: b.longitude } : { latitude: null, longitude: null };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lireGps(d: any): { latitude?: number | null; longitude?: number | null } {
+  if (!d || !("latitude" in d)) return {};
+  return typeof d.latitude === "number" && typeof d.longitude === "number"
+    ? { latitude: d.latitude, longitude: d.longitude }
+    : { latitude: null, longitude: null };
+}
+
 function colonnesRestauration(s: Salle): { nourriture?: string | null; boissons?: string | null } {
   const colonnes: { nourriture?: string | null; boissons?: string | null } = {};
   if (s.nourriture !== undefined) colonnes.nourriture = s.nourriture;
@@ -69,6 +84,7 @@ function maisonVersDb(m: Maison) {
     panoramas: m.panoramas || [],
     ...colonneMaquette3d(m.maquette3dUrl),
     ...colonneEquipements(m.equipements),
+    ...colonnesGps(m),
     whatsapp: m.contact.whatsapp,
     telephone: m.contact.telephone,
   };
@@ -99,6 +115,7 @@ function dbVersMaison(d: any): Maison {
     panoramas: d.panoramas || [],
     maquette3dUrl: d.maquette_3d_url ?? undefined,
     equipements: Array.isArray(d.equipements) ? d.equipements : undefined,
+    ...lireGps(d),
     contact: { whatsapp: d.whatsapp, telephone: d.telephone },
   };
 }
@@ -159,6 +176,7 @@ function hotelVersDb(h: Hotel) {
     panoramas: h.panoramas || [],
     extras: h.extras || [],
     ...colonneEquipements(h.equipements),
+    ...colonnesGps(h),
     whatsapp: h.contact.whatsapp,
     telephone: h.contact.telephone,
   };
@@ -186,6 +204,7 @@ function dbVersHotel(d: any): Hotel {
     panoramas: d.panoramas || [],
     extras: d.extras || [],
     equipements: Array.isArray(d.equipements) ? d.equipements : undefined,
+    ...lireGps(d),
     contact: { whatsapp: d.whatsapp, telephone: d.telephone },
   };
 }
@@ -242,6 +261,7 @@ function salleVersDb(s: Salle) {
     ...colonneMaquette3d(s.maquette3dUrl),
     extras: s.extras || [],
     ...colonneEquipements(s.equipements),
+    ...colonnesGps(s),
     ...colonnesRestauration(s),
     whatsapp: s.contact.whatsapp,
     telephone: s.contact.telephone,
@@ -272,6 +292,7 @@ function dbVersSalle(d: any): Salle {
     maquette3dUrl: d.maquette_3d_url ?? undefined,
     extras: d.extras || [],
     equipements: Array.isArray(d.equipements) ? d.equipements : undefined,
+    ...lireGps(d),
     nourriture: lireRestauration(d.nourriture),
     boissons: lireRestauration(d.boissons),
     contact: { whatsapp: d.whatsapp, telephone: d.telephone },

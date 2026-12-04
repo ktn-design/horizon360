@@ -1,5 +1,6 @@
 "use client";
 
+import CarteBien from "@/components/CarteBien";
 import GaleriePhotos from "@/components/GaleriePhotos";
 import FondDefilant from "@/components/FondDefilant";
 
@@ -94,6 +95,7 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
             titre={t("fiche_equipements")}
             libelles={{ nourriture: t("fiche_nourriture"), boissons: t("fiche_boissons") }}
           />
+          <CarteBien latitude={salle.latitude} longitude={salle.longitude} titre={salle.titre} />
 
           <div className="mt-8">
             <ReservationSalle salleId={salle.id} />

@@ -1,5 +1,6 @@
 "use client";
 
+import CarteBien from "@/components/CarteBien";
 import GaleriePhotos from "@/components/GaleriePhotos";
 import FondDefilant from "@/components/FondDefilant";
 import { use, useEffect, useState } from "react";
@@ -76,6 +77,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
           </div>
 
           <ListeEquipements ids={hotel.equipements} langue={langue} titre={t("fiche_equipements")} />
+          <CarteBien latitude={hotel.latitude} longitude={hotel.longitude} titre={hotel.titre} />
 
           {chambres.length > 0 && (
             <div className="mt-10">

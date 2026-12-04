@@ -8,6 +8,7 @@ import { Maison } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 import EditeurMaquette3D from "@/components/EditeurMaquette3D";
 import { EditeurEquipements } from "@/components/Equipements";
+import ChoixPositionCarte from "@/components/ChoixPositionCarte";
 
 export default function ModifierMaisonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -21,6 +22,7 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
   const [maisonExistante, setMaisonExistante] = useState<Maison | null>(null);
 
   const [equipements, setEquipements] = useState<string[]>([]);
+  const [gps, setGps] = useState<{ lat: number | null; lng: number | null }>({ lat: null, lng: null });
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -75,6 +77,7 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
         });
         setPhotos(maison.photos || []);
         setEquipements(maison.equipements || []);
+        setGps({ lat: maison.latitude ?? null, lng: maison.longitude ?? null });
         setMaquette3dUrl(maison.maquette3dUrl);
         setImmeubleId(maison.immeubleId || "");
         getImmeubles().then((im) => setImmeubles(im.map((i) => ({ id: i.id, nom: i.nom }))));
@@ -118,6 +121,7 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
     const maisonMaj: Maison = {
       // Colonne envoyee si elle existe deja en base (migration appliquee) ou si un equipement est choisi.
       equipements: maisonExistante?.equipements !== undefined || equipements.length > 0 ? equipements : undefined,
+      ...(maisonExistante?.latitude !== undefined || gps.lat !== null ? { latitude: gps.lat, longitude: gps.lng } : {}),
       maquette3dUrl,
       id,
       titre: form.titre,
@@ -241,6 +245,12 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
 
+        <ChoixPositionCarte
+          latitude={gps.lat}
+          longitude={gps.lng}
+          onChange={(lat, lng) => setGps({ lat, lng })}
+          adresseSuggeree={[form.quartier, form.ville, form.pays].filter(Boolean).join(", ")}
+        />
         <EditeurEquipements
           type="maison"
           valeur={equipements}
