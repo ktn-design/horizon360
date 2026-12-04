@@ -1,5 +1,6 @@
 "use client";
 
+import { signalerEvenement } from "@/lib/notifications";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -46,6 +47,7 @@ export default function ReservationsAdminPage() {
 
   async function handleRefuser(r: Reservation) {
     await changerStatutReservation(r.id, "refusee");
+    signalerEvenement({ type: "statut_reservation", id: r.id });
     await envoyerEmail(
       r.emailClient,
       "Concernant votre reservation - Horizon 360",

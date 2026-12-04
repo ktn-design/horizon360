@@ -1,3 +1,4 @@
+import { signalerEvenement } from "./notifications";
 import { supabase } from "./supabase";
 import { Maison, Hotel, Salle, ParametresSite, Societe, Immeuble, Panorama360, Extra, OffreRestauration, ImageFond } from "@/types";
 import { ExtraChoisi } from "./prix";
@@ -651,8 +652,11 @@ function dbVersReservation(d: any): Reservation {
 }
 
 export async function creerReservation(r: Omit<Reservation, "id" | "statut">) {
-  const { error } = await supabase.from("reservations").insert(reservationVersDb(r));
+  const ligne = reservationVersDb(r);
+  const { error } = await supabase.from("reservations").insert(ligne);
   if (error) throw new Error(error.message);
+  // Notification « nouvelle reservation » aux administrateurs (navigateur uniquement).
+  if (typeof window !== "undefined") signalerEvenement({ type: "nouvelle_reservation", id: ligne.id });
 }
 
 // Utilisee uniquement par le webhook Stripe : insere directement une reservation "confirmee"

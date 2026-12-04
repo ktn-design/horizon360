@@ -4,6 +4,7 @@
 // Les droits sont verifies par la base (supabase/migrations/20261204_espace_client.sql) :
 // un client ne lit et n'ecrit que ses propres favoris et conversations.
 
+import { signalerEvenement } from "./notifications";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
@@ -219,6 +220,7 @@ export async function envoyerMessage(
   if (options?.pieceJointe) ligne.piece_jointe = options.pieceJointe;
   const { error } = await supabase.from("messages_conversation").insert(ligne);
   if (error) throw new Error(error.message);
+  signalerEvenement({ type: "message", id: conversationId });
 }
 
 // ---------------------------------------------------------------------

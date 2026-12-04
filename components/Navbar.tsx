@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useAuth } from "@/lib/AuthContext";
 import ModalConnexion from "./ModalConnexion";
+import BoutonNotifications from "./BoutonNotifications";
 import { EmblemeTheme } from "./DecorationsTheme";
 import { useHotelsVisibles } from "@/components/ReglagesSite";
 import { useNonLusClient } from "@/lib/espaceClient";
@@ -41,14 +42,16 @@ export default function Navbar() {
               {nonLus > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white">{nonLus}</span>}
             </Link>
             <button onClick={deconnexion} className="rounded-lg border border-current/25 px-3 py-1 text-xs transition hover:bg-current/10">
-              Deconnexion
+              {t("nav_deconnexion")}
             </button>
           </>
         ) : (
           <button onClick={() => setAfficherConnexion(true)} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700">
-            Se connecter
+            {t("nav_se_connecter")}
           </button>
         )}
+
+        <BoutonNotifications />
 
         <div className="flex overflow-hidden rounded-lg border border-current/25">
           <button

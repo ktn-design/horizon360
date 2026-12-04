@@ -1,5 +1,6 @@
 "use client";
 
+import { signalerEvenement } from "@/lib/notifications";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { sauvegarderSalle } from "@/lib/store";
@@ -127,6 +128,7 @@ export default function NouvelleSallePage() {
 
     try {
       await sauvegarderSalle(nouvelleSalle);
+      signalerEvenement({ type: "nouveau_bien", typeBien: "salle", id: nouvelleSalle.id });
       router.push("/admin/dashboard");
     } catch (err) {
       alert(texteErreur(err));

@@ -1,5 +1,6 @@
 "use client";
 
+import { signalerEvenement } from "@/lib/notifications";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { sauvegarderHotel } from "@/lib/store";
@@ -99,6 +100,7 @@ export default function NouvelHotelPage() {
 
     try {
       await sauvegarderHotel(nouvelHotel);
+      signalerEvenement({ type: "nouveau_bien", typeBien: "hotel", id: nouvelHotel.id });
       router.push("/admin/dashboard");
     } catch (err) {
       alert(texteErreur(err));

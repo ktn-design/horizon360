@@ -1,3 +1,5 @@
+import { clientServiceRole } from "@/lib/adminServeur";
+import { notifierStatutReservation } from "@/lib/evenementsNotifications";
 import { NextResponse } from "next/server";
 import { changerStatutReservation, getReservationParId } from "@/lib/store";
 import { envoyerConfirmationReservation } from "@/lib/confirmation";
@@ -11,6 +13,11 @@ export async function POST(request: Request) {
 
     const reservation = await getReservationParId(id);
     if (!reservation) return NextResponse.json({ erreur: "Reservation introuvable." }, { status: 404 });
+
+    // Notification « reservation confirmee » sur les appareils du client (si abonne).
+    try {
+      await notifierStatutReservation(clientServiceRole(), id);
+    } catch {}
 
     const origine = new URL(request.url).origin;
     await envoyerConfirmationReservation(reservation, false, origine);

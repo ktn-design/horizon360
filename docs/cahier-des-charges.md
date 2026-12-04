@@ -81,13 +81,19 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
   - admin : clic sur la carte, point déplaçable, recherche d'adresse, « Ma position », coller des coordonnées ou un lien Google Maps ;
   - fonds de carte : OpenFreeMap pour le plan, Esri pour le satellite.
 
-### 9. Notifications sur le téléphone et l'ordinateur (A faire)
+### 9. Notifications sur le téléphone et l'ordinateur (Fait, sauf rappel la veille et application Android)
 - Le site demande l'autorisation d'envoyer des notifications (Web Push). L'application Android utilisera les notifications natives (Firebase).
 - Notifications envoyées :
   - nouveau message ;
   - réservation confirmée ou refusée ;
   - rappel la veille d'une réservation ;
   - **nouvelle maison qui correspond aux critères du client**.
+- Réalisé (Web Push) :
+  - bouton 🔔 dans le menu : préférences par type de bien et par ville, invitation discrète après 25 s, en français et en anglais ;
+  - notifications envoyées : nouveau bien publié (selon les préférences), nouveau message (au client ou à l'admin principal), nouvelle réservation (à l'admin principal), réservation confirmée ou refusée (au client, selon son email).
+- Reste à faire :
+  - rappel la veille d'une réservation, qui demande une tâche programmée (Vercel Cron) ;
+  - notifications natives dans l'application Android (Firebase).
 - Le client choisit ses notifications dans son profil.
 
 ### 10. Sécurité : double authentification (A faire)

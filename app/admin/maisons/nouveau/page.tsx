@@ -1,5 +1,6 @@
 "use client";
 
+import { signalerEvenement } from "@/lib/notifications";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { sauvegarderMaison, getImmeubles } from "@/lib/store";
@@ -120,6 +121,7 @@ export default function NouvelleMaisonPage() {
 
     try {
       await sauvegarderMaison(nouvelleMaison);
+      signalerEvenement({ type: "nouveau_bien", typeBien: "maison", id: nouvelleMaison.id });
       router.push("/admin/dashboard");
     } catch (err) {
       alert(texteErreur(err));
