@@ -17,6 +17,27 @@ Constat : le compte client est trop basique. Le client ne voit que la liste de s
 - **Badge** dans la barre de navigation avec le nombre de messages non lus.
 - **Admin > Messages** : liste des conversations des clients, réponse, fermeture. Les anciens messages du formulaire de contact restent dans un onglet à part.
 
+## Étape 1 bis : Messagerie façon WhatsApp et design clair (Fait : migration 20261205_messagerie_pieces_jointes.sql à appliquer)
+
+- Répondre à un message précis : glisser le message vers la droite sur téléphone, ou cliquer sur le bouton « Répondre » sur ordinateur. La citation s'affiche au-dessus de la réponse.
+- Emojis, pièces jointes (photos, factures, PDF, documents Word et Excel), dans un stockage privé.
+- Design clair : fond blanc, bulles colorées, couleurs mélangées. Le site devient trop sombre partout.
+- Champs de saisie toujours lisibles (fond clair et texte foncé). Le bug du texte blanc sur champ blanc est corrigé.
+
+## Étape 1 ter : Refonte visuelle du site (A faire)
+
+- Alterner des sections claires et sombres, avec plus de couleur, sur toutes les pages publiques (pas seulement l'espace client).
+
+## Étape 1 quater : Notifications sur le téléphone et l'ordinateur (A faire)
+
+- Le site demande l'autorisation d'envoyer des notifications (Web Push, avec un service worker). Cela fonctionne sur Android, sur ordinateur, et sur iPhone si le site est ajouté à l'écran d'accueil. L'application Capacitor utilisera des notifications natives (Firebase Cloud Messaging).
+- Notifications envoyées :
+  - nouveau message de l'équipe ;
+  - réservation confirmée ou refusée ;
+  - rappel la veille d'une réservation ;
+  - **nouvelle maison qui correspond aux critères du client** (ville, budget, type), à partir de recherches enregistrées ou de ses favoris.
+- Le client choisit lui-même quelles notifications il reçoit, depuis son profil.
+
 ## Étape 2 : Cartes GPS (A faire)
 
 - Carte moderne (MapLibre, vectorielle, bâtiments en 3D, vue satellite) sur les fiches maison, hôtel et salle.

@@ -18,7 +18,10 @@ interface LigneConversation {
   statut: string; apercu: string | null; dernier_message_at: string;
   non_lus_client: number | null; non_lus_admin: number | null; created_at: string;
 }
-interface LigneMessage { id: string; conversation_id: string; auteur: string; contenu: string; lu: boolean; created_at: string }
+interface LigneMessage {
+  id: string; conversation_id: string; auteur: string; contenu: string; lu: boolean; created_at: string;
+  reponse_a?: string | null; piece_jointe?: PieceJointe | null;
+}
 
 // ---------------------------------------------------------------------
 // Profil
@@ -104,6 +107,14 @@ export interface Conversation {
   creeLe: string;
 }
 
+// Fichier joint a un message (stockage prive "messagerie", dossier = id de la conversation).
+export interface PieceJointe {
+  nom: string;
+  chemin: string;
+  type: string;
+  taille: number;
+}
+
 export interface MessageConversation {
   id: string;
   conversationId: string;
@@ -111,6 +122,8 @@ export interface MessageConversation {
   contenu: string;
   lu: boolean;
   creeLe: string;
+  reponseA?: string;
+  pieceJointe?: PieceJointe;
 }
 
 function dbVersConversation(d: LigneConversation): Conversation {
@@ -140,6 +153,8 @@ function dbVersMessage(d: LigneMessage): MessageConversation {
     contenu: d.contenu,
     lu: d.lu,
     creeLe: d.created_at,
+    reponseA: d.reponse_a || undefined,
+    pieceJointe: d.piece_jointe || undefined,
   };
 }
 
@@ -189,13 +204,61 @@ export async function ouvrirConversation(params: {
   return data.id;
 }
 
-export async function envoyerMessage(conversationId: string, auteur: "client" | "admin", contenu: string) {
+export async function envoyerMessage(
+  conversationId: string,
+  auteur: "client" | "admin",
+  contenu: string,
+  options?: { reponseA?: string; pieceJointe?: PieceJointe }
+) {
   const texte = contenu.trim();
-  if (!texte) return;
-  const { error } = await supabase
-    .from("messages_conversation")
-    .insert({ conversation_id: conversationId, auteur, contenu: texte.slice(0, 4000) });
+  if (!texte && !options?.pieceJointe) return;
+  const ligne: Record<string, unknown> = { conversation_id: conversationId, auteur, contenu: texte.slice(0, 4000) };
+  // Colonnes ajoutees par 20261205_messagerie_pieces_jointes.sql : envoyees seulement si utilisees,
+  // pour que les messages simples marchent meme avant cette migration.
+  if (options?.reponseA) ligne.reponse_a = options.reponseA;
+  if (options?.pieceJointe) ligne.piece_jointe = options.pieceJointe;
+  const { error } = await supabase.from("messages_conversation").insert(ligne);
   if (error) throw new Error(error.message);
+}
+
+// ---------------------------------------------------------------------
+// Pieces jointes
+// ---------------------------------------------------------------------
+
+export const TAILLE_MAX_PIECE_JOINTE = 10 * 1024 * 1024;
+export const TYPES_PIECES_JOINTES =
+  "image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip";
+
+export function tailleLisible(octets: number): string {
+  if (octets < 1024) return octets + " o";
+  if (octets < 1024 * 1024) return Math.round(octets / 1024) + " Ko";
+  return (octets / (1024 * 1024)).toFixed(1).replace(".", ",") + " Mo";
+}
+
+// Envoie le fichier dans le dossier de la conversation et renvoie sa description.
+export async function televerserPieceJointe(conversationId: string, fichier: File): Promise<PieceJointe> {
+  if (fichier.size > TAILLE_MAX_PIECE_JOINTE) throw new Error("trop_lourd");
+  const nomPropre = fichier.name.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-80);
+  const chemin = conversationId + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + "-" + nomPropre;
+  const { error } = await supabase.storage
+    .from("messagerie")
+    .upload(chemin, fichier, { contentType: fichier.type || "application/octet-stream", upsert: false });
+  if (error) throw new Error(error.message);
+  return { nom: fichier.name, chemin, type: fichier.type || "application/octet-stream", taille: fichier.size };
+}
+
+// Lien temporaire (1 h) pour afficher ou telecharger un fichier : le stockage est prive.
+const cacheLiens = new Map<string, { url: string; expire: number }>();
+export async function lienPieceJointe(chemin: string, telecharger?: string): Promise<string | null> {
+  const cle = chemin + "|" + (telecharger || "");
+  const enCache = cacheLiens.get(cle);
+  if (enCache && enCache.expire > Date.now()) return enCache.url;
+  const { data, error } = await supabase.storage
+    .from("messagerie")
+    .createSignedUrl(chemin, 3600, telecharger ? { download: telecharger } : undefined);
+  if (error || !data) return null;
+  cacheLiens.set(cle, { url: data.signedUrl, expire: Date.now() + 50 * 60 * 1000 });
+  return data.signedUrl;
 }
 
 export async function marquerConversationLue(conversationId: string) {
