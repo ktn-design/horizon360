@@ -12,6 +12,7 @@ import VisionneuseMaquette3D from "./VisionneuseMaquette3D";
 import { sourceAffichage } from "@/lib/panoramaStereo";
 import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
+import { adresseVue, vueDepuisAdresse } from "@/lib/partageVue";
 import { STYLES_REPERES, construireMarqueurs, estMedia, iconePourPiece, idRepere, ouvrirLien, svg, typeRepere } from "@/lib/marqueurs360";
 
 export type Hotspot = Hotspot360;
@@ -65,6 +66,8 @@ export default function VisiteVirtuelle({
     }
   });
   const optionsRef = useRef({ masques, masquerMedias });
+  // Partage de la vue : petit menu (WhatsApp, copier) quand le partage du telephone n'existe pas.
+  const [partage, setPartage] = useState<{ url: string; copie: boolean } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const urlAfficheeRef = useRef(panoramaUrl);
@@ -154,7 +157,9 @@ export default function VisiteVirtuelle({
     const urlDepart = urlAfficheeRef.current;
     sourceAffichage(urlDepart, panoramas.find((p) => p.url === urlDepart)?.stereo).then((source) => {
       if (viewerRef.current === viewer && urlAfficheeRef.current === urlDepart) {
-        viewer.setPanorama(source, { transition: false }).catch(() => {});
+        // Lien partage : on ouvre la visite dans la meme direction.
+        const vueInitiale = vueDepuisAdresse();
+        viewer.setPanorama(source, { transition: false, ...(vueInitiale ? { position: vueInitiale } : {}) }).catch(() => {});
       }
     });
 
@@ -328,6 +333,34 @@ export default function VisiteVirtuelle({
     }
   }
 
+  async function partagerVue() {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    const position = viewer.getPosition();
+    const piece = panoramas.find((p) => p.url === urlAfficheeRef.current);
+    const url = adresseVue(piece?.id, position.yaw, position.pitch);
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+    if (nav.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
+      try {
+        await nav.share({ title: piece?.nom || "Horizon 360", text: t("visite_partage_texte"), url });
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+      }
+    }
+    setPartage({ url, copie: false });
+  }
+
+  async function copierLien() {
+    if (!partage) return;
+    try {
+      await navigator.clipboard.writeText(partage.url);
+      setPartage({ ...partage, copie: true });
+    } catch {
+      prompt(t("visite_copier_lien"), partage.url);
+    }
+  }
+
   const aDesMedias = panoramas.some((p) => p.hotspots.some(estMedia)) || hotspots.some(estMedia);
 
   function basculerGyroscope() {
@@ -386,6 +419,10 @@ export default function VisiteVirtuelle({
             {enVR ? t("visite_vr_en_cours") : t("visite_voir_vr")}
           </button>
         )}
+        <button type="button" onClick={partagerVue} className="h360-bouton-quitter h360-bouton-situer" aria-label={t("visite_partager")}>
+          <span dangerouslySetInnerHTML={{ __html: svg("partager") }} />
+          <span className="h360-texte-large">{t("visite_partager")}</span>
+        </button>
         {aDesMedias && (
           <button type="button" onClick={basculerMedias} className="h360-bouton-quitter" aria-pressed={masquerMedias}>
             {masquerMedias ? t("visite_afficher_medias") : t("visite_masquer_medias")}
@@ -419,6 +456,31 @@ export default function VisiteVirtuelle({
               repereActif={emplacement.repere.id}
               hauteur="min(70vh, 620px)"
             />
+          </div>
+        </div>
+      )}
+
+      {partage && (
+        <div className="h360-fenetre-emplacement" onClick={() => setPartage(null)}>
+          <div className="h360-partage" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("visite_partager")}>
+            <p className="h360-fiche-titre">{t("visite_partager")}</p>
+            <p className="h360-partage-url">{partage.url}</p>
+            <div className="h360-partage-boutons">
+              <a
+                href={"https://wa.me/?text=" + encodeURIComponent(t("visite_partage_texte") + " " + partage.url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h360-partage-whatsapp"
+              >
+                WhatsApp
+              </a>
+              <button type="button" onClick={copierLien} className="h360-fiche-lien">
+                {partage.copie ? t("visite_lien_copie") : t("visite_copier_lien")}
+              </button>
+              <button type="button" onClick={() => setPartage(null)} className="h360-bouton-quitter">
+                {t("visite_fermer")}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -621,6 +683,22 @@ const STYLES = `
   position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 999px;
   background: rgba(255, 255, 255, .15); color: #fff; font-size: 20px; line-height: 1; cursor: pointer;
 }
+@media (max-width: 640px) {
+  .h360-texte-large { display: none; }
+}
+.h360-partage {
+  width: min(480px, 100%); padding: 20px; border-radius: 18px; background: #0f172a; color: #fff;
+  border: 1px solid rgba(255, 255, 255, .15); box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.h360-partage-url {
+  margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .85);
+  font-size: 12px; word-break: break-all;
+}
+.h360-partage-boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.h360-partage-boutons .h360-fiche-lien { margin-top: 0; }
+.h360-partage-whatsapp { padding: 7px 16px; border-radius: 999px; background: #15803d; color: #fff; font-size: 13px; font-weight: 700; }
+.h360-partage-whatsapp:hover { background: #166534; }
 .h360-fiche-fermer:hover { background: rgba(255, 255, 255, .3); }
 @media (max-width: 520px) {
   .h360-fiche { flex-direction: column; }

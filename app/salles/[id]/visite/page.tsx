@@ -5,6 +5,7 @@ import { getSalleParId } from "@/lib/store";
 import { notFound } from "next/navigation";
 import VisiteVirtuelle from "@/components/VisiteVirtuelle";
 import { Salle } from "@/types";
+import { pieceDepuisAdresse } from "@/lib/partageVue";
 
 export default function VisiteSallePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -18,7 +19,7 @@ export default function VisiteSallePage({ params }: { params: Promise<{ id: stri
       setSalle(s || null);
       if (s) {
         const panoramas = s.panoramas || [];
-        const defaut = panoramas.length > 0 ? panoramas[0].url : s.panorama360Url;
+        const defaut = panoramas.length > 0 ? pieceDepuisAdresse(panoramas) : s.panorama360Url;
         if (defaut) setPanoramaActuel(defaut);
       }
       setCharge(true);

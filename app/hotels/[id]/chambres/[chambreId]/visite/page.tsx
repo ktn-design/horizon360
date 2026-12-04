@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import { getChambreParId, ChambreHotel } from "@/lib/store";
 import { notFound } from "next/navigation";
 import VisiteVirtuelle from "@/components/VisiteVirtuelle";
+import { pieceDepuisAdresse } from "@/lib/partageVue";
 
 export default function VisiteChambrePage({ params }: { params: Promise<{ id: string; chambreId: string }> }) {
   const { id: hotelId, chambreId } = use(params);
@@ -17,7 +18,7 @@ export default function VisiteChambrePage({ params }: { params: Promise<{ id: st
       setChambre(c || null);
       if (c) {
         const panoramas = c.panoramas || [];
-        const defaut = panoramas.length > 0 ? panoramas[0].url : c.panorama360Url;
+        const defaut = panoramas.length > 0 ? pieceDepuisAdresse(panoramas) : c.panorama360Url;
         if (defaut) setPanoramaActuel(defaut);
       }
       setCharge(true);

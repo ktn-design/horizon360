@@ -5,6 +5,7 @@ import { getHotelParId } from "@/lib/store";
 import { notFound } from "next/navigation";
 import VisiteVirtuelle from "@/components/VisiteVirtuelle";
 import { Hotel } from "@/types";
+import { pieceDepuisAdresse } from "@/lib/partageVue";
 
 export default function VisiteHotelPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -18,7 +19,7 @@ export default function VisiteHotelPage({ params }: { params: Promise<{ id: stri
       setHotel(h || null);
       if (h) {
         const panoramas = h.panoramas || [];
-        const defaut = panoramas.length > 0 ? panoramas[0].url : h.panorama360Url;
+        const defaut = panoramas.length > 0 ? pieceDepuisAdresse(panoramas) : h.panorama360Url;
         if (defaut) setPanoramaActuel(defaut);
       }
       setCharge(true);

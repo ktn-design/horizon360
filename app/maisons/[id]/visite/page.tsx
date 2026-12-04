@@ -5,6 +5,7 @@ import { getImmeubleParId, getMaisonParId } from "@/lib/store";
 import { notFound } from "next/navigation";
 import VisiteVirtuelle, { EmplacementAppartement } from "@/components/VisiteVirtuelle";
 import { Maison } from "@/types";
+import { pieceDepuisAdresse } from "@/lib/partageVue";
 
 export default function VisitePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -19,7 +20,7 @@ export default function VisitePage({ params }: { params: Promise<{ id: string }>
       setMaison(m || null);
       if (m) {
         const panoramas = m.panoramas || [];
-        const defaut = panoramas.length > 0 ? panoramas[0].url : m.panorama360Url;
+        const defaut = panoramas.length > 0 ? pieceDepuisAdresse(panoramas) : m.panorama360Url;
         if (defaut) setPanoramaActuel(defaut);
       }
       setCharge(true);

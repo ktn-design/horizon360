@@ -136,7 +136,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Un bouton **« Masquer vidéos et publicités »** en haut de la visite.
 - Un style **« vidéo hologramme »** au choix de l'admin : semi-transparente, avec un halo, qui flotte.
 
-### 14. Partage d'une vue précise (A faire)
+### 14. Partage d'une vue précise (Fait)
 - Bouton « Partager cette vue » : un lien qui ouvre la visite dans la même pièce et dans la même direction (WhatsApp, copie du lien).
 
 ### 15. Mètre du visiteur (A faire)
