@@ -417,7 +417,7 @@ export async function supprimerImmeuble(id: string) {
 const parametresParDefaut: ParametresSite = {
   nomSite: "Horizon 360",
   description: "Visitez des biens a distance, en immersion totale.",
-  email: "contact@horizon360.com",
+  email: "contact@hrz360.com",
   telephone: "+15145550000",
   whatsapp: "15145550000",
   adresse: "Montreal, Quebec, Canada",
