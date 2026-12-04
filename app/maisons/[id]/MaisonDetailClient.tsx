@@ -9,10 +9,11 @@ import VisionneuseMaquette3D from "@/components/VisionneuseMaquette3D";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { imageOptimisee } from "@/lib/imageOptimisee";
 import BoutonFavori from "@/components/BoutonFavori";
+import { ListeEquipements } from "@/components/Equipements";
 
 // La maison arrive deja chargee du serveur (app/maisons/[id]/page.tsx) : affichage immediat.
 export default function MaisonDetailClient({ maison }: { maison: Maison }) {
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
   useEnregistrerVisite("maison_detail");
   const [photoActive, setPhotoActive] = useState(0);
 
@@ -84,6 +85,8 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
             {maison.climatisation && <Badge label={t("fiche_climatisation")} />}
             {maison.internet && <Badge label={t("fiche_internet")} />}
           </div>
+
+          <ListeEquipements ids={maison.equipements} langue={langue} titre={t("fiche_equipements")} />
         </div>
 
         <div className="h-fit rounded-xl bg-slate-800 p-6">

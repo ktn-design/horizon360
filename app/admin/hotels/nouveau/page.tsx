@@ -7,12 +7,14 @@ import { uploaderPhoto } from "@/lib/imageUtils";
 import SelectPays from "@/components/SelectPays";
 import { Hotel } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
+import { EditeurEquipements } from "@/components/Equipements";
 
 export default function NouvelHotelPage() {
   const router = useRouter();
   const [photos, setPhotos] = useState<string[]>([]);
   const [enCours, setEnCours] = useState(false);
 
+  const [equipements, setEquipements] = useState<string[]>([]);
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -63,6 +65,7 @@ export default function NouvelHotelPage() {
     e.preventDefault();
 
     const nouvelHotel: Hotel = {
+      equipements: equipements.length > 0 ? equipements : undefined,
       id: Date.now().toString(),
       titre: form.titre,
       description: form.description,
@@ -140,6 +143,12 @@ export default function NouvelHotelPage() {
           <Case label="Climatisation" checked={form.climatisation} onChange={(v) => champ("climatisation", v)} />
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
+
+        <EditeurEquipements
+          type="hotel"
+          valeur={equipements}
+          onChange={setEquipements}
+        />
 
         <div>
           <label className="mb-2 block text-sm text-slate-300">Photos</label>

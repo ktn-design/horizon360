@@ -7,6 +7,7 @@ import { uploaderPhoto } from "@/lib/imageUtils";
 import { Maison } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 import EditeurMaquette3D from "@/components/EditeurMaquette3D";
+import { EditeurEquipements } from "@/components/Equipements";
 
 export default function ModifierMaisonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -19,6 +20,7 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
   const [enCours, setEnCours] = useState(false);
   const [maisonExistante, setMaisonExistante] = useState<Maison | null>(null);
 
+  const [equipements, setEquipements] = useState<string[]>([]);
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -72,6 +74,7 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
           telephone: maison.contact.telephone,
         });
         setPhotos(maison.photos || []);
+        setEquipements(maison.equipements || []);
         setMaquette3dUrl(maison.maquette3dUrl);
         setImmeubleId(maison.immeubleId || "");
         getImmeubles().then((im) => setImmeubles(im.map((i) => ({ id: i.id, nom: i.nom }))));
@@ -113,6 +116,8 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
     e.preventDefault();
 
     const maisonMaj: Maison = {
+      // Colonne envoyee si elle existe deja en base (migration appliquee) ou si un equipement est choisi.
+      equipements: maisonExistante?.equipements !== undefined || equipements.length > 0 ? equipements : undefined,
       maquette3dUrl,
       id,
       titre: form.titre,
@@ -235,6 +240,12 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
           <Case label="Internet" checked={form.internet} onChange={(v) => champ("internet", v)} />
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
+
+        <EditeurEquipements
+          type="maison"
+          valeur={equipements}
+          onChange={setEquipements}
+        />
 
         <div>
           <label className="mb-2 block text-sm text-slate-300">Photos</label>

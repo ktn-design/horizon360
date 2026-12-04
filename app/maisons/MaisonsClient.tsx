@@ -8,10 +8,12 @@ import Diaporama from "@/components/Diaporama";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { plafondPrix } from "@/lib/prix";
 import { imageOptimisee } from "@/lib/imageOptimisee";
+import { FiltreEquipements, correspondEquipements } from "@/components/Equipements";
 
 // Les donnees arrivent deja chargees du serveur (app/maisons/page.tsx) : affichage immediat.
 export default function MaisonsClient({ maisons, parametres }: { maisons: Maison[]; parametres: ParametresSite }) {
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
+  const [filtreEquipements, setFiltreEquipements] = useState<string[]>([]);
   useEnregistrerVisite("maisons");
   const [transactionFiltre, setTransactionFiltre] = useState<string>("toutes");
   const [prixMax, setPrixMax] = useState<number | null>(null);
@@ -69,7 +71,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
     const matchChambres = maison.chambres >= chambresMin;
     const matchVille = filtreVille === "" || maison.localisation.ville.toLowerCase().includes(filtreVille.toLowerCase());
     const matchQuartier = filtreQuartier === "" || (maison.localisation.quartier || "").toLowerCase().includes(filtreQuartier.toLowerCase());
-    return matchTransaction && matchPrix && matchChambres && matchVille && matchQuartier;
+    return matchTransaction && matchPrix && matchChambres && matchVille && matchQuartier && correspondEquipements(maison.equipements, filtreEquipements);
   });
 
   const aRechercheActive = filtreVille || filtreQuartier || prixMinIA > 0;
@@ -170,6 +172,18 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
           </div>
         )}
       </div>
+
+      {maisons.some((b) => (b.equipements || []).length > 0) && (
+        <div className="-mt-6 mb-10 rounded-xl bg-slate-800/90 p-5">
+          <FiltreEquipements
+            disponibles={maisons.flatMap((b) => b.equipements || [])}
+            choisis={filtreEquipements}
+            onChange={setFiltreEquipements}
+            langue={langue}
+            titre={t("filtre_equipements")}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {maisonsFiltrees.map((maison) => (

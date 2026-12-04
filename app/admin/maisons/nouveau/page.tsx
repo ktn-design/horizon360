@@ -8,6 +8,7 @@ import SelectPays from "@/components/SelectPays";
 import { Maison, Immeuble } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
 import EditeurMaquette3D from "@/components/EditeurMaquette3D";
+import { EditeurEquipements } from "@/components/Equipements";
 
 export default function NouvelleMaisonPage() {
   const router = useRouter();
@@ -25,6 +26,7 @@ export default function NouvelleMaisonPage() {
     chargerImmeubles();
   }, []);
 
+  const [equipements, setEquipements] = useState<string[]>([]);
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -81,6 +83,7 @@ export default function NouvelleMaisonPage() {
     e.preventDefault();
 
     const nouvelleMaison: Maison = {
+      equipements: equipements.length > 0 ? equipements : undefined,
       maquette3dUrl,
       id: Date.now().toString(),
       titre: form.titre,
@@ -183,6 +186,12 @@ export default function NouvelleMaisonPage() {
           <Case label="Internet" checked={form.internet} onChange={(v) => champ("internet", v)} />
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
+
+        <EditeurEquipements
+          type="maison"
+          valeur={equipements}
+          onChange={setEquipements}
+        />
 
         <div>
           <label className="label text-slate-300">Immeuble (optionnel)</label>

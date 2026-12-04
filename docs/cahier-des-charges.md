@@ -38,7 +38,7 @@ Les tâches sont faites une par une. Chaque tâche est mise en ligne dès qu'ell
 - Sélecteur d'heure clair, sans le petit champ par défaut du navigateur.
 - Utilisé aussi dans l'admin, partout où une date est demandée.
 
-### 3. Équipements et caractéristiques complets (En cours)
+### 3. Équipements et caractéristiques complets (Fait : migration 20261207_equipements.sql)
 Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et servent de filtres de recherche.
 - **Hôtels** : groupe électrogène, piscine, petit-déjeuner, wifi, parking, restaurant, bar, salle de sport, climatisation, eau chaude, sécurité 24 h/24, navette aéroport, blanchisserie, salle de conférence, spa, accès handicapé, animaux acceptés, etc.
 - **Maisons** : groupe électrogène, forage ou citerne d'eau, eau courante, électricité, panneaux solaires, gardiennage, clôture, cuisine équipée, meublée, climatisation, parking, jardin, piscine, etc.

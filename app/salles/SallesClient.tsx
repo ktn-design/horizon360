@@ -8,10 +8,12 @@ import Diaporama from "@/components/Diaporama";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { plafondPrix } from "@/lib/prix";
 import { imageOptimisee } from "@/lib/imageOptimisee";
+import { FiltreEquipements, correspondEquipements } from "@/components/Equipements";
 
 // Les donnees arrivent deja chargees du serveur (app/salles/page.tsx) : affichage immediat.
 export default function SallesClient({ salles, parametres }: { salles: Salle[]; parametres: ParametresSite }) {
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
+  const [filtreEquipements, setFiltreEquipements] = useState<string[]>([]);
   useEnregistrerVisite("salles");
 
   const evenementsListe: { valeur: TypeEvenement; label: string }[] = [
@@ -77,7 +79,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
     const matchCapacite = salle.capacite >= capaciteMin;
     const matchPrix = (prixMax === null || salle.prix <= prixMax) && salle.prix >= prixMinIA;
     const matchVille = filtreVille === "" || salle.localisation.ville.toLowerCase().includes(filtreVille.toLowerCase());
-    return matchEvenement && matchCapacite && matchPrix && matchVille;
+    return matchEvenement && matchCapacite && matchPrix && matchVille && correspondEquipements(salle.equipements, filtreEquipements);
   });
 
   const aRechercheActive = filtreVille || prixMinIA > 0;
@@ -177,6 +179,18 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
           </button>
         )}
       </div>
+
+      {salles.some((b) => (b.equipements || []).length > 0) && (
+        <div className="-mt-6 mb-10 rounded-xl bg-slate-800/90 p-5">
+          <FiltreEquipements
+            disponibles={salles.flatMap((b) => b.equipements || [])}
+            choisis={filtreEquipements}
+            onChange={setFiltreEquipements}
+            langue={langue}
+            titre={t("filtre_equipements")}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {sallesFiltrees.map((salle) => (

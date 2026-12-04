@@ -8,9 +8,11 @@ import { useLanguage } from "@/lib/LanguageContext";
 import Diaporama from "@/components/Diaporama";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { imageOptimisee } from "@/lib/imageOptimisee";
+import { FiltreEquipements, correspondEquipements } from "@/components/Equipements";
 
 export default function HotelsPage() {
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
+  const [filtreEquipements, setFiltreEquipements] = useState<string[]>([]);
   useEnregistrerVisite("hotels");
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [etoilesMin, setEtoilesMin] = useState<number>(0);
@@ -69,7 +71,7 @@ export default function HotelsPage() {
     const matchEtoiles = hotel.etoiles >= etoilesMin;
     const matchWifi = !wifiSeulement || hotel.wifi;
     const matchVille = filtreVille === "" || hotel.localisation.ville.toLowerCase().includes(filtreVille.toLowerCase());
-    return matchEtoiles && matchWifi && matchVille;
+    return matchEtoiles && matchWifi && matchVille && correspondEquipements(hotel.equipements, filtreEquipements);
   });
 
   const aRechercheActive = filtreVille !== "";
@@ -160,6 +162,18 @@ export default function HotelsPage() {
           </button>
         )}
       </div>
+
+      {hotels.some((b) => (b.equipements || []).length > 0) && (
+        <div className="-mt-6 mb-10 rounded-xl bg-slate-800/90 p-5">
+          <FiltreEquipements
+            disponibles={hotels.flatMap((b) => b.equipements || [])}
+            choisis={filtreEquipements}
+            onChange={setFiltreEquipements}
+            langue={langue}
+            titre={t("filtre_equipements")}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {hotelsFiltres.map((hotel) => (

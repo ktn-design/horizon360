@@ -1,5 +1,8 @@
 export type StatutBien = "disponible" | "loue" | "vendu" | "indisponible";
 export type TypeTransaction = "vente" | "location" | "location_courte_duree";
+// Salles de fete : qui fournit la nourriture / les boissons.
+export type OffreRestauration = "incluse" | "option" | "a_apporter";
+
 export type TypeEvenement = "mariage" | "anniversaire" | "bal" | "deuil" | "fete" | "conference" | "polyvalente";
 
 export interface Localisation {
@@ -62,6 +65,8 @@ export interface Maison {
   panoramas?: Panorama360[];
   // Maquette 3D (fichier .glb) que le client fait tourner ; facultative.
   maquette3dUrl?: string;
+  // Equipements et services (ids de lib/equipements.ts : groupe electrogene, forage...).
+  equipements?: string[];
   contact: {
     whatsapp: string;
     telephone: string;
@@ -88,6 +93,8 @@ export interface Hotel {
   panorama360Url?: string;
   panoramas?: Panorama360[];
   extras?: Extra[];
+  // Equipements et services (ids de lib/equipements.ts : groupe electrogene, forage...).
+  equipements?: string[];
   contact: {
     whatsapp: string;
     telephone: string;
@@ -117,6 +124,11 @@ export interface Salle {
   // Maquette 3D (fichier .glb) que le client fait tourner ; facultative.
   maquette3dUrl?: string;
   extras?: Extra[];
+  // Equipements et services (ids de lib/equipements.ts : groupe electrogene, forage...).
+  equipements?: string[];
+  // undefined = non precise ; null = efface (« non precise » choisi dans l'admin).
+  nourriture?: OffreRestauration | null;
+  boissons?: OffreRestauration | null;
   contact: {
     whatsapp: string;
     telephone: string;

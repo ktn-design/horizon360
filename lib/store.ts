@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import { Maison, Hotel, Salle, ParametresSite, Societe, Immeuble, Panorama360, Extra } from "@/types";
+import { Maison, Hotel, Salle, ParametresSite, Societe, Immeuble, Panorama360, Extra, OffreRestauration } from "@/types";
 import { ExtraChoisi } from "./prix";
 import { messageErreurBase } from "./erreurs";
 import { normaliserPays } from "./pays";
@@ -21,6 +21,23 @@ function rafraichirSitePublic() {
 // appliquee, les maisons et salles sans maquette s'enregistrent normalement.
 function colonneMaquette3d(url: string | undefined): { maquette_3d_url?: string | null } {
   return url === undefined ? {} : { maquette_3d_url: url || null };
+}
+
+// Meme principe pour les equipements (migration 20261207_equipements.sql) : colonnes envoyees
+// seulement si la fiche en a (chargees depuis la base ou modifiees dans l'admin).
+function colonneEquipements(equipements: string[] | undefined): { equipements?: string[] } {
+  return equipements === undefined ? {} : { equipements };
+}
+
+function colonnesRestauration(s: Salle): { nourriture?: string | null; boissons?: string | null } {
+  const colonnes: { nourriture?: string | null; boissons?: string | null } = {};
+  if (s.nourriture !== undefined) colonnes.nourriture = s.nourriture;
+  if (s.boissons !== undefined) colonnes.boissons = s.boissons;
+  return colonnes;
+}
+
+function lireRestauration(v: unknown): OffreRestauration | undefined {
+  return v === "incluse" || v === "option" || v === "a_apporter" ? v : undefined;
 }
 
 function maisonVersDb(m: Maison) {
@@ -50,6 +67,7 @@ function maisonVersDb(m: Maison) {
     panorama_360_url: m.panorama360Url || null,
     panoramas: m.panoramas || [],
     ...colonneMaquette3d(m.maquette3dUrl),
+    ...colonneEquipements(m.equipements),
     whatsapp: m.contact.whatsapp,
     telephone: m.contact.telephone,
   };
@@ -79,6 +97,7 @@ function dbVersMaison(d: any): Maison {
     panorama360Url: d.panorama_360_url || undefined,
     panoramas: d.panoramas || [],
     maquette3dUrl: d.maquette_3d_url ?? undefined,
+    equipements: Array.isArray(d.equipements) ? d.equipements : undefined,
     contact: { whatsapp: d.whatsapp, telephone: d.telephone },
   };
 }
@@ -138,6 +157,7 @@ function hotelVersDb(h: Hotel) {
     panorama_360_url: h.panorama360Url || null,
     panoramas: h.panoramas || [],
     extras: h.extras || [],
+    ...colonneEquipements(h.equipements),
     whatsapp: h.contact.whatsapp,
     telephone: h.contact.telephone,
   };
@@ -164,6 +184,7 @@ function dbVersHotel(d: any): Hotel {
     panorama360Url: d.panorama_360_url || undefined,
     panoramas: d.panoramas || [],
     extras: d.extras || [],
+    equipements: Array.isArray(d.equipements) ? d.equipements : undefined,
     contact: { whatsapp: d.whatsapp, telephone: d.telephone },
   };
 }
@@ -219,6 +240,8 @@ function salleVersDb(s: Salle) {
     panoramas: s.panoramas || [],
     ...colonneMaquette3d(s.maquette3dUrl),
     extras: s.extras || [],
+    ...colonneEquipements(s.equipements),
+    ...colonnesRestauration(s),
     whatsapp: s.contact.whatsapp,
     telephone: s.contact.telephone,
   };
@@ -247,6 +270,9 @@ function dbVersSalle(d: any): Salle {
     panoramas: d.panoramas || [],
     maquette3dUrl: d.maquette_3d_url ?? undefined,
     extras: d.extras || [],
+    equipements: Array.isArray(d.equipements) ? d.equipements : undefined,
+    nourriture: lireRestauration(d.nourriture),
+    boissons: lireRestauration(d.boissons),
     contact: { whatsapp: d.whatsapp, telephone: d.telephone },
   };
 }

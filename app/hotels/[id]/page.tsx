@@ -10,10 +10,11 @@ import AssistantDeco from "@/components/AssistantDeco";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { imageOptimisee } from "@/lib/imageOptimisee";
 import BoutonFavori from "@/components/BoutonFavori";
+import { ListeEquipements } from "@/components/Equipements";
 
 export default function HotelDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
   useEnregistrerVisite("hotel_detail");
   const [hotel, setHotel] = useState<Hotel | null>(null);
   const [chambres, setChambres] = useState<ChambreHotel[]>([]);
@@ -91,6 +92,8 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
             {hotel.restaurant && <Badge label="Restaurant" />}
             {hotel.climatisation && <Badge label={t("fiche_climatisation")} />}
           </div>
+
+          <ListeEquipements ids={hotel.equipements} langue={langue} titre={t("fiche_equipements")} />
 
           {chambres.length > 0 && (
             <div className="mt-10">

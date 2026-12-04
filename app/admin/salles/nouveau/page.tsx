@@ -9,6 +9,8 @@ import { Extra, Salle, TypeEvenement } from "@/types";
 import EditeurExtras from "@/components/EditeurExtras";
 import { texteErreur } from "@/lib/erreurs";
 import EditeurMaquette3D from "@/components/EditeurMaquette3D";
+import { EditeurEquipements } from "@/components/Equipements";
+import { OffreRestauration } from "@/types";
 
 const evenementsListe: { valeur: TypeEvenement; label: string }[] = [
   { valeur: "mariage", label: "Mariage" },
@@ -28,6 +30,8 @@ export default function NouvelleSallePage() {
   const [evenements, setEvenements] = useState<TypeEvenement[]>([]);
   const [enCours, setEnCours] = useState(false);
 
+  const [equipements, setEquipements] = useState<string[]>([]);
+  const [restauration, setRestauration] = useState<{ nourriture?: OffreRestauration; boissons?: OffreRestauration }>({});
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -85,6 +89,9 @@ export default function NouvelleSallePage() {
     e.preventDefault();
 
     const nouvelleSalle: Salle = {
+      equipements: equipements.length > 0 ? equipements : undefined,
+      nourriture: restauration.nourriture,
+      boissons: restauration.boissons,
       maquette3dUrl,
       id: Date.now().toString(),
       titre: form.titre,
@@ -190,6 +197,13 @@ export default function NouvelleSallePage() {
           <Case label="Wifi" checked={form.wifi} onChange={(v) => champ("wifi", v)} />
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
+
+        <EditeurEquipements
+          type="salle"
+          valeur={equipements}
+          onChange={setEquipements}
+          restauration={{ ...restauration, onChange: (champ, v) => setRestauration((r) => ({ ...r, [champ]: v })) }}
+        />
 
         <div>
           <label className="mb-2 block text-sm text-slate-300">Photos</label>

@@ -7,6 +7,7 @@ import { getHotelParId, sauvegarderHotel, supprimerHotel } from "@/lib/store";
 import { uploaderPhoto } from "@/lib/imageUtils";
 import { Hotel } from "@/types";
 import { texteErreur } from "@/lib/erreurs";
+import { EditeurEquipements } from "@/components/Equipements";
 
 export default function ModifierHotelPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -16,6 +17,7 @@ export default function ModifierHotelPage({ params }: { params: Promise<{ id: st
   const [enCours, setEnCours] = useState(false);
   const [hotelExistant, setHotelExistant] = useState<Hotel | null>(null);
 
+  const [equipements, setEquipements] = useState<string[]>([]);
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -63,6 +65,7 @@ export default function ModifierHotelPage({ params }: { params: Promise<{ id: st
           telephone: hotel.contact.telephone,
         });
         setPhotos(hotel.photos || []);
+        setEquipements(hotel.equipements || []);
       }
       setCharge(true);
     }
@@ -98,6 +101,8 @@ export default function ModifierHotelPage({ params }: { params: Promise<{ id: st
     e.preventDefault();
 
     const hotelMaj: Hotel = {
+      // Colonne envoyee si elle existe deja en base (migration appliquee) ou si un equipement est choisi.
+      equipements: hotelExistant?.equipements !== undefined || equipements.length > 0 ? equipements : undefined,
       id,
       titre: form.titre,
       description: form.description,
@@ -199,6 +204,12 @@ export default function ModifierHotelPage({ params }: { params: Promise<{ id: st
           <Case label="Climatisation" checked={form.climatisation} onChange={(v) => champ("climatisation", v)} />
           <Case label="Visite virtuelle" checked={form.visiteVirtuelle} onChange={(v) => champ("visiteVirtuelle", v)} />
         </div>
+
+        <EditeurEquipements
+          type="hotel"
+          valeur={equipements}
+          onChange={setEquipements}
+        />
 
         <div>
           <label className="mb-2 block text-sm text-slate-300">Photos</label>

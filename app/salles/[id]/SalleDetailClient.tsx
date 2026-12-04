@@ -10,10 +10,11 @@ import VisionneuseMaquette3D from "@/components/VisionneuseMaquette3D";
 import { useEnregistrerVisite } from "@/lib/useEnregistrerVisite";
 import { imageOptimisee } from "@/lib/imageOptimisee";
 import BoutonFavori from "@/components/BoutonFavori";
+import { ListeEquipements } from "@/components/Equipements";
 
 // La salle arrive deja chargee du serveur (app/salles/[id]/page.tsx) : affichage immediat.
 export default function SalleDetailClient({ salle }: { salle: Salle }) {
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
   useEnregistrerVisite("salle_detail");
 
   const labelsEvenements: Record<string, string> = {
@@ -103,6 +104,15 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
             {salle.cuisine && <Badge label="Cuisine" />}
             {salle.wifi && <Badge label={t("hotels_wifi")} />}
           </div>
+
+          <ListeEquipements
+            ids={salle.equipements}
+            nourriture={salle.nourriture ?? undefined}
+            boissons={salle.boissons ?? undefined}
+            langue={langue}
+            titre={t("fiche_equipements")}
+            libelles={{ nourriture: t("fiche_nourriture"), boissons: t("fiche_boissons") }}
+          />
 
           <div className="mt-8">
             <ReservationSalle salleId={salle.id} />

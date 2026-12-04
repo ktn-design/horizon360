@@ -9,6 +9,8 @@ import { Extra, Salle, TypeEvenement } from "@/types";
 import EditeurExtras from "@/components/EditeurExtras";
 import { texteErreur } from "@/lib/erreurs";
 import EditeurMaquette3D from "@/components/EditeurMaquette3D";
+import { EditeurEquipements } from "@/components/Equipements";
+import { OffreRestauration } from "@/types";
 
 const evenementsListe: { valeur: TypeEvenement; label: string }[] = [
   { valeur: "mariage", label: "Mariage" },
@@ -31,6 +33,8 @@ export default function ModifierSallePage({ params }: { params: Promise<{ id: st
   const [enCours, setEnCours] = useState(false);
   const [salleExistante, setSalleExistante] = useState<Salle | null>(null);
 
+  const [equipements, setEquipements] = useState<string[]>([]);
+  const [restauration, setRestauration] = useState<{ nourriture?: OffreRestauration; boissons?: OffreRestauration }>({});
   const [form, setForm] = useState({
     titre: "",
     description: "",
@@ -81,6 +85,8 @@ export default function ModifierSallePage({ params }: { params: Promise<{ id: st
           telephone: salle.contact.telephone,
         });
         setPhotos(salle.photos || []);
+        setEquipements(salle.equipements || []);
+        setRestauration({ nourriture: salle.nourriture ?? undefined, boissons: salle.boissons ?? undefined });
         setMaquette3dUrl(salle.maquette3dUrl);
         setEvenements(salle.evenementsAcceptes || []);
       }
@@ -124,6 +130,11 @@ export default function ModifierSallePage({ params }: { params: Promise<{ id: st
     e.preventDefault();
 
     const salleMaj: Salle = {
+      // Colonne envoyee si elle existe deja en base (migration appliquee) ou si un equipement est choisi.
+      equipements: salleExistante?.equipements !== undefined || equipements.length > 0 ? equipements : undefined,
+      // null = « non precise » choisi alors qu'une valeur existait : efface la valeur en base.
+      nourriture: restauration.nourriture ?? (salleExistante?.nourriture ? null : undefined),
+      boissons: restauration.boissons ?? (salleExistante?.boissons ? null : undefined),
       maquette3dUrl,
       id,
       titre: form.titre,
@@ -248,6 +259,13 @@ export default function ModifierSallePage({ params }: { params: Promise<{ id: st
           <Case label="Cuisine" checked={form.cuisine} onChange={(v) => champ("cuisine", v)} />
           <Case label="Wifi" checked={form.wifi} onChange={(v) => champ("wifi", v)} />
         </div>
+
+        <EditeurEquipements
+          type="salle"
+          valeur={equipements}
+          onChange={setEquipements}
+          restauration={{ ...restauration, onChange: (champ, v) => setRestauration((r) => ({ ...r, [champ]: v })) }}
+        />
 
         <div>
           <label className="mb-2 block text-sm text-slate-300">Photos</label>
