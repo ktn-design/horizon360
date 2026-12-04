@@ -22,7 +22,7 @@ export default function ChoixTheme() {
     setMessage(null);
     try {
       await sauvegarderTheme(id);
-      document.documentElement.dataset.theme = id;
+      document.documentElement.setAttribute("data-theme", id);
       setActuel(id);
       const nom = THEMES.find((t) => t.id === id)?.nom;
       setMessage({ type: "ok", texte: "Thème « " + nom + " » appliqué à tout le site." });
