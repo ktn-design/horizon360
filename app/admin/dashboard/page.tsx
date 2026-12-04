@@ -8,6 +8,7 @@ import { useProfilAdmin } from "@/components/GardeAdmin";
 import { aPermission } from "@/lib/permissions";
 import { getConversations } from "@/lib/espaceClient";
 import { compterAvisEnAttente } from "@/lib/avis";
+import { supabase } from "@/lib/supabase";
 
 export default function DashboardPage() {
   const profil = useProfilAdmin();
@@ -24,6 +25,7 @@ export default function DashboardPage() {
   const [salles, setSalles] = useState<Salle[]>([]);
   const [messagesNonLus, setMessagesNonLus] = useState(0);
   const [avisEnAttente, setAvisEnAttente] = useState(0);
+  const [sansDoubleAuth, setSansDoubleAuth] = useState(false);
 
   useEffect(() => {
     // Arrivee apres une tentative d'ouvrir une section non attribuee (proxy.ts / GardeAdmin).
@@ -48,6 +50,7 @@ export default function DashboardPage() {
     if (!estPrincipal) return;
     getConversations().then((c) => setMessagesNonLus(c.reduce((t, x) => t + x.nonLusAdmin, 0)));
     compterAvisEnAttente().then(setAvisEnAttente);
+    supabase.auth.mfa.listFactors().then(({ data }) => setSansDoubleAuth(!!data && !data.totp.some((f) => f.status === "verified")));
   }, [estPrincipal]);
 
   if (!pret) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
@@ -57,6 +60,16 @@ export default function DashboardPage() {
   return (
     <main className="min-h-screen page-theme px-4 py-10">
       <h1 className="mb-8 text-3xl font-bold">Tableau de bord</h1>
+
+      {estPrincipal && sansDoubleAuth && (
+        <p className="mb-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+          🔐 Protégez l&apos;administration : activez la <strong>vérification en deux étapes</strong> (code sur votre téléphone) dans{" "}
+          <Link href="/admin/mon-compte" className="font-semibold underline">
+            Mon compte et sécurité
+          </Link>
+          .
+        </p>
+      )}
 
       {refus && (
         <p role="alert" className="mb-6 rounded-lg border border-yellow-500/60 bg-yellow-500/10 p-4 text-sm text-amber-800">

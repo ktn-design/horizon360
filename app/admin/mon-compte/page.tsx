@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useProfilAdmin } from "@/components/GardeAdmin";
 import ChampMotDePasse from "@/components/ChampMotDePasse";
+import DoubleAuthentification from "@/components/DoubleAuthentification";
 
 export default function MonCompteAdminPage() {
   const profil = useProfilAdmin();
@@ -41,6 +42,13 @@ export default function MonCompteAdminPage() {
     setActuel("");
     setNouveau("");
     setConfirmation("");
+    // Verification en deux etapes activee : la reconnexion ci-dessus demande a nouveau le code.
+    const { data: niveau } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (niveau && niveau.nextLevel === "aal2" && niveau.currentLevel !== "aal2") {
+      alert("Mot de passe modifié. Saisissez maintenant le code de votre application de vérification.");
+      window.location.replace("/admin");
+      return;
+    }
     setSucces("Mot de passe modifie.");
   }
 
@@ -50,7 +58,7 @@ export default function MonCompteAdminPage() {
         Retour au tableau de bord
       </Link>
 
-      <h1 className="mb-2 text-3xl font-bold">Mon mot de passe</h1>
+      <h1 className="mb-2 text-3xl font-bold">Mon compte : mot de passe et sécurité</h1>
       <p className="mb-8 texte-doux">{profil.email}</p>
 
       <form onSubmit={handleSubmit} className="max-w-md space-y-4 rounded-xl bg-white p-6 text-slate-900 shadow-sm ring-1 ring-slate-200">
@@ -86,6 +94,10 @@ export default function MonCompteAdminPage() {
           {enCours ? "Enregistrement..." : "Changer le mot de passe"}
         </button>
       </form>
+
+      <div className="mt-8 max-w-3xl">
+        <DoubleAuthentification />
+      </div>
     </main>
   );
 }

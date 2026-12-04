@@ -97,9 +97,14 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
   - notifications natives dans l'application Android (Firebase).
 - Le client choisit ses notifications dans son profil.
 
-### 10. Sécurité : double authentification (A faire)
+### 10. Sécurité : double authentification (Fait)
 - Code à usage unique (TOTP) pour les comptes admin, au minimum pour l'admin principal.
 - Protéger la route `/api/envoyer-email` : aujourd'hui, n'importe qui peut l'utiliser pour envoyer un email au nom de contact@hrz360.com.
+- Réalisé :
+  - vérification en deux étapes TOTP de Supabase : activation dans Admin > Mon compte et sécurité (QR code), code demandé à la connexion, rappel sur le tableau de bord ;
+  - la règle est imposée dans la base (`double_auth_ok()` dans `est_admin_principal`, `a_permission` et `mon_profil_admin`) ;
+  - `/api/envoyer-email` est réservée aux administrateurs, `/api/confirmer-reservation` à l'admin principal, et cette dernière passe par la clé serveur ;
+  - les routes IA sont limitées à 30 appels par 10 minutes et par adresse IP.
 
 ### 11. Contrôle par l'admin principal (A faire)
 - **Capacité Supabase** : taille de la base, stockage, nombre de comptes, limites du forfait.
