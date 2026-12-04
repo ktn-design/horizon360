@@ -159,12 +159,13 @@ function dbVersMessage(d: LigneMessage): MessageConversation {
   };
 }
 
-// Client : ses conversations. Administrateur principal : toutes (le RLS fait le tri).
-export async function getConversations(): Promise<Conversation[]> {
-  const { data, error } = await supabase
-    .from("conversations")
-    .select("*")
-    .order("dernier_message_at", { ascending: false });
+// Admin > Messages : toutes les conversations (le RLS les montre toutes a l'administrateur principal).
+// Espace client : passer clientId, sinon un administrateur y verrait aussi les conversations
+// des autres clients comme si c'etaient les siennes (et ne pourrait pas y repondre).
+export async function getConversations(clientId?: string): Promise<Conversation[]> {
+  let requete = supabase.from("conversations").select("*");
+  if (clientId) requete = requete.eq("client_id", clientId);
+  const { data, error } = await requete.order("dernier_message_at", { ascending: false });
   if (error || !data) return [];
   return data.map(dbVersConversation);
 }

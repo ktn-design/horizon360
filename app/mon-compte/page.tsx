@@ -27,6 +27,7 @@ import {
 import { imageOptimisee } from "@/lib/imageOptimisee";
 import FilConversation from "@/components/FilConversation";
 import ModalConnexion from "@/components/ModalConnexion";
+import { chargerMonProfilAdmin } from "@/lib/sessionAdmin";
 
 type Onglet = "apercu" | "reservations" | "favoris" | "messages" | "profil";
 const ONGLETS: Onglet[] = ["apercu", "reservations", "favoris", "messages", "profil"];
@@ -64,6 +65,18 @@ function lienBien(typeBien: TypeBienFavori | "hotel" | "salle", id: string): str
 
 export default function MonComptePage() {
   const { user, chargement, deconnexion } = useAuth();
+  // Administrateur : rappel que les messages des clients se traitent dans Admin > Messages.
+  const [estAdmin, setEstAdmin] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    let actif = true;
+    chargerMonProfilAdmin()
+      .then((p) => actif && setEstAdmin(!!p && p.actif))
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
+  }, [user]);
   const { t, langue } = useLanguage();
 
   const [onglet, setOnglet] = useState<Onglet>("apercu");
@@ -102,9 +115,11 @@ export default function MonComptePage() {
     window.history.replaceState(null, "", url.toString());
   }
 
+  const idClient = user?.id;
   const chargerConversations = useCallback(async () => {
-    setConversations(await getConversations());
-  }, []);
+    if (!idClient) return;
+    setConversations(await getConversations(idClient));
+  }, [idClient]);
 
   const chargerFavoris = useCallback(async () => {
     const bruts = await getMesFavoris();
@@ -448,6 +463,14 @@ export default function MonComptePage() {
         )}
 
         {/* ----------------------------- Messages ----------------------------- */}
+        {onglet === "messages" && estAdmin && (
+          <p className="mb-4 rounded-xl bg-blue-50 p-4 text-sm text-blue-900 ring-1 ring-blue-200">
+            {t("ec_admin_messages")}{" "}
+            <Link href="/admin/messages" className="font-semibold underline">
+              {t("ec_admin_messages_lien")}
+            </Link>
+          </p>
+        )}
         {onglet === "messages" && (
           <EspaceMessages
             user={user}
