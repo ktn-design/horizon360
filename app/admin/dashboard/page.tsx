@@ -7,6 +7,7 @@ import { Maison, Hotel, Salle } from "@/types";
 import { useProfilAdmin } from "@/components/GardeAdmin";
 import { aPermission } from "@/lib/permissions";
 import { getConversations } from "@/lib/espaceClient";
+import { compterAvisEnAttente } from "@/lib/avis";
 
 export default function DashboardPage() {
   const profil = useProfilAdmin();
@@ -22,6 +23,7 @@ export default function DashboardPage() {
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [salles, setSalles] = useState<Salle[]>([]);
   const [messagesNonLus, setMessagesNonLus] = useState(0);
+  const [avisEnAttente, setAvisEnAttente] = useState(0);
 
   useEffect(() => {
     // Arrivee apres une tentative d'ouvrir une section non attribuee (proxy.ts / GardeAdmin).
@@ -45,6 +47,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!estPrincipal) return;
     getConversations().then((c) => setMessagesNonLus(c.reduce((t, x) => t + x.nonLusAdmin, 0)));
+    compterAvisEnAttente().then(setAvisEnAttente);
   }, [estPrincipal]);
 
   if (!pret) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
@@ -96,6 +99,10 @@ export default function DashboardPage() {
             <Link href="/admin/messages" className="flex items-center gap-2 rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Messages clients
               {messagesNonLus > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs text-white">{messagesNonLus}</span>}
+            </Link>
+            <Link href="/admin/avis" className="flex items-center gap-2 rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
+              Avis clients
+              {avisEnAttente > 0 && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs text-amber-950">{avisEnAttente} à valider</span>}
             </Link>
             <Link href="/admin/reservations" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Reservations

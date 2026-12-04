@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { imageOptimisee } from "@/lib/imageOptimisee";
+import { useLanguage } from "@/lib/LanguageContext";
 
 // Galerie des photos d'un bien (fiche maison, salle, hotel, chambre) :
 // grande photo avec fleches, compteur, glissement au doigt, vignettes et plein ecran.
 export default function GaleriePhotos({ photos, titre, texteVide }: { photos: string[]; titre: string; texteVide: string }) {
+  const { t } = useLanguage();
   const [active, setActive] = useState(0);
   const [pleinEcran, setPleinEcran] = useState(false);
   const departX = useRef<number | null>(null);
@@ -65,15 +67,15 @@ export default function GaleriePhotos({ photos, titre, texteVide }: { photos: st
         <img
           key={photos[active]}
           src={imageOptimisee(photos[active], 1200)}
-          alt={titre + " - photo " + (active + 1)}
+          alt={titre + " - " + t("galerie_photo") + " " + (active + 1)}
           draggable={false}
           onClick={() => setPleinEcran(true)}
           className="h-full w-full cursor-zoom-in object-cover"
         />
         {nb > 1 && (
           <>
-            <Fleche sens="precedent" onClick={() => aller(active - 1)} />
-            <Fleche sens="suivant" onClick={() => aller(active + 1)} />
+            <Fleche sens="precedent" onClick={() => aller(active - 1)} libelle={t("galerie_precedente")} />
+            <Fleche sens="suivant" onClick={() => aller(active + 1)} libelle={t("galerie_suivante")} />
           </>
         )}
         <div className="pointer-events-none absolute bottom-3 left-3 flex gap-2">
@@ -86,7 +88,7 @@ export default function GaleriePhotos({ photos, titre, texteVide }: { photos: st
           onClick={() => setPleinEcran(true)}
           className="absolute bottom-3 right-3 rounded-full bg-black/60 px-3 py-1 text-sm font-semibold text-white hover:bg-black/80"
         >
-          ⛶ Plein écran
+          ⛶ {t("galerie_plein_ecran")}
         </button>
       </div>
 
@@ -97,7 +99,7 @@ export default function GaleriePhotos({ photos, titre, texteVide }: { photos: st
               key={photo + i}
               type="button"
               onClick={() => setActive(i)}
-              aria-label={"Photo " + (i + 1)}
+              aria-label={t("galerie_photo") + " " + (i + 1)}
               className={
                 "h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition " +
                 (i === active ? "border-blue-600" : "border-transparent opacity-70 hover:opacity-100")
@@ -116,7 +118,7 @@ export default function GaleriePhotos({ photos, titre, texteVide }: { photos: st
             <span className="font-semibold">
               {titre} · {active + 1} / {nb}
             </span>
-            <button type="button" onClick={() => setPleinEcran(false)} className="rounded-full bg-white/15 px-4 py-2 text-white hover:bg-white/25" aria-label="Fermer">
+            <button type="button" onClick={() => setPleinEcran(false)} className="rounded-full bg-white/15 px-4 py-2 text-white hover:bg-white/25" aria-label={t("galerie_fermer")}>
               ✕
             </button>
           </div>
@@ -125,8 +127,8 @@ export default function GaleriePhotos({ photos, titre, texteVide }: { photos: st
             <img src={imageOptimisee(photos[active], 1920)} alt="" draggable={false} className="max-h-full max-w-full object-contain" />
             {nb > 1 && (
               <>
-                <Fleche sens="precedent" onClick={() => aller(active - 1)} toujours />
-                <Fleche sens="suivant" onClick={() => aller(active + 1)} toujours />
+                <Fleche sens="precedent" onClick={() => aller(active - 1)} libelle={t("galerie_precedente")} toujours />
+                <Fleche sens="suivant" onClick={() => aller(active + 1)} libelle={t("galerie_suivante")} toujours />
               </>
             )}
           </div>
@@ -136,7 +138,7 @@ export default function GaleriePhotos({ photos, titre, texteVide }: { photos: st
   );
 }
 
-function Fleche({ sens, onClick, toujours }: { sens: "precedent" | "suivant"; onClick: () => void; toujours?: boolean }) {
+function Fleche({ sens, onClick, toujours, libelle }: { sens: "precedent" | "suivant"; onClick: () => void; toujours?: boolean; libelle: string }) {
   return (
     <button
       type="button"
@@ -145,7 +147,7 @@ function Fleche({ sens, onClick, toujours }: { sens: "precedent" | "suivant"; on
         onClick();
       }}
       onPointerUp={(e) => e.stopPropagation()}
-      aria-label={sens === "precedent" ? "Photo précédente" : "Photo suivante"}
+      aria-label={libelle}
       className={
         "absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-2xl text-slate-900 shadow-lg transition hover:bg-white " +
         (sens === "precedent" ? "left-3" : "right-3") +

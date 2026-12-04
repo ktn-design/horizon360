@@ -58,9 +58,15 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Ces fonds serviront de publicité, par exemple pour les hôtels qui paient. L'admin choisit les images de chaque page dans Paramètres.
 - Réalisé : Admin > Paramètres > « Fonds des pages (publicité) ». Images par page (accueil, listes, partenaires, recherche, contact, fiches), avec texte et lien facultatifs. Une étiquette « Publicité » cliquable s'affiche en bas à gauche.
 
-### 6. Page d'accueil : Partenaires et avis clients (A faire)
+### 6. Page d'accueil : Immeubles et appartements, avis clients (Fait)
 - **Carreau « Partenaires »** bien visible, au-dessus des trois boutons Maisons / Hôtels / Salles.
 - **Avis et commentaires des clients** sous les boutons : note sur 5 et texte. Seul un client connecté peut laisser un avis, et l'admin valide avant la publication.
+
+- Réalisé :
+  - petit carreau doré « Immeubles et appartements » (« Buildings & apartments ») dans le coin au-dessus des grands boutons ;
+  - section « Avis de nos clients » sous l'accueil : un avis par compte client, modifiable ;
+  - modération dans Admin > Avis clients : publier, refuser ou supprimer, avec une réponse publique possible ;
+  - tout est en français et en anglais.
 
 ### 7. Hôtels activables par l'admin principal (A faire)
 - Interrupteur dans Admin > Paramètres, réservé à l'admin principal, pour afficher ou masquer la section Hôtels sans toucher au code. Aujourd'hui, c'est `HOTELS_VISIBLES` dans `lib/fonctionnalites.ts`.
