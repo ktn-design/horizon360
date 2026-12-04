@@ -169,7 +169,7 @@ export default function HotelsPage() {
       )}
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {hotelsFiltres.map((hotel) => (
+        {hotelsFiltres.map((hotel, rang) => (
           <Link
             key={hotel.id}
             href={"/hotels/" + hotel.id}
@@ -177,7 +177,7 @@ export default function HotelsPage() {
           >
             <div className="aspect-video w-full overflow-hidden bg-slate-100">
               {hotel.photos.length > 0 ? (
-                <img src={imageOptimisee(hotel.photos[0], 640)} alt={hotel.titre} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                <img src={imageOptimisee(hotel.photos[0], 640)} alt={hotel.titre} loading={rang < 3 ? "eager" : "lazy"} fetchPriority={rang < 3 ? "high" : "auto"} decoding="async" className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full items-center justify-center text-slate-500 text-sm">{t("aucune_photo")}</div>
               )}

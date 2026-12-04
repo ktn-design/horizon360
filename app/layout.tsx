@@ -27,6 +27,19 @@ const SCRIPT_STYLE_MANQUANT = `(function(){
   }
   window.addEventListener("load", verifier);
   window.addEventListener("pageshow", function(e){ if (e.persisted) verifier(); });
+  // Fichier JavaScript disparu apres une mise a jour (ex. au clic sur « Visite 360 ») : recharge une fois.
+  function chunk(r){
+    var m = r && ((r.name || "") + " " + (r.message || r)) || "";
+    if (!/ChunkLoadError|Loading (CSS )?chunk|dynamically imported module|Importing a module script failed|Failed to load chunk/i.test(m)) return;
+    try {
+      var t = +sessionStorage.getItem("h360-recharge-chunk") || 0;
+      if (Date.now() - t < 20000) return;
+      sessionStorage.setItem("h360-recharge-chunk", String(Date.now()));
+    } catch (e) {}
+    location.reload();
+  }
+  window.addEventListener("unhandledrejection", function(e){ chunk(e.reason); });
+  window.addEventListener("error", function(e){ chunk(e.error || e.message); });
 })();`;
 
 const geistSans = Geist({

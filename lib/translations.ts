@@ -379,6 +379,13 @@ export const traductions = {
     visite_gyro_activer: "Activer le gyroscope",
     visite_gyro_refuse: "Permission refusée pour le gyroscope.",
     visite_gyro_impossible: "Impossible d'activer le gyroscope sur cet appareil.",
+    err_titre: "Oups, un petit souci",
+    err_texte: "Cette page n'a pas pu s'afficher correctement. Réessayez : cela suffit dans la plupart des cas.",
+    err_maj: "Le site vient d'être mis à jour : chargement de la nouvelle version...",
+    err_reessayer: "Réessayer",
+    err_accueil: "Retour à l'accueil",
+    introuvable_titre: "Page introuvable",
+    introuvable_texte: "Cette page n'existe pas ou a été retirée.",
   },
   en: {
     accueil_titre: "Horizon 360",
@@ -760,6 +767,13 @@ export const traductions = {
     visite_gyro_activer: "Turn on gyroscope",
     visite_gyro_refuse: "Gyroscope permission denied.",
     visite_gyro_impossible: "Unable to turn on the gyroscope on this device.",
+    err_titre: "Oops, something went wrong",
+    err_texte: "This page could not be displayed properly. Try again: it usually fixes it.",
+    err_maj: "The site has just been updated: loading the new version...",
+    err_reessayer: "Try again",
+    err_accueil: "Back to home",
+    introuvable_titre: "Page not found",
+    introuvable_texte: "This page does not exist or has been removed.",
   },
 };
 

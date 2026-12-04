@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getParametres } from "@/lib/store";
 import { imagesFond, PageFond } from "@/lib/fondsPages";
-import { imageOptimisee } from "@/lib/imageOptimisee";
+import { imageOptimisee, srcSetOptimise } from "@/lib/imageOptimisee";
 import { useLanguage } from "@/lib/LanguageContext";
 import { ImageFond, ParametresSite } from "@/types";
 
@@ -33,7 +33,8 @@ export default function FondDefilant({
 }) {
   const { langue } = useLanguage();
   const [charges, setCharges] = useState<ParametresSite | null>(null);
-  const [actif, setActif] = useState(0);
+  // atteint : plus grand rang deja affiche ; on ne telecharge que jusqu'a atteint + 1.
+  const [{ actif, atteint }, setEtat] = useState({ actif: 0, atteint: 0 });
 
   useEffect(() => {
     if (parametres !== undefined) return;
@@ -49,7 +50,14 @@ export default function FondDefilant({
 
   useEffect(() => {
     if (images.length <= 1) return;
-    const minuterie = setInterval(() => setActif((i) => (i + 1) % images.length), DUREE_IMAGE);
+    const minuterie = setInterval(
+      () =>
+        setEtat((e) => {
+          const suivant = (e.actif + 1) % images.length;
+          return { actif: suivant, atteint: Math.max(e.atteint, suivant) };
+        }),
+      DUREE_IMAGE
+    );
     return () => clearInterval(minuterie);
   }, [images.length]);
 
@@ -61,18 +69,27 @@ export default function FondDefilant({
   return (
     <>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        {images.map((img, i) => (
-          <div
-            key={img.url + i}
-            className="absolute inset-0 bg-cover bg-center transition-[opacity,transform] ease-in-out"
-            style={{
-              backgroundImage: `url(${imageOptimisee(img.url, 1920)})`,
-              opacity: i === actif % images.length ? 1 : 0,
-              transform: i === actif % images.length ? "scale(1.06)" : "scale(1)",
-              transitionDuration: "1.5s, " + (DUREE_IMAGE + 1500) + "ms",
-            }}
-          />
-        ))}
+        {images.map((img, i) =>
+          i <= atteint + 1 ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={img.url + i}
+              src={imageOptimisee(img.url, 1920)}
+              srcSet={srcSetOptimise(img.url)}
+              sizes="100vw"
+              alt=""
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "auto" : "low"}
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover transition-[opacity,transform] ease-in-out"
+              style={{
+                opacity: i === actif % images.length ? 1 : 0,
+                transform: i === actif % images.length ? "scale(1.06)" : "scale(1)",
+                transitionDuration: "1.5s, " + (DUREE_IMAGE + 1500) + "ms",
+              }}
+            />
+          ) : null
+        )}
         <div className="absolute inset-0" style={{ background: `color-mix(in srgb, var(--theme-voile) ${opaciteVoile}, transparent)` }} />
       </div>
 

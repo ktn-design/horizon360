@@ -127,7 +127,7 @@ export default function ChambresPage() {
       </form>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {resultatsFiltres.map(({ chambre, hotel }) => (
+        {resultatsFiltres.map(({ chambre, hotel }, rang) => (
           <Link
             key={chambre.id}
             href={"/hotels/" + hotel.id + "/chambres/" + chambre.id}
@@ -135,7 +135,7 @@ export default function ChambresPage() {
           >
             <div className="aspect-video w-full overflow-hidden bg-slate-100">
               {chambre.photos.length > 0 ? (
-                <img src={imageOptimisee(chambre.photos[0], 640)} alt={chambre.nom} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                <img src={imageOptimisee(chambre.photos[0], 640)} alt={chambre.nom} loading={rang < 3 ? "eager" : "lazy"} fetchPriority={rang < 3 ? "high" : "auto"} decoding="async" className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full items-center justify-center text-sm text-slate-500">{t("aucune_photo")}</div>
               )}

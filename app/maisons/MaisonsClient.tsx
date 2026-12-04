@@ -179,7 +179,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
       )}
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {maisonsFiltrees.map((maison) => (
+        {maisonsFiltrees.map((maison, rang) => (
           <Link
             key={maison.id}
             href={"/maisons/" + maison.id}
@@ -190,7 +190,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
                 <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white">📷 {maison.photos.length}</span>
               )}
               {maison.photos.length > 0 ? (
-                <img src={imageOptimisee(maison.photos[0], 640)} alt={maison.titre} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                <img src={imageOptimisee(maison.photos[0], 640)} alt={maison.titre} loading={rang < 3 ? "eager" : "lazy"} fetchPriority={rang < 3 ? "high" : "auto"} decoding="async" className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full items-center justify-center text-slate-500 text-sm">{t("aucune_photo")}</div>
               )}

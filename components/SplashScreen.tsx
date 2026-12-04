@@ -1,80 +1,33 @@
-"use client";
+// Ecran « Powered by Revival » a la premiere visite de la session.
+// Le script masque l'element (sans le retirer, pour ne pas gener React).
+// Entierement en CSS + petit script en ligne : il ne depend pas du chargement de React.
+// Avant, il etait affiche a CHAQUE chargement jusqu'a ce que le JavaScript soit pret
+// (plusieurs secondes d'ecran blanc sur un telephone lent), meme pour les visiteurs qui l'avaient deja vu.
+const SCRIPT_SPLASH = `(function(){
+  var e = document.getElementById("h360-splash");
+  if (!e) return;
+  try {
+    if (sessionStorage.getItem("horizon360_splash_vu") === "true") { e.style.display = "none"; return; }
+    sessionStorage.setItem("horizon360_splash_vu", "true");
+  } catch (x) {}
+  setTimeout(function(){ e.style.display = "none"; }, 1400);
+})();`;
 
-import { useEffect, useState } from "react";
-
-const CLE_SESSION = "horizon360_splash_vu";
+const STYLE_SPLASH = `
+#h360-splash{position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:h360-splash-fin 1.2s ease-out forwards;pointer-events:none}
+@keyframes h360-splash-fin{0%,58%{opacity:1}100%{opacity:0;visibility:hidden}}
+`;
 
 export default function SplashScreen() {
-  const [visible, setVisible] = useState(true);
-  const [enTransition, setEnTransition] = useState(false);
-
-  useEffect(() => {
-    let dejaVu = false;
-    try {
-      dejaVu = sessionStorage.getItem(CLE_SESSION) === "true";
-    } catch {
-      dejaVu = false;
-    }
-
-    if (dejaVu) {
-      setVisible(false);
-      return;
-    }
-
-    try {
-      sessionStorage.setItem(CLE_SESSION, "true");
-    } catch {
-      // sessionStorage indisponible (navigation privee, etc.) : pas grave, le splash reapparaitra simplement
-    }
-
-    const timerTransition = setTimeout(() => {
-      setEnTransition(true);
-    }, 700);
-
-    const timerCache = setTimeout(() => {
-      setVisible(false);
-    }, 1100);
-
-    return () => {
-      clearTimeout(timerTransition);
-      clearTimeout(timerCache);
-    };
-  }, []);
-
-  if (!visible) return null;
-
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 9999,
-        backgroundColor: "#ffffff",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        opacity: enTransition ? 0 : 1,
-        transition: "opacity 0.5s ease-out",
-        pointerEvents: enTransition ? "none" : "auto",
-      }}
-    >
-      <img
-        src="/rev.png"
-        alt="Revival"
-        style={{ width: "160px", height: "160px", objectFit: "contain" }}
-      />
-      <p
-        style={{
-          marginTop: "16px",
-          color: "#dc2626",
-          fontSize: "16px",
-          fontWeight: 600,
-          letterSpacing: "0.05em",
-        }}
-      >
-        Powered by Revival
-      </p>
-    </div>
+    <>
+      <style dangerouslySetInnerHTML={{ __html: STYLE_SPLASH }} />
+      <div id="h360-splash" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/rev.webp" alt="" width={160} height={157} style={{ width: 160, height: 157, objectFit: "contain" }} />
+        <p style={{ marginTop: 16, color: "#dc2626", fontSize: 16, fontWeight: 600, letterSpacing: "0.05em" }}>Powered by Revival</p>
+      </div>
+      <script dangerouslySetInnerHTML={{ __html: SCRIPT_SPLASH }} />
+    </>
   );
 }

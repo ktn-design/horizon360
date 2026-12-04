@@ -11,3 +11,10 @@ export function imageOptimisee(url: string | undefined | null, largeur: LargeurI
   if (!url.includes(".supabase.co/storage/")) return url;
   return "/_next/image?url=" + encodeURIComponent(url) + "&w=" + largeur + "&q=75";
 }
+
+// Plusieurs tailles d'une meme photo : le navigateur choisit selon l'ecran (un telephone
+// ne telecharge plus la version 1920 px d'une image de fond).
+export function srcSetOptimise(url: string | undefined | null): string | undefined {
+  if (!url || !url.includes(".supabase.co/storage/")) return undefined;
+  return ([640, 828, 1200, 1920] as LargeurImage[]).map((l) => imageOptimisee(url, l) + " " + l + "w").join(", ");
+}

@@ -186,7 +186,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
       )}
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {sallesFiltrees.map((salle) => (
+        {sallesFiltrees.map((salle, rang) => (
           <Link
             key={salle.id}
             href={"/salles/" + salle.id}
@@ -194,7 +194,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
           >
             {salle.photos.length > 0 && (
               <div className="relative mb-3">
-                <img src={imageOptimisee(salle.photos[0], 640)} alt="" loading="lazy" decoding="async" className="h-40 w-full rounded-lg object-cover" />
+                <img src={imageOptimisee(salle.photos[0], 640)} alt="" loading={rang < 3 ? "eager" : "lazy"} fetchPriority={rang < 3 ? "high" : "auto"} decoding="async" className="h-40 w-full rounded-lg object-cover" />
                 {salle.photos.length > 1 && (
                   <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-semibold text-white">📷 {salle.photos.length}</span>
                 )}
