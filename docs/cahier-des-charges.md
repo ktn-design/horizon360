@@ -49,7 +49,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 
 ### 4. Refonte visuelle et thèmes (Fait : migration 20261208_themes.sql)
 - Pages claires et sobres, sans multicolore. Cartes blanches, une seule couleur d'accent : celle du thème.
-- **Thèmes choisis par l'admin principal** dans Admin > Paramètres : Clair, Gris, Sombre, Bleu nuit, Bleu ciel, Rouge, Noël (avec de la neige), Fête / Or. Ils changent le fond, le menu, le pied de page et les boutons de tout le site.
+- **Thèmes choisis par l'admin principal** dans Admin > Paramètres : Clair, Gris, Sombre, Bleu nuit, Bleu ciel, Rouge, Noël (nuit verte, neige et sapin animé), Indépendance RDC (drapeau qui flotte, confettis bleu, rouge et jaune), Fête / Or. Un clic = aperçu pour l'admin seulement ; « Enregistrer ce thème » = visible par tous. Ils changent le fond, le menu, le pied de page et les boutons de tout le site.
 - Pour ajouter un thème : `lib/themes.ts` + un bloc `[data-theme]` dans `app/globals.css`.
 
 ### 5. Fonds défilants publicitaires sur toutes les pages (A faire)

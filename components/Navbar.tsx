@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useAuth } from "@/lib/AuthContext";
 import ModalConnexion from "./ModalConnexion";
+import { EmblemeTheme } from "./DecorationsTheme";
 import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
 import { useNonLusClient } from "@/lib/espaceClient";
 
@@ -16,8 +17,9 @@ export default function Navbar() {
 
   return (
     <nav className="nav-theme flex flex-wrap items-center justify-between gap-4 px-6 py-4 shadow-sm">
-      <Link href="/" className="text-xl font-bold tracking-tight">
+      <Link href="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
         {t("accueil_titre")}
+        <EmblemeTheme />
       </Link>
       <div className="flex flex-wrap items-center gap-6 text-sm">
         <Link href="/maisons" className="font-medium opacity-90 transition hover:opacity-100 hover:underline underline-offset-4">{t("accueil_maisons")}</Link>

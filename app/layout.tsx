@@ -9,7 +9,7 @@ import SplashScreen from "@/components/SplashScreen";
 import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
 import { getTheme } from "@/lib/store";
 import { themeParId } from "@/lib/themes";
-import Neige from "@/components/Neige";
+import DecorationsTheme from "@/components/DecorationsTheme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -46,7 +46,7 @@ export default async function RootLayout({
       </head>
       <body className="h-full">
         <SplashScreen />
-        {theme.decoration === "neige" && <Neige />}
+        <DecorationsTheme />
         <AuthProvider>
           <LanguageProvider>
             <Navbar />

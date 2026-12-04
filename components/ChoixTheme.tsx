@@ -1,60 +1,89 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getTheme, sauvegarderTheme } from "@/lib/store";
-import { THEMES } from "@/lib/themes";
+import { THEMES, themeParId } from "@/lib/themes";
 import { texteErreur } from "@/lib/erreurs";
 
-// Admin > Parametres : choix du theme du site, avec un apercu miniature de chaque theme.
-// Le changement s'applique tout de suite a l'ecran, puis a tout le site pour les visiteurs.
+function appliquerSurCetEcran(id: string) {
+  document.documentElement.setAttribute("data-theme", id);
+}
+
+// Admin > Parametres : choix du theme du site.
+// 1. Un clic sur un theme = APERCU, seulement sur l'ecran de l'administrateur.
+// 2. « Enregistrer ce theme » = le theme devient celui du site pour tous les visiteurs.
+// En quittant la page sans enregistrer, l'ecran revient au theme enregistre.
 export default function ChoixTheme() {
-  const [actuel, setActuel] = useState<string | null>(null);
-  const [enCours, setEnCours] = useState<string | null>(null);
+  const [enregistre, setEnregistre] = useState<string | null>(null);
+  const [apercu, setApercu] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState<{ type: "ok" | "erreur"; texte: string } | null>(null);
+  const enregistreRef = useRef<string | null>(null);
 
   useEffect(() => {
-    getTheme().then(setActuel);
+    getTheme().then((id) => {
+      enregistreRef.current = id;
+      setEnregistre(id);
+      setApercu(id);
+    });
+    // Quitter la page sans enregistrer : on remet le theme enregistre.
+    return () => {
+      if (enregistreRef.current) appliquerSurCetEcran(enregistreRef.current);
+    };
   }, []);
 
-  async function choisir(id: string) {
-    if (id === actuel) return;
-    setEnCours(id);
+  function essayer(id: string) {
+    setMessage(null);
+    setApercu(id);
+    appliquerSurCetEcran(id);
+  }
+
+  function annuler() {
+    if (!enregistre) return;
+    essayer(enregistre);
+  }
+
+  async function enregistrer() {
+    if (!apercu || apercu === enregistre) return;
+    setEnCours(true);
     setMessage(null);
     try {
-      await sauvegarderTheme(id);
-      document.documentElement.setAttribute("data-theme", id);
-      setActuel(id);
-      const nom = THEMES.find((t) => t.id === id)?.nom;
-      setMessage({ type: "ok", texte: "Thème « " + nom + " » appliqué à tout le site." });
+      await sauvegarderTheme(apercu);
+      enregistreRef.current = apercu;
+      setEnregistre(apercu);
+      setMessage({ type: "ok", texte: "Thème « " + themeParId(apercu).nom + " » enregistré : les visiteurs le voient maintenant." });
     } catch (e) {
       setMessage({ type: "erreur", texte: texteErreur(e) });
     }
-    setEnCours(null);
+    setEnCours(false);
   }
+
+  const modifie = !!apercu && !!enregistre && apercu !== enregistre;
 
   return (
     <section className="max-w-4xl space-y-4 rounded-2xl bg-white p-6 text-slate-900 shadow-sm ring-1 ring-slate-200">
       <div>
         <h2 className="text-xl font-semibold">Thème du site</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Couleurs du fond des pages, de la barre de menu, du pied de page et des boutons. Changez-le selon la saison ou
-          l&apos;événement (Noël, Nouvel An...). Les visiteurs voient le nouveau thème en rechargeant la page.
+          Cliquez sur un thème pour l&apos;essayer : vous seul le voyez. Cliquez ensuite sur « Enregistrer ce thème » pour
+          l&apos;appliquer à tout le site.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {THEMES.map((t) => {
-          const choisi = actuel === t.id;
+          const enApercu = apercu === t.id;
+          const estEnregistre = enregistre === t.id;
           return (
             <button
               key={t.id}
               type="button"
-              onClick={() => choisir(t.id)}
-              disabled={!!enCours}
-              aria-pressed={choisi}
+              onClick={() => essayer(t.id)}
+              disabled={enCours || !enregistre}
+              aria-pressed={enApercu}
               className={
                 "group overflow-hidden rounded-xl text-left transition disabled:opacity-60 " +
-                (choisi ? "ring-4 ring-blue-600" : "ring-1 ring-slate-200 hover:ring-2 hover:ring-slate-400")
+                (enApercu ? "ring-4 ring-blue-600" : "ring-1 ring-slate-200 hover:ring-2 hover:ring-slate-400")
               }
             >
               {/* Apercu : barre de menu, fond, carte blanche et bouton */}
@@ -73,15 +102,37 @@ export default function ChoixTheme() {
               <div className="bg-white p-3">
                 <p className="flex items-center gap-1 font-semibold">
                   {t.nom}
-                  {t.decoration === "neige" && <span aria-hidden="true">❄</span>}
-                  {choisi && <span className="ml-auto text-xs font-bold text-blue-600">✓ Actif</span>}
-                  {enCours === t.id && <span className="ml-auto h-3 w-3 animate-spin rounded-full border-2 border-slate-400 border-t-transparent" />}
+                  {t.embleme === "sapin" && <span aria-hidden="true">🎄</span>}
+                  {t.embleme === "drapeau_rdc" && <span aria-hidden="true">🇨🇩</span>}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">{t.description}</p>
+                {estEnregistre && <p className="mt-1 text-xs font-bold text-emerald-700">✓ Thème actuel du site</p>}
+                {enApercu && !estEnregistre && <p className="mt-1 text-xs font-bold text-blue-600">👁 En aperçu</p>}
               </div>
             </button>
           );
         })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
+        <button
+          type="button"
+          onClick={enregistrer}
+          disabled={!modifie || enCours}
+          className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {enCours ? "Enregistrement..." : modifie ? "Enregistrer ce thème (" + themeParId(apercu).nom + ")" : "Enregistrer ce thème"}
+        </button>
+        {modifie && (
+          <button type="button" onClick={annuler} disabled={enCours} className="rounded-lg bg-slate-100 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-200">
+            Annuler l&apos;aperçu
+          </button>
+        )}
+        {modifie && (
+          <span className="text-sm text-amber-700">
+            Aperçu seulement : les visiteurs voient toujours « {themeParId(enregistre).nom} ».
+          </span>
+        )}
       </div>
 
       {message && (

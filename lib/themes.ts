@@ -12,7 +12,10 @@ export interface Theme {
   description: string;
   // Pastilles d'apercu dans l'admin : fond, barre de menu, bouton.
   apercu: { fond: string; nav: string; accent: string };
-  decoration?: "neige";
+  // Animation sur tout l'ecran (jamais devant un clic).
+  decoration?: "neige" | "confettis_rdc";
+  // Petit embleme anime a cote du nom du site, dans la barre de menu.
+  embleme?: "sapin" | "drapeau_rdc";
 }
 
 export const THEMES: Theme[] = [
@@ -22,7 +25,8 @@ export const THEMES: Theme[] = [
   { id: "bleu_nuit", nom: "Bleu nuit", description: "Bleu foncé, chic pour le soir.", apercu: { fond: "#0b1e3f", nav: "#081631", accent: "#3b82f6" } },
   { id: "bleu_ciel", nom: "Bleu ciel", description: "Bleu clair et frais.", apercu: { fond: "#e0f2fe", nav: "#0284c7", accent: "#0284c7" } },
   { id: "rouge", nom: "Rouge", description: "Rouge bordeaux, pour les grandes occasions.", apercu: { fond: "#fff5f5", nav: "#9f1239", accent: "#be123c" } },
-  { id: "noel", nom: "Noël", description: "Vert sapin et rouge, avec de la neige qui tombe.", apercu: { fond: "#fef6f6", nav: "#14532d", accent: "#dc2626" }, decoration: "neige" },
+  { id: "noel", nom: "Noël", description: "Nuit vert sapin, neige qui tombe et petit sapin animé.", apercu: { fond: "#0f3d24", nav: "#14532d", accent: "#dc2626" }, decoration: "neige", embleme: "sapin" },
+  { id: "independance_rdc", nom: "Indépendance RDC", description: "Bleu ciel, rouge et jaune (30 juin), drapeau et confettis.", apercu: { fond: "#eef7ff", nav: "#007fff", accent: "#ce1021" }, decoration: "confettis_rdc", embleme: "drapeau_rdc" },
   { id: "fete", nom: "Fête / Or", description: "Doré, pour le Nouvel An et les événements.", apercu: { fond: "#fffbeb", nav: "#78350f", accent: "#d97706" } },
 ];
 

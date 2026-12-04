@@ -204,17 +204,33 @@ body {
 }
 
 [data-theme="noel"] {
-  --theme-fond: linear-gradient(180deg, #fef6f6 0%, #ffffff 50%, #f0fdf4 100%);
-  --theme-texte: #14281d;
-  --theme-texte-doux: #166534;
-  --theme-nav: linear-gradient(90deg, #14532d 0%, #166534 60%, #991b1b 100%);
+  --theme-fond: radial-gradient(ellipse at top, #1b5e3a 0%, #0f3d24 55%, #0a2c1a 100%);
+  --theme-texte: #f0fdf4;
+  --theme-texte-doux: #bbf7d0;
+  --theme-nav: linear-gradient(90deg, #0a2c1a 0%, #14532d 55%, #991b1b 100%);
   --theme-nav-texte: #ffffff;
-  --theme-nav-bordure: #14532d;
-  --theme-pied: #14532d;
+  --theme-nav-bordure: #991b1b;
+  --theme-pied: #0a2c1a;
   --theme-pied-texte: #dcfce7;
+  --theme-voile: rgb(10 44 26 / 0.86);
   --color-blue-500: #ef4444;
   --color-blue-600: #dc2626;
   --color-blue-700: #b91c1c;
+}
+
+/* Independance de la RDC (30 juin) : bleu ciel, etoile jaune, bande rouge liseree de jaune. */
+[data-theme="independance_rdc"] {
+  --theme-fond: linear-gradient(180deg, #eef7ff 0%, #ffffff 55%, #fffbe6 100%);
+  --theme-texte: #0b2545;
+  --theme-texte-doux: #1d4f91;
+  --theme-nav: linear-gradient(160deg, #007fff 0%, #007fff 58%, #f7d618 58%, #f7d618 61%, #ce1021 61%, #ce1021 70%, #f7d618 70%, #f7d618 73%, #007fff 73%);
+  --theme-nav-texte: #ffffff;
+  --theme-nav-bordure: #f7d618;
+  --theme-pied: #00428a;
+  --theme-pied-texte: #e0efff;
+  --color-blue-500: #3399ff;
+  --color-blue-600: #007fff;
+  --color-blue-700: #0066cc;
 }
 
 [data-theme="fete"] {
@@ -249,29 +265,74 @@ body {
   color: var(--theme-texte-doux);
 }
 
-/* Theme Noel : flocons de neige (decoratifs, jamais devant un clic). */
+/* Decorations des themes (jamais devant un clic). */
 @keyframes h360-neige {
-  from { transform: translateY(-10vh) translateX(0); }
-  to { transform: translateY(110vh) translateX(4vw); }
+  from { transform: translateY(-10vh) translateX(0) rotate(0deg); }
+  to { transform: translateY(110vh) translateX(6vw) rotate(360deg); }
 }
 .flocon {
   position: fixed;
   top: 0;
-  z-index: 40;
+  z-index: 45;
   pointer-events: none;
   color: #ffffff;
-  text-shadow: 0 0 4px rgb(15 23 42 / 0.35);
+  text-shadow: 0 0 6px rgb(255 255 255 / 0.9), 0 0 2px rgb(15 23 42 / 0.5);
   animation: h360-neige linear infinite;
+  will-change: transform;
 }
+.confetti {
+  position: fixed;
+  top: 0;
+  z-index: 45;
+  pointer-events: none;
+  width: 0.55rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  animation: h360-neige linear infinite;
+  will-change: transform;
+}
+
+/* Petit sapin : se balance de gauche a droite, guirlandes qui clignotent. */
+@keyframes h360-balancier {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+@keyframes h360-scintille {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.sapin-anime {
+  transform-origin: 50% 100%;
+  animation: h360-balancier 2.6s ease-in-out infinite;
+}
+.sapin-anime .lumiere {
+  animation: h360-scintille 1.2s ease-in-out infinite;
+}
+.sapin-anime .lumiere:nth-child(2n) { animation-delay: 0.4s; }
+.sapin-anime .lumiere:nth-child(3n) { animation-delay: 0.8s; }
+
+/* Drapeau RDC : flotte au vent. */
+@keyframes h360-flotte {
+  0%, 100% { transform: skewY(0deg) scaleX(1); }
+  25% { transform: skewY(-4deg) scaleX(0.96); }
+  75% { transform: skewY(4deg) scaleX(1.02); }
+}
+.drapeau-anime {
+  transform-origin: 0% 50%;
+  animation: h360-flotte 2.2s ease-in-out infinite;
+}
+
+/* Appareil reglé sur « moins d'animations » : tout reste, mais en plus lent et plus doux. */
 @media (prefers-reduced-motion: reduce) {
-  .flocon { display: none; }
+  .flocon, .confetti { animation-duration: 40s !important; }
+  .sapin-anime, .drapeau-anime { animation-duration: 6s; }
 }
 
 /* Themes sombres : les textes gris poses directement sur le fond (hors cartes et
    pastilles colorees) prennent la couleur de texte du theme, pour rester lisibles. */
-:is([data-theme="sombre"], [data-theme="bleu_nuit"]) .page-theme :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700):not([class*="bg-"]):not([class*="bg-"] *) {
+:is([data-theme="sombre"], [data-theme="bleu_nuit"], [data-theme="noel"]) .page-theme :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700):not([class*="bg-"]):not([class*="bg-"] *) {
   color: var(--theme-texte-doux);
 }
-:is([data-theme="sombre"], [data-theme="bleu_nuit"]) .page-theme :is(.text-slate-800, .text-slate-900):not([class*="bg-"]):not([class*="bg-"] *) {
+:is([data-theme="sombre"], [data-theme="bleu_nuit"], [data-theme="noel"]) .page-theme :is(.text-slate-800, .text-slate-900):not([class*="bg-"]):not([class*="bg-"] *) {
   color: var(--theme-texte);
 }
