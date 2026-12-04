@@ -4,6 +4,12 @@ import GardeAdmin from "@/components/GardeAdmin";
 // (verification de la session et des droits), rien n'est servi depuis un cache.
 export const dynamic = "force-dynamic";
 
+// .espace-admin : l'administration reste toujours claire et lisible, quel que soit le
+// theme du site (le theme s'applique aux visiteurs, a la barre de menu et aux boutons).
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return <GardeAdmin>{children}</GardeAdmin>;
+  return (
+    <div className="espace-admin">
+      <GardeAdmin>{children}</GardeAdmin>
+    </div>
+  );
 }
