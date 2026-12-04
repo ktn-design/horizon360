@@ -154,7 +154,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Jour ou nuit, meublé ou vide, décor mariage ou décor conférence : plusieurs photos d'un même endroit, avec un bouton pour passer de l'une à l'autre.
 - Une image retouchée ou générée par IA porte la mention « Image d'illustration ».
 
-### 17. Suivi de chantier en 360 (A faire)
+### 17. Suivi de chantier en 360 (Fait : migration 20261217_suivi_chantier.sql)
 - Pour un immeuble : des étapes datées (fondations, gros œuvre, finitions...), chacune avec ses photos 360 et un commentaire. L'acheteur suit l'avancement depuis l'étranger.
 
 ### 18. Visite accompagnée en direct (A faire)

@@ -92,6 +92,8 @@ export default function ModifierImmeublePage({ params }: { params: Promise<{ id:
         maquette3dUrl,
         // Maquette retiree : ses reperes n'ont plus de sens.
         reperesMaquette: maquette3dUrl === "" ? [] : reperes,
+        // Le chantier est enregistre par sa propre page.
+        chantier: undefined,
       });
       router.push("/admin/societes/" + societeId + "/immeubles");
     } catch (err) {
@@ -115,7 +117,15 @@ export default function ModifierImmeublePage({ params }: { params: Promise<{ id:
       <Link href={"/admin/societes/" + societeId + "/immeubles"} className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour aux immeubles
       </Link>
-      <h1 className="mb-8 text-3xl font-bold">Modifier {immeuble.nom}</h1>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Modifier {immeuble.nom}</h1>
+        <Link
+          href={"/admin/societes/" + societeId + "/immeubles/" + immeuble.id + "/chantier"}
+          className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-amber-950 hover:bg-amber-400"
+        >
+          🏗️ Suivi du chantier en 360
+        </Link>
+      </div>
 
       <form onSubmit={enregistrer} className="max-w-4xl space-y-6">
         <div className="space-y-4 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">

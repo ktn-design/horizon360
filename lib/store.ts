@@ -364,6 +364,7 @@ function dbVersImmeuble(d: any): Immeuble {
     photos: d.photos || [],
     maquette3dUrl: d.maquette_3d_url ?? undefined,
     reperesMaquette: d.reperes_maquette ?? undefined,
+    chantier: d.chantier ?? undefined,
   };
 }
 
@@ -395,8 +396,14 @@ export async function sauvegarderImmeuble(immeuble: Immeuble) {
     // pour que les immeubles s'enregistrent meme avant la migration.
     ...colonneMaquette3d(immeuble.maquette3dUrl),
     ...(immeuble.reperesMaquette === undefined ? {} : { reperes_maquette: immeuble.reperesMaquette }),
+    ...(immeuble.chantier === undefined ? {} : { chantier: immeuble.chantier }),
   });
-  if (error) throw new Error(messageErreurBase(error, "l'immeuble"));
+  if (error) {
+    if (immeuble.chantier !== undefined && /chantier/.test(error.message)) {
+      throw new Error("Exécutez d'abord la migration 20261217_suivi_chantier.sql dans Supabase (SQL Editor).");
+    }
+    throw new Error(messageErreurBase(error, "l'immeuble"));
+  }
   rafraichirSitePublic();
 }
 

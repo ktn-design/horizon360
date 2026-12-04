@@ -255,6 +255,19 @@ export interface Immeuble {
   // Maquette 3D de l'immeuble (.glb) et reperes des appartements ; facultatifs.
   maquette3dUrl?: string;
   reperesMaquette?: RepereMaquette[];
+  // Suivi du chantier : etapes datees avec photos 360 (migration 20261217_suivi_chantier.sql).
+  chantier?: EtapeChantier[];
+}
+
+export interface EtapeChantier {
+  id: string;
+  titre: string;
+  // Date AAAA-MM-JJ.
+  date: string;
+  // Avancement global du chantier a cette date, en %.
+  avancement?: number;
+  commentaire?: string;
+  panoramas: Panorama360[];
 }
 
 export interface Chambre {

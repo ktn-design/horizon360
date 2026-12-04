@@ -19,8 +19,9 @@ interface ImmeubleClientProps {
 // Maquette 3D : seuls les appartements DISPONIBLES y ont un repere. Un clic sur le repere
 // ouvre directement la visite 360 de l'appartement (ou sa fiche s'il n'a pas de visite).
 export default function ImmeubleClient({ immeuble, societe, appartements }: ImmeubleClientProps) {
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
   const router = useRouter();
+  const etapesChantier = [...(immeuble.chantier || [])].sort((a, b) => b.date.localeCompare(a.date));
   const appartementsParId = new Map(appartements.map((a) => [a.id, a]));
   const reperesDisponibles = (immeuble.reperesMaquette || [])
     .filter((r) => appartementsParId.get(r.maisonId)?.statut === "disponible")
@@ -80,6 +81,58 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
               reperes={reperesDisponibles}
               onClicRepere={ouvrirAppartement}
             />
+          </section>
+        )}
+
+        {etapesChantier.length > 0 && (
+          <section className="mb-12">
+            <h2 className="text-2xl font-semibold">🏗️ {t("chantier_titre")}</h2>
+            <p className="mb-5 text-slate-600">{t("chantier_sous_titre")}</p>
+            <ol className="relative space-y-5 border-l-2 border-amber-400 pl-6">
+              {etapesChantier.map((etape, i) => (
+                <li key={etape.id} className="relative">
+                  <span className={"absolute -left-[33px] top-5 h-4 w-4 rounded-full ring-4 ring-amber-100 " + (i === 0 ? "bg-amber-500" : "bg-amber-300")} />
+                  <div className="flex flex-wrap gap-4 rounded-2xl bg-white p-4 text-slate-900 shadow-sm ring-1 ring-slate-200 sm:p-5">
+                    {etape.panoramas[0] && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={imageOptimisee(etape.panoramas[0].url, 640)}
+                        alt={etape.titre}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-28 w-48 flex-none rounded-xl object-cover object-center"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        {i === 0 && <span className="mr-2 rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">{t("chantier_derniere")}</span>}
+                        {new Date(etape.date + "T12:00:00").toLocaleDateString(langue === "en" ? "en-GB" : "fr-FR", { dateStyle: "long" })}
+                      </p>
+                      <h3 className="mt-1 text-lg font-semibold text-slate-900">{etape.titre}</h3>
+                      {etape.avancement !== undefined && (
+                        <div className="mt-2 flex items-center gap-3">
+                          <div className="h-2.5 max-w-xs flex-1 overflow-hidden rounded-full bg-slate-100">
+                            <div className="h-full rounded-full bg-amber-500" style={{ width: etape.avancement + "%" }} />
+                          </div>
+                          <span className="text-sm font-semibold text-slate-700">
+                            {t("chantier_avancement")} {etape.avancement} %
+                          </span>
+                        </div>
+                      )}
+                      {etape.commentaire && <p className="mt-2 whitespace-pre-line text-slate-600">{etape.commentaire}</p>}
+                      {etape.panoramas.length > 0 && (
+                        <Link
+                          href={"/immeubles/" + immeuble.id + "/chantier/" + etape.id}
+                          className="mt-3 inline-block rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+                        >
+                          {t("chantier_visiter")} →
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </section>
         )}
 
