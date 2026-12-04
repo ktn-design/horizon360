@@ -55,3 +55,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ erreur: texteErreur(err) }, { status: 500 });
   }
 }
+
+// Etat de la verification en deux etapes de chaque administrateur (page Administrateurs).
+export async function GET(request: Request) {
+  const controle = await exigerPrincipal(request);
+  if ("reponse" in controle) return controle.reponse;
+  try {
+    const admin = clientServiceRole();
+    const { data: comptes } = await admin.from("admin_comptes").select("user_id");
+    const doubleAuth: Record<string, boolean> = {};
+    await Promise.all(
+      (comptes || []).map(async (c: { user_id: string }) => {
+        const { data } = await admin.auth.admin.mfa.listFactors({ userId: c.user_id });
+        doubleAuth[c.user_id] = !!data?.factors?.some((f) => f.status === "verified");
+      })
+    );
+    return NextResponse.json({ doubleAuth });
+  } catch (err) {
+    return NextResponse.json({ erreur: texteErreur(err) }, { status: 500 });
+  }
+}

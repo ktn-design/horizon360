@@ -13,6 +13,7 @@ export default function AdministrateursPage() {
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
   const [enCours, setEnCours] = useState(false);
+  const [doubleAuth, setDoubleAuth] = useState<Record<string, boolean>>({});
 
   const [email, setEmail] = useState("");
   const [motDePasse, setMotDePasse] = useState("");
@@ -23,6 +24,10 @@ export default function AdministrateursPage() {
     if (error) setErreur("Chargement impossible : " + error.message);
     setComptes((data || []).map(dbVersProfilAdmin));
     setCharge(true);
+    fetch("/api/admin/comptes", { headers: await enTetesAdmin() })
+      .then((r) => (r.ok ? r.json() : { doubleAuth: {} }))
+      .then((d) => setDoubleAuth(d.doubleAuth || {}))
+      .catch(() => {});
   }
 
   useEffect(() => {
@@ -81,6 +86,12 @@ export default function AdministrateursPage() {
     if (ok) setInfo(compte.email + (compte.actif ? " est gele." : " est reactive."));
   }
 
+  async function retirerDoubleAuth(compte: ProfilAdmin) {
+    if (!confirm("Retirer la vérification en deux étapes de " + compte.email + " ? (par exemple s'il a perdu son téléphone) Il pourra se connecter avec son mot de passe seul, puis la réactiver.")) return;
+    const ok = await appeler("/api/admin/comptes/" + compte.userId, "PATCH", { retirerDoubleAuth: true });
+    if (ok) setInfo("Vérification en deux étapes retirée pour " + compte.email + ". Demandez-lui de la réactiver avec son nouveau téléphone.");
+  }
+
   async function supprimer(compte: ProfilAdmin) {
     if (!confirm("Supprimer definitivement l'administrateur " + compte.email + " ?")) return;
     const ok = await appeler("/api/admin/comptes/" + compte.userId, "DELETE");
@@ -113,10 +124,21 @@ export default function AdministrateursPage() {
                 <p className="text-sm text-slate-500">
                   {compte.role === "principal" ? "Administrateur principal (tous les droits)" : "Administrateur secondaire"}
                   {!compte.actif && <span className="ml-2 rounded bg-red-600 px-2 py-0.5 text-xs text-white">Gele</span>}
+                  {doubleAuth[compte.userId] === true && <span className="ml-2 rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">🔐 Double vérification</span>}
+                  {doubleAuth[compte.userId] === false && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Sans double vérification</span>}
                 </p>
               </div>
               {compte.role === "secondaire" && (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {doubleAuth[compte.userId] && (
+                    <button
+                      onClick={() => retirerDoubleAuth(compte)}
+                      disabled={enCours}
+                      className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+                    >
+                      Retirer la double vérification
+                    </button>
+                  )}
                   <button
                     onClick={() => basculerGel(compte)}
                     disabled={enCours}

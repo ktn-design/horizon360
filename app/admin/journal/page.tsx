@@ -20,6 +20,7 @@ const COULEURS_ACTION: Record<string, string> = {
   gel: "bg-yellow-600 text-white",
   degel: "bg-emerald-600 text-white",
   permissions: "bg-purple-600 text-white",
+  double_auth_retiree: "bg-slate-700 text-white",
 };
 
 // Journal des actions des administrateurs (page reservee au principal).

@@ -29,6 +29,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ us
     const cible = await compteSecondaire(admin, userId);
     if ("reponse" in cible) return cible.reponse;
 
+    // Telephone perdu : on retire la verification en deux etapes de ce compte. Il se
+    // reconnecte avec son mot de passe seul, puis peut la reactiver.
+    if (corps.retirerDoubleAuth === true) {
+      const { data: facteurs, error: erreurListe } = await admin.auth.admin.mfa.listFactors({ userId });
+      if (erreurListe) return NextResponse.json({ erreur: "Lecture impossible : " + erreurListe.message }, { status: 500 });
+      for (const f of facteurs?.factors || []) {
+        const { error } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId });
+        if (error) return NextResponse.json({ erreur: "Retrait impossible : " + error.message }, { status: 500 });
+      }
+      await journaliser(admin, controle.profil, "double_auth_retiree", { id: userId, nom: cible.email });
+      return NextResponse.json({ succes: true });
+    }
+
     const modifs: { permissions?: string[]; actif?: boolean; updated_at: string } = { updated_at: new Date().toISOString() };
     if (corps.permissions !== undefined) modifs.permissions = lirePermissions(corps.permissions);
     if (typeof corps.actif === "boolean") modifs.actif = corps.actif;
