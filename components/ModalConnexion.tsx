@@ -99,12 +99,12 @@ export default function ModalConnexion({ onFerme }: ModalConnexionProps) {
         aria-modal="true"
         aria-labelledby="titre-connexion"
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl sm:p-8"
+        className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-slate-50 p-6 shadow-2xl sm:p-8"
       >
         <button
           onClick={onFerme}
           aria-label="Fermer"
-          className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+          className="absolute right-4 top-4 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M18 6 6 18M6 6l12 12" />
@@ -112,22 +112,22 @@ export default function ModalConnexion({ onFerme }: ModalConnexionProps) {
         </button>
 
         <div className="mb-6 text-center">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">Horizon 360</p>
-          <h2 id="titre-connexion" className="text-2xl font-bold text-white">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-blue-600">Horizon 360</p>
+          <h2 id="titre-connexion" className="text-2xl font-bold text-slate-900">
             {mode === "connexion" ? "Bon retour parmi nous" : "Créer votre compte"}
           </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-slate-500">
             {mode === "connexion" ? "Connectez-vous pour réserver et suivre vos réservations." : "Quelques secondes suffisent pour réserver en ligne."}
           </p>
         </div>
 
-        <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-800 p-1 text-sm font-semibold">
+        <div className="mb-6 grid grid-cols-2 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-1 text-sm font-semibold text-slate-900">
           {(["connexion", "inscription"] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => changerMode(m)}
-              className={(mode === m ? "bg-slate-700 text-white shadow" : "text-slate-400 hover:text-white") + " rounded-lg py-2 transition"}
+              className={(mode === m ? "bg-white text-indigo-700 shadow ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-900") + " rounded-lg py-2 transition"}
             >
               {m === "connexion" ? "Se connecter" : "Créer un compte"}
             </button>
@@ -150,14 +150,14 @@ export default function ModalConnexion({ onFerme }: ModalConnexionProps) {
         </button>
 
         <div className="my-6 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-700"></div>
+          <div className="h-px flex-1 bg-slate-100"></div>
           <span className="text-xs uppercase tracking-wider text-slate-500">ou avec votre email</span>
-          <div className="h-px flex-1 bg-slate-700"></div>
+          <div className="h-px flex-1 bg-slate-100"></div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate={false}>
           <div>
-            <label htmlFor="connexion-email" className="mb-1.5 block text-sm font-medium text-slate-300">
+            <label htmlFor="connexion-email" className="mb-1.5 block text-sm font-medium text-slate-600">
               Adresse email
             </label>
             <input
@@ -174,7 +174,7 @@ export default function ModalConnexion({ onFerme }: ModalConnexionProps) {
           </div>
 
           <div>
-            <label htmlFor="connexion-mdp" className="mb-1.5 block text-sm font-medium text-slate-300">
+            <label htmlFor="connexion-mdp" className="mb-1.5 block text-sm font-medium text-slate-600">
               Mot de passe
             </label>
             <div className="relative">
@@ -193,7 +193,7 @@ export default function ModalConnexion({ onFerme }: ModalConnexionProps) {
                 type="button"
                 onClick={() => setVoirMotDePasse(!voirMotDePasse)}
                 aria-label={voirMotDePasse ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-white"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-900"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   {voirMotDePasse ? (
@@ -211,7 +211,7 @@ export default function ModalConnexion({ onFerme }: ModalConnexionProps) {
 
           {mode === "inscription" && (
             <div>
-              <label htmlFor="connexion-confirmation" className="mb-1.5 block text-sm font-medium text-slate-300">
+              <label htmlFor="connexion-confirmation" className="mb-1.5 block text-sm font-medium text-slate-600">
                 Confirmer le mot de passe
               </label>
               <input
@@ -228,12 +228,12 @@ export default function ModalConnexion({ onFerme }: ModalConnexionProps) {
           )}
 
           {erreur && (
-            <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2.5 text-sm text-red-300">
+            <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 px-3 py-2.5 text-sm text-red-700">
               {erreur}
             </p>
           )}
           {info && (
-            <p className="rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-300">{info}</p>
+            <p className="rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-700">{info}</p>
           )}
 
           <button
@@ -245,12 +245,12 @@ export default function ModalConnexion({ onFerme }: ModalConnexionProps) {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-400">
+        <p className="mt-6 text-center text-sm text-slate-500">
           {mode === "connexion" ? "Pas encore de compte ? " : "Vous avez déjà un compte ? "}
           <button
             type="button"
             onClick={() => changerMode(mode === "connexion" ? "inscription" : "connexion")}
-            className="font-semibold text-blue-400 hover:text-blue-300"
+            className="font-semibold text-blue-600 hover:text-blue-700"
           >
             {mode === "connexion" ? "Créer un compte" : "Se connecter"}
           </button>

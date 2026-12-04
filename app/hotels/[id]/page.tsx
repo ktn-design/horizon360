@@ -32,19 +32,19 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
   }, [id]);
 
   if (charge && !hotel) return notFound();
-  if (!charge || !hotel) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">{t("chargement")}</main>;
+  if (!charge || !hotel) return <main className="min-h-screen page-theme px-4 py-10">{t("chargement")}</main>;
 
   const contexteIA = hotel.titre + ", hotel " + hotel.etoiles + " etoiles, " + hotel.description;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
-      <Link href="/hotels" className="mb-6 inline-block text-slate-400 hover:text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
+      <Link href="/hotels" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         {t("fiche_retour_hotels")}
       </Link>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <div className="mb-3 aspect-video overflow-hidden rounded-xl bg-slate-800">
+          <div className="mb-3 aspect-video overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
             {hotel.photos.length > 0 ? (
               <img src={imageOptimisee(hotel.photos[photoActive], 1200)} alt={hotel.titre} className="h-full w-full object-cover" />
             ) : (
@@ -67,7 +67,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
           )}
 
           {hotel.visiteVirtuelle && (
-            <Link href={"/hotels/" + hotel.id + "/visite"} className="mt-5 block w-full rounded-xl bg-blue-600 py-4 text-center text-lg font-semibold hover:bg-blue-700">
+            <Link href={"/hotels/" + hotel.id + "/visite"} className="mt-5 block w-full rounded-xl bg-blue-600 py-4 text-center text-lg font-semibold hover:bg-blue-700 text-white">
               {t("fiche_visite_virtuelle")}
             </Link>
           )}
@@ -76,15 +76,15 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
             <h1 className="text-3xl font-bold">{hotel.titre}</h1>
             <BoutonFavori typeBien="hotel" bienId={hotel.id} />
           </div>
-          <p className="mt-1 text-yellow-400">
+          <p className="mt-1 text-amber-500">
             {"*".repeat(hotel.etoiles)}
             {"-".repeat(5 - hotel.etoiles)}
           </p>
-          <p className="mt-1 text-slate-300">
+          <p className="mt-1 text-slate-600">
             {hotel.localisation.ville}, {hotel.localisation.province}, {hotel.localisation.pays}
           </p>
 
-          <p className="mt-6 leading-relaxed text-slate-300">{hotel.description}</p>
+          <p className="mt-6 leading-relaxed text-slate-600">{hotel.description}</p>
 
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {hotel.wifi && <Badge label={t("hotels_wifi")} />}
@@ -103,9 +103,9 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
                   <Link
                     key={chambre.id}
                     href={"/hotels/" + hotel.id + "/chambres/" + chambre.id}
-                    className="block overflow-hidden rounded-xl bg-slate-800 transition hover:bg-slate-700"
+                    className="block overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100 text-slate-900"
                   >
-                    <div className="aspect-video w-full overflow-hidden bg-slate-700">
+                    <div className="aspect-video w-full overflow-hidden bg-slate-100">
                       {chambre.photos.length > 0 ? (
                         <img src={imageOptimisee(chambre.photos[0], 640)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                       ) : (
@@ -114,17 +114,17 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
                     </div>
                     <div className="p-4">
                       <h3 className="font-semibold">{chambre.nom}</h3>
-                      <p className="text-sm text-slate-400">
+                      <p className="text-sm text-slate-500">
                         {chambre.capacite} personnes - {chambre.sallesDeBain} salle{chambre.sallesDeBain > 1 ? "s" : ""} de bain
                       </p>
                       {chambre.typeLit && (
-                        <p className="text-sm text-slate-400">{libelleTypeLit(chambre.typeLit)}</p>
+                        <p className="text-sm text-slate-500">{libelleTypeLit(chambre.typeLit)}</p>
                       )}
-                      <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-400">
+                      <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
                         {chambre.estSuite && <span>Suite</span>}
                         {chambre.climatisation && <span>- {t("fiche_climatisation")}</span>}
                       </div>
-                      <p className="mt-2 text-sm font-semibold text-blue-400">{t("hotels_voir_chambres")} →</p>
+                      <p className="mt-2 text-sm font-semibold text-blue-600">{t("hotels_voir_chambres")} →</p>
                     </div>
                   </Link>
                 ))}
@@ -134,21 +134,21 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
 
           {/* On ne reserve pas un hotel entier : la reservation se fait depuis la fiche d'une chambre. */}
           {chambres.length === 0 && (
-            <p className="mt-8 rounded-xl bg-slate-800 p-5 text-slate-300">{t("resa_aucune_chambre")}</p>
+            <p className="mt-8 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 text-slate-600">{t("resa_aucune_chambre")}</p>
           )}
         </div>
 
-        <div className="h-fit rounded-xl bg-slate-800 p-6">
-          <p className="mb-1 text-sm text-slate-400">{t("fiche_statut")}</p>
+        <div className="h-fit rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
+          <p className="mb-1 text-sm text-slate-500">{t("fiche_statut")}</p>
           <p className="mb-5 font-semibold capitalize">{hotel.statut}</p>
 
-          <a href={"https://wa.me/" + hotel.contact.whatsapp} target="_blank" className="mb-3 block w-full rounded-lg bg-green-600 py-3 text-center font-semibold hover:bg-green-700">
+          <a href={"https://wa.me/" + hotel.contact.whatsapp} target="_blank" className="mb-3 block w-full rounded-lg bg-green-600 py-3 text-center font-semibold hover:bg-green-700 text-white">
             {t("fiche_whatsapp")}
           </a>
-          <a href={"tel:" + hotel.contact.telephone} className="mb-3 block w-full rounded-lg bg-blue-600 py-3 text-center font-semibold hover:bg-blue-700">
+          <a href={"tel:" + hotel.contact.telephone} className="mb-3 block w-full rounded-lg bg-blue-600 py-3 text-center font-semibold hover:bg-blue-700 text-white">
             {t("fiche_appeler")}
           </a>
-          <Link href={"/contact?type=hotel&bien=" + hotel.id} className="block w-full rounded-lg bg-slate-700 py-3 text-center font-semibold hover:bg-slate-600">
+          <Link href={"/contact?type=hotel&bien=" + hotel.id} className="block w-full rounded-lg bg-slate-100 py-3 text-center font-semibold hover:bg-slate-300">
             {t("fiche_contacter")}
           </Link>
         </div>
@@ -168,7 +168,7 @@ function libelleTypeLit(typeLit: TypeLit) {
 
 function Badge({ label }: { label: string }) {
   return (
-    <div className="flex items-center justify-center rounded-lg bg-slate-800 p-3 text-center text-sm">
+    <div className="flex items-center justify-center rounded-lg bg-white shadow-sm ring-1 ring-slate-200 p-3 text-center text-sm text-slate-900">
       OK {label}
     </div>
   );

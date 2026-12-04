@@ -152,11 +152,11 @@ export default function ModifierChambrePage({ params }: { params: Promise<{ id: 
     }
   }
 
-  if (!charge) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">Chargement...</main>;
+  if (!charge) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
-      <Link href={"/admin/hotels/" + hotelId + "/chambres"} className="mb-6 inline-block text-slate-400 hover:text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
+      <Link href={"/admin/hotels/" + hotelId + "/chambres"} className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour aux chambres
       </Link>
 
@@ -164,28 +164,28 @@ export default function ModifierChambrePage({ params }: { params: Promise<{ id: 
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
         <div>
-          <label className="label text-slate-300">Nom de la chambre</label>
+          <label className="label text-slate-600">Nom de la chambre</label>
           <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="label text-slate-300">Description</label>
+          <label className="label text-slate-600">Description</label>
           <textarea required value={form.description} onChange={(e) => champ("description", e.target.value)} className="input min-h-24" />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="label text-slate-300">Prix par nuit</label>
+            <label className="label text-slate-600">Prix par nuit</label>
             <input required type="number" value={form.prixParNuit} onChange={(e) => champ("prixParNuit", e.target.value)} className="input" />
           </div>
           <div>
-            <label className="label text-slate-300">Capacite (personnes)</label>
+            <label className="label text-slate-600">Capacite (personnes)</label>
             <input required type="number" value={form.capacite} onChange={(e) => champ("capacite", e.target.value)} className="input" />
           </div>
         </div>
 
         <div>
-          <label className="label text-slate-300">Statut</label>
+          <label className="label text-slate-600">Statut</label>
           <select value={form.statut} onChange={(e) => champ("statut", e.target.value)} className="input">
             <option value="disponible">Disponible</option>
             <option value="loue">Loue</option>
@@ -195,7 +195,7 @@ export default function ModifierChambrePage({ params }: { params: Promise<{ id: 
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="label text-slate-300">Type de lit</label>
+            <label className="label text-slate-600">Type de lit</label>
             <select value={form.typeLit} onChange={(e) => champ("typeLit", e.target.value)} className="input">
               <option value="">Non specifie</option>
               <option value="queen">Queen size</option>
@@ -204,30 +204,30 @@ export default function ModifierChambrePage({ params }: { params: Promise<{ id: 
             </select>
           </div>
           <div>
-            <label className="label text-slate-300">Salles de bain</label>
+            <label className="label text-slate-600">Salles de bain</label>
             <input required type="number" min="0" value={form.sallesDeBain} onChange={(e) => champ("sallesDeBain", e.target.value)} className="input" />
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
-          <label className="flex items-center gap-2 rounded-lg bg-slate-800 p-3 text-sm">
+          <label className="flex items-center gap-2 rounded-lg bg-white shadow-sm ring-1 ring-slate-200 p-3 text-sm text-slate-900">
             <input type="checkbox" checked={form.estSuite} onChange={(e) => champ("estSuite", e.target.checked)} />
             Suite
           </label>
-          <label className="flex items-center gap-2 rounded-lg bg-slate-800 p-3 text-sm">
+          <label className="flex items-center gap-2 rounded-lg bg-white shadow-sm ring-1 ring-slate-200 p-3 text-sm text-slate-900">
             <input type="checkbox" checked={form.climatisation} onChange={(e) => champ("climatisation", e.target.checked)} />
             Climatisation
           </label>
-          <label className="flex items-center gap-2 rounded-lg bg-slate-800 p-3 text-sm">
+          <label className="flex items-center gap-2 rounded-lg bg-white shadow-sm ring-1 ring-slate-200 p-3 text-sm text-slate-900">
             <input type="checkbox" checked={form.visiteVirtuelle} onChange={(e) => champ("visiteVirtuelle", e.target.checked)} />
             Visite virtuelle disponible
           </label>
         </div>
 
         <div>
-          <label className="mb-2 block text-sm text-slate-300">Photos</label>
+          <label className="mb-2 block text-sm text-slate-600">Photos</label>
           <input type="file" accept="image/*" multiple onChange={handlePhotos} className="input" />
-          {enCours && <p className="mt-2 text-sm text-blue-400">Envoi des photos en cours...</p>}
+          {enCours && <p className="mt-2 text-sm text-blue-600">Envoi des photos en cours...</p>}
           {photos.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-3">
               {photos.map((photo, i) => (
@@ -236,7 +236,7 @@ export default function ModifierChambrePage({ params }: { params: Promise<{ id: 
                   <button
                     type="button"
                     onClick={() => supprimerPhotoLocale(i)}
-                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold"
+                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white"
                   >
                     X
                   </button>
@@ -249,7 +249,7 @@ export default function ModifierChambrePage({ params }: { params: Promise<{ id: 
         <EditeurExtras type="chambre" extras={extras} onChange={setExtras} />
 
         {erreur && (
-          <p role="alert" className="whitespace-pre-line rounded-lg border border-red-500/60 bg-red-500/10 p-4 text-sm text-red-300">
+          <p role="alert" className="whitespace-pre-line rounded-lg border border-red-500/60 bg-red-500/10 p-4 text-sm text-red-700">
             {erreur}
           </p>
         )}
@@ -258,11 +258,11 @@ export default function ModifierChambrePage({ params }: { params: Promise<{ id: 
           <button
             type="submit"
             disabled={enCours || enregistrement}
-            className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50"
+            className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50 text-white"
           >
             Enregistrer les modifications
           </button>
-          <button type="button" onClick={handleSupprimer} className="rounded-lg bg-red-600 px-6 py-3 font-semibold hover:bg-red-700">
+          <button type="button" onClick={handleSupprimer} className="rounded-lg bg-red-600 px-6 py-3 font-semibold hover:bg-red-700 text-white">
             Supprimer
           </button>
         </div>

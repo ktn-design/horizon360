@@ -186,9 +186,9 @@ export default function ReservationSalle({ salleId }: ReservationSalleProps) {
 
   if (envoye) {
     return (
-      <div className="rounded-xl bg-slate-800 p-6">
-        <p className="text-lg font-semibold text-emerald-400">{t("resa_envoyee_titre")}</p>
-        <p className="mt-2 text-slate-300">{t("resa_envoyee_texte")}</p>
+      <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
+        <p className="text-lg font-semibold text-emerald-600">{t("resa_envoyee_titre")}</p>
+        <p className="mt-2 text-slate-600">{t("resa_envoyee_texte")}</p>
       </div>
     );
   }
@@ -203,18 +203,18 @@ export default function ReservationSalle({ salleId }: ReservationSalleProps) {
   }
 
   return (
-    <div className="rounded-xl bg-slate-800 p-6">
+    <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
       <h3 className="mb-4 text-lg font-semibold">{t("resa_titre_salle")}</h3>
 
       {!user && (
-        <p className="mb-4 rounded-lg bg-slate-700 p-3 text-sm text-slate-300">
+        <p className="mb-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-600">
           {t("resa_connexion_requise")}
         </p>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <p className="label text-slate-300">{t("resa_date_souhaitee")}</p>
+          <p className="label text-slate-600">{t("resa_date_souhaitee")}</p>
           <Calendrier
             mode="jour"
             debut={date}
@@ -234,12 +234,12 @@ export default function ReservationSalle({ salleId }: ReservationSalleProps) {
 
         {date && (
           <div>
-            <label className="label text-slate-300">{t("resa_creneau")}</label>
+            <label className="label text-slate-600">{t("resa_creneau")}</label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
-                { valeur: "matin", icone: "☀️", libelle: t("resa_matin"), pris: matinPris, raison: t("resa_deja_reserve"), couleur: "from-amber-400 to-orange-500" },
-                { valeur: "apres_midi", icone: "🌇", libelle: t("resa_apres_midi"), pris: apresMidiPris, raison: t("resa_deja_reserve"), couleur: "from-rose-500 to-fuchsia-600" },
-                { valeur: "journee", icone: "📅", libelle: t("resa_journee"), pris: matinPris || apresMidiPris, raison: t("resa_non_disponible"), couleur: "from-indigo-600 to-blue-600" },
+                { valeur: "matin", icone: "☀️", libelle: t("resa_matin"), pris: matinPris, raison: t("resa_deja_reserve") },
+                { valeur: "apres_midi", icone: "🌇", libelle: t("resa_apres_midi"), pris: apresMidiPris, raison: t("resa_deja_reserve") },
+                { valeur: "journee", icone: "📅", libelle: t("resa_journee"), pris: matinPris || apresMidiPris, raison: t("resa_non_disponible") },
               ].map((c) => {
                 const choisi = creneau === c.valeur && !c.pris;
                 return (
@@ -248,10 +248,10 @@ export default function ReservationSalle({ salleId }: ReservationSalleProps) {
                     className={
                       "relative flex cursor-pointer flex-col items-center gap-1 rounded-2xl p-4 text-center transition " +
                       (c.pris
-                        ? "cursor-not-allowed bg-slate-100 text-slate-400 line-through"
+                        ? "cursor-not-allowed bg-slate-100 text-slate-500 line-through"
                         : choisi
-                        ? "bg-gradient-to-br text-white shadow-lg ring-2 ring-white/60 " + c.couleur
-                        : "bg-white text-slate-800 shadow-sm ring-1 ring-slate-200 hover:ring-indigo-300")
+                        ? "bg-blue-600 text-white shadow-lg"
+                        : "bg-white text-slate-800 shadow-sm ring-1 ring-slate-200 hover:ring-blue-500")
                     }
                   >
                     <input
@@ -274,22 +274,22 @@ export default function ReservationSalle({ salleId }: ReservationSalleProps) {
         )}
 
         <div>
-          <label className="label text-slate-300">{t("resa_nom_complet")}</label>
+          <label className="label text-slate-600">{t("resa_nom_complet")}</label>
           <input required value={nom} onChange={(e) => setNom(e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="label text-slate-300">{t("resa_email")}</label>
+          <label className="label text-slate-600">{t("resa_email")}</label>
           <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="label text-slate-300">{t("resa_telephone")}</label>
+          <label className="label text-slate-600">{t("resa_telephone")}</label>
           <input required value={telephone} onChange={(e) => setTelephone(e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="label text-slate-300">{t("resa_message_optionnel")}</label>
+          <label className="label text-slate-600">{t("resa_message_optionnel")}</label>
           <textarea value={message} onChange={(e) => setMessage(e.target.value)} className="input min-h-20" />
         </div>
 
@@ -305,15 +305,15 @@ export default function ReservationSalle({ salleId }: ReservationSalleProps) {
         />
 
         <div>
-          <label className="mb-2 block text-sm text-slate-300">{t("resa_mode_paiement")}</label>
+          <label className="mb-2 block text-sm text-slate-600">{t("resa_mode_paiement")}</label>
           <div className="space-y-2">
             {PAIEMENT_EN_LIGNE_ACTIF && (
-              <label className="flex items-center gap-2 rounded-lg bg-slate-700 p-3 text-sm">
+              <label className="flex items-center gap-2 rounded-lg bg-slate-100 p-3 text-sm">
                 <input type="radio" name="modePaiement" value="carte" checked={modePaiement === "carte"} onChange={() => setModePaiement("carte")} />
                 {t("resa_payer_carte")}
               </label>
             )}
-            <label className="flex items-center gap-2 rounded-lg bg-slate-700 p-3 text-sm">
+            <label className="flex items-center gap-2 rounded-lg bg-slate-100 p-3 text-sm">
               <input type="radio" name="modePaiement" value="sur_place" checked={modePaiement === "sur_place"} onChange={() => setModePaiement("sur_place")} />
               {t("resa_payer_place")}
             </label>
@@ -321,14 +321,14 @@ export default function ReservationSalle({ salleId }: ReservationSalleProps) {
         </div>
 
         {montant > 0 && (
-          <p className="text-sm text-slate-300">
-            {t("resa_prix_total")} : <span className="font-bold text-emerald-400">{montant.toLocaleString("fr-CA")} $</span>
+          <p className="text-sm text-slate-600">
+            {t("resa_prix_total")} : <span className="font-bold text-emerald-600">{montant.toLocaleString("fr-CA")} $</span>
           </p>
         )}
 
-        {erreur && <p className="text-sm text-red-400">{erreur}</p>}
+        {erreur && <p className="text-sm text-red-600">{erreur}</p>}
 
-        <button type="submit" disabled={enCours} className="w-full rounded-lg bg-blue-600 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50">
+        <button type="submit" disabled={enCours} className="w-full rounded-lg bg-blue-600 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50 text-white">
           {enCours
             ? modePaiement === "carte"
               ? t("resa_redirection_paiement")

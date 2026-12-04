@@ -22,13 +22,13 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
   const adresse = (immeuble.localisation.quartier ? immeuble.localisation.quartier + ", " : "") + immeuble.localisation.ville + ", " + immeuble.localisation.pays;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
       <div className="mx-auto max-w-6xl">
-        <Link href={societe ? "/societes/" + societe.id : "/societes"} className="mb-6 inline-block text-slate-400 hover:text-white">
+        <Link href={societe ? "/societes/" + societe.id : "/societes"} className="mb-6 inline-block text-slate-500 hover:text-slate-900">
           ← {societe ? t("retour_societe") : t("societes_retour")}
         </Link>
 
-        <header className="relative mb-10 overflow-hidden rounded-3xl bg-slate-800">
+        <header className="relative mb-10 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
           {photoAccueil ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={imageOptimisee(photoAccueil, 1920)} alt={immeuble.nom} className="h-[42vh] min-h-72 w-full object-cover" />
@@ -36,7 +36,7 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
             <div className="h-56 w-full bg-gradient-to-br from-slate-700 to-slate-900" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/30 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
+          <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-10">
             {societe && (
               <Link href={"/societes/" + societe.id} className="mb-3 inline-flex items-center gap-3 rounded-full bg-slate-900/70 py-1 pl-1 pr-4 backdrop-blur hover:bg-slate-900">
                 <LogoSociete nom={societe.nom} logoUrl={societe.logoUrl} taille="petit" />
@@ -50,7 +50,7 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
           </div>
         </header>
 
-        {immeuble.description && <p className="mb-10 max-w-4xl text-lg leading-relaxed text-slate-300">{immeuble.description}</p>}
+        {immeuble.description && <p className="mb-10 max-w-4xl text-lg leading-relaxed text-slate-600">{immeuble.description}</p>}
 
         {immeuble.maquette3dUrl && (
           <section className="mb-12">
@@ -75,16 +75,16 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
 
         <section>
           <h2 className="mb-5 text-2xl font-semibold">
-            {t("immeuble_appartements")} <span className="text-slate-400">({appartements.length})</span>
+            {t("immeuble_appartements")} <span className="text-slate-500">({appartements.length})</span>
           </h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {appartements.map((appart) => (
               <Link
                 key={appart.id}
                 href={"/maisons/" + appart.id}
-                className="group overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-800 transition hover:-translate-y-1 hover:border-blue-500/60"
+                className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-1 hover:border-blue-500/60 text-slate-900"
               >
-                <div className="relative aspect-video overflow-hidden bg-slate-700">
+                <div className="relative aspect-video overflow-hidden bg-slate-100">
                   {appart.photos.length > 0 ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={imageOptimisee(appart.photos[0], 640)} alt={appart.titre} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
@@ -92,24 +92,24 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
                     <div className="flex h-full items-center justify-center text-sm text-slate-500">{t("aucune_photo")}</div>
                   )}
                   <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-                    {appart.visiteVirtuelle && <span className="rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold">{t("badge_visite_360")}</span>}
-                    {appart.maquette3dUrl && <span className="rounded-full bg-purple-600 px-3 py-1 text-xs font-semibold">{t("maquette_badge")}</span>}
+                    {appart.visiteVirtuelle && <span className="rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white">{t("badge_visite_360")}</span>}
+                    {appart.maquette3dUrl && <span className="rounded-full bg-purple-600 px-3 py-1 text-xs font-semibold text-white">{t("maquette_badge")}</span>}
                   </div>
                 </div>
                 <div className="p-5">
                   <h3 className="text-lg font-semibold">{appart.titre}</h3>
-                  <p className="mt-1 text-lg font-bold text-emerald-400">
+                  <p className="mt-1 text-lg font-bold text-emerald-600">
                     {appart.prix.toLocaleString("fr-CA")} $
                     {appart.transaction === "location" && " " + t("fiche_mois")}
                   </p>
-                  <p className="mt-1 text-sm text-slate-400">
+                  <p className="mt-1 text-sm text-slate-500">
                     {appart.chambres} {t("maisons_ch")} - {appart.sallesDeBain} {t("maisons_sdb")} - {appart.superficie} m2
                   </p>
                 </div>
               </Link>
             ))}
           </div>
-          {appartements.length === 0 && <p className="text-slate-400">{t("immeuble_aucun_appartement")}</p>}
+          {appartements.length === 0 && <p className="text-slate-500">{t("immeuble_aucun_appartement")}</p>}
         </section>
       </div>
     </main>

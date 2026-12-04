@@ -95,14 +95,14 @@ export default function ChambresPage() {
         return matchPrix && matchCapacite && matchTypeLit && matchSuite && matchVille;
       });
 
-  if (!charge) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">{t("chargement")}</main>;
+  if (!charge) return <main className="min-h-screen page-theme px-4 py-10">{t("chargement")}</main>;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
       <h1 className="mb-8 text-3xl font-bold">{t("chambres_titre")}</h1>
 
-      <form onSubmit={handleRechercheIA} className="mb-10 rounded-xl border border-purple-700 bg-purple-900/30 p-6">
-        <label className="mb-2 block text-sm font-semibold text-purple-300">{t("ia_titre")}</label>
+      <form onSubmit={handleRechercheIA} className="mb-10 rounded-xl border border-purple-200 bg-purple-50 p-6">
+        <label className="mb-2 block text-sm font-semibold text-purple-700">{t("ia_titre")}</label>
         <div className="flex flex-wrap gap-3">
           <input
             value={rechercheIA}
@@ -111,17 +111,17 @@ export default function ChambresPage() {
             className="input flex-1"
             disabled={enCoursIA}
           />
-          <button type="submit" disabled={enCoursIA} className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold hover:bg-purple-700 disabled:opacity-70">
+          <button type="submit" disabled={enCoursIA} className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold hover:bg-purple-700 disabled:opacity-70 text-white">
             {enCoursIA && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>}
             {enCoursIA ? t("ia_analyse") : t("ia_bouton")}
           </button>
           {criteres && (
-            <button type="button" onClick={effacerRecherche} className="rounded-lg bg-slate-700 px-4 py-3 text-sm hover:bg-slate-600">
+            <button type="button" onClick={effacerRecherche} className="rounded-lg bg-slate-100 px-4 py-3 text-sm hover:bg-slate-300">
               {t("ia_effacer")}
             </button>
           )}
         </div>
-        {messageIA && <p className="mt-2 text-sm text-yellow-400">{messageIA}</p>}
+        {messageIA && <p className="mt-2 text-sm text-amber-500">{messageIA}</p>}
       </form>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -129,9 +129,9 @@ export default function ChambresPage() {
           <Link
             key={chambre.id}
             href={"/hotels/" + hotel.id + "/chambres/" + chambre.id}
-            className="overflow-hidden rounded-xl bg-slate-800/90 transition hover:bg-slate-700/90"
+            className="overflow-hidden rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 transition hover:bg-white text-slate-900"
           >
-            <div className="aspect-video w-full overflow-hidden bg-slate-700">
+            <div className="aspect-video w-full overflow-hidden bg-slate-100">
               {chambre.photos.length > 0 ? (
                 <img src={imageOptimisee(chambre.photos[0], 640)} alt={chambre.nom} loading="lazy" decoding="async" className="h-full w-full object-cover" />
               ) : (
@@ -140,15 +140,15 @@ export default function ChambresPage() {
             </div>
             <div className="p-5">
               <h2 className="mb-1 text-lg font-semibold">{chambre.nom}</h2>
-              <p className="mb-2 text-sm text-slate-400">
+              <p className="mb-2 text-sm text-slate-500">
                 {hotel.titre} — {hotel.localisation.ville}
               </p>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 {chambre.capacite} personnes
                 {chambre.typeLit && " - " + libelleTypeLit(chambre.typeLit)}
                 {chambre.estSuite && " - Suite"}
               </p>
-              <p className="mt-2 text-lg font-bold text-emerald-400">
+              <p className="mt-2 text-lg font-bold text-emerald-600">
                 {chambre.prixParNuit.toLocaleString("fr-CA")} $ {t("hotels_par_nuit")}
               </p>
             </div>
@@ -157,7 +157,7 @@ export default function ChambresPage() {
       </div>
 
       {resultatsFiltres.length === 0 && (
-        <p className="mt-10 text-center text-slate-400">{t("chambres_aucun_resultat")}</p>
+        <p className="mt-10 text-center text-slate-500">{t("chambres_aucun_resultat")}</p>
       )}
     </main>
   );

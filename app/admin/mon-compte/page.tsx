@@ -45,15 +45,15 @@ export default function MonCompteAdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
-      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-400 hover:text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
+      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour au tableau de bord
       </Link>
 
       <h1 className="mb-2 text-3xl font-bold">Mon mot de passe</h1>
-      <p className="mb-8 text-slate-400">{profil.email}</p>
+      <p className="mb-8 texte-doux">{profil.email}</p>
 
-      <form onSubmit={handleSubmit} className="max-w-md space-y-4 rounded-xl bg-slate-800 p-6">
+      <form onSubmit={handleSubmit} className="max-w-md space-y-4 rounded-xl bg-white p-6 text-slate-900 shadow-sm ring-1 ring-slate-200">
         <ChampMotDePasse
           required
           autoComplete="current-password"
@@ -79,10 +79,10 @@ export default function MonCompteAdminPage() {
           className="input"
         />
 
-        {erreur && <p role="alert" className="rounded-lg border border-red-500/60 bg-red-500/10 p-3 text-sm text-red-300">{erreur}</p>}
-        {succes && <p className="rounded-lg border border-emerald-500/60 bg-emerald-500/10 p-3 text-sm text-emerald-300">{succes}</p>}
+        {erreur && <p role="alert" className="rounded-lg border border-red-500/60 bg-red-500/10 p-3 text-sm text-red-700">{erreur}</p>}
+        {succes && <p className="rounded-lg border border-emerald-500/60 bg-emerald-500/10 p-3 text-sm text-emerald-700">{succes}</p>}
 
-        <button type="submit" disabled={enCours} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50">
+        <button type="submit" disabled={enCours} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
           {enCours ? "Enregistrement..." : "Changer le mot de passe"}
         </button>
       </form>

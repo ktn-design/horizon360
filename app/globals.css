@@ -12,16 +12,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--theme-fond);
+  color: var(--theme-texte);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -35,8 +29,8 @@ body {
   .input {
     width: 100%;
     border-radius: 0.75rem;
-    border: 1.5px solid #c7d2fe;
-    background-color: #f5f7ff;
+    border: 1.5px solid #cbd5e1;
+    background-color: #f8fafc;
     padding: 0.75rem 1rem;
     color: #0f172a;
     font-size: 0.95rem;
@@ -47,15 +41,15 @@ body {
     transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
   }
   .input:hover:not(:disabled):not(:focus) {
-    border-color: #a5b4fc;
+    border-color: #94a3b8;
   }
   .input::placeholder {
     color: #94a3b8;
   }
   .input:focus {
     background-color: #ffffff;
-    border-color: #6366f1;
-    box-shadow: 0 0 0 4px rgb(99 102 241 / 0.18);
+    border-color: var(--color-blue-500);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-blue-500) 20%, transparent);
   }
   .input:disabled {
     background-color: #eef0f4;
@@ -88,12 +82,12 @@ body {
   input[type="radio"] {
     width: 1.15rem;
     height: 1.15rem;
-    accent-color: #4f46e5;
+    accent-color: var(--color-blue-600);
     cursor: pointer;
     flex-shrink: 0;
   }
   input[type="range"] {
-    accent-color: #4f46e5;
+    accent-color: var(--color-blue-600);
     cursor: pointer;
   }
 
@@ -106,7 +100,7 @@ body {
     margin-right: 0.75rem;
     border: 0;
     border-radius: 9999px;
-    background: linear-gradient(135deg, #4f46e5, #2563eb);
+    background: var(--color-blue-600);
     padding: 0.5rem 1.1rem;
     color: #ffffff;
     font-weight: 600;
@@ -124,4 +118,160 @@ body {
     font-size: 0.875rem;
     font-weight: 600;
   }
+}
+
+/* =====================================================================
+   Themes du site (Admin > Parametres > Theme) : <html data-theme="...">.
+   Chaque theme definit le fond des pages, la barre de menu, le pied de page
+   et la couleur des boutons principaux (on redefinit les bleus de Tailwind,
+   utilises par tous les boutons « bg-blue-600 » du site).
+   ===================================================================== */
+:root {
+  --theme-fond: linear-gradient(180deg, #f8fafc 0%, #ffffff 45%, #f1f5f9 100%);
+  --theme-texte: #0f172a;
+  --theme-texte-doux: #475569;
+  --theme-nav: #ffffff;
+  --theme-nav-texte: #0f172a;
+  --theme-nav-bordure: #e2e8f0;
+  --theme-pied: #0f172a;
+  --theme-pied-texte: #cbd5e1;
+  /* Voile pose sur les images de fond des listes, pour garder le texte lisible. */
+  --theme-voile: rgb(248 250 252 / 0.9);
+}
+
+[data-theme="gris"] {
+  --theme-fond: linear-gradient(180deg, #eef0f3 0%, #f5f6f8 100%);
+  --theme-nav: #374151;
+  --theme-nav-texte: #f9fafb;
+  --theme-nav-bordure: #374151;
+  --theme-pied: #1f2937;
+  --color-blue-500: #64748b;
+  --color-blue-600: #334155;
+  --color-blue-700: #1e293b;
+}
+
+[data-theme="sombre"] {
+  --theme-voile: rgb(15 23 42 / 0.88);
+  --theme-fond: #0f172a;
+  --theme-texte: #f1f5f9;
+  --theme-texte-doux: #94a3b8;
+  --theme-nav: #020617;
+  --theme-nav-texte: #f8fafc;
+  --theme-nav-bordure: #1e293b;
+  --theme-pied: #020617;
+}
+
+[data-theme="bleu_nuit"] {
+  --theme-voile: rgb(15 23 42 / 0.88);
+  --theme-fond: linear-gradient(180deg, #0b1e3f 0%, #10295a 100%);
+  --theme-texte: #e0e7ff;
+  --theme-texte-doux: #a5b4fc;
+  --theme-nav: #081631;
+  --theme-nav-texte: #f8fafc;
+  --theme-nav-bordure: #10295a;
+  --theme-pied: #06122a;
+  --color-blue-500: #60a5fa;
+  --color-blue-600: #3b82f6;
+  --color-blue-700: #2563eb;
+}
+
+[data-theme="bleu_ciel"] {
+  --theme-fond: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 60%, #ffffff 100%);
+  --theme-texte: #0c4a6e;
+  --theme-texte-doux: #0369a1;
+  --theme-nav: #0284c7;
+  --theme-nav-texte: #ffffff;
+  --theme-nav-bordure: #0284c7;
+  --theme-pied: #075985;
+  --theme-pied-texte: #e0f2fe;
+  --color-blue-500: #0ea5e9;
+  --color-blue-600: #0284c7;
+  --color-blue-700: #0369a1;
+}
+
+[data-theme="rouge"] {
+  --theme-fond: linear-gradient(180deg, #fff5f5 0%, #ffffff 100%);
+  --theme-texte: #3f0d12;
+  --theme-texte-doux: #881337;
+  --theme-nav: #9f1239;
+  --theme-nav-texte: #ffffff;
+  --theme-nav-bordure: #9f1239;
+  --theme-pied: #4c0519;
+  --theme-pied-texte: #fecdd3;
+  --color-blue-500: #e11d48;
+  --color-blue-600: #be123c;
+  --color-blue-700: #9f1239;
+}
+
+[data-theme="noel"] {
+  --theme-fond: linear-gradient(180deg, #fef6f6 0%, #ffffff 50%, #f0fdf4 100%);
+  --theme-texte: #14281d;
+  --theme-texte-doux: #166534;
+  --theme-nav: linear-gradient(90deg, #14532d 0%, #166534 60%, #991b1b 100%);
+  --theme-nav-texte: #ffffff;
+  --theme-nav-bordure: #14532d;
+  --theme-pied: #14532d;
+  --theme-pied-texte: #dcfce7;
+  --color-blue-500: #ef4444;
+  --color-blue-600: #dc2626;
+  --color-blue-700: #b91c1c;
+}
+
+[data-theme="fete"] {
+  --theme-fond: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+  --theme-texte: #451a03;
+  --theme-texte-doux: #92400e;
+  --theme-nav: linear-gradient(90deg, #78350f 0%, #92400e 100%);
+  --theme-nav-texte: #fef3c7;
+  --theme-nav-bordure: #78350f;
+  --theme-pied: #451a03;
+  --theme-pied-texte: #fde68a;
+  --color-blue-500: #f59e0b;
+  --color-blue-600: #d97706;
+  --color-blue-700: #b45309;
+}
+
+/* Fond des pages, barre de menu et pied de page aux couleurs du theme. */
+.page-theme {
+  background: var(--theme-fond);
+  color: var(--theme-texte);
+}
+.nav-theme {
+  background: var(--theme-nav);
+  color: var(--theme-nav-texte);
+  border-bottom: 1px solid var(--theme-nav-bordure);
+}
+.pied-theme {
+  background: var(--theme-pied);
+  color: var(--theme-pied-texte);
+}
+.texte-doux {
+  color: var(--theme-texte-doux);
+}
+
+/* Theme Noel : flocons de neige (decoratifs, jamais devant un clic). */
+@keyframes h360-neige {
+  from { transform: translateY(-10vh) translateX(0); }
+  to { transform: translateY(110vh) translateX(4vw); }
+}
+.flocon {
+  position: fixed;
+  top: 0;
+  z-index: 40;
+  pointer-events: none;
+  color: #ffffff;
+  text-shadow: 0 0 4px rgb(15 23 42 / 0.35);
+  animation: h360-neige linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flocon { display: none; }
+}
+
+/* Themes sombres : les textes gris poses directement sur le fond (hors cartes et
+   pastilles colorees) prennent la couleur de texte du theme, pour rester lisibles. */
+:is([data-theme="sombre"], [data-theme="bleu_nuit"]) .page-theme :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-slate-700):not([class*="bg-"]):not([class*="bg-"] *) {
+  color: var(--theme-texte-doux);
+}
+:is([data-theme="sombre"], [data-theme="bleu_nuit"]) .page-theme :is(.text-slate-800, .text-slate-900):not([class*="bg-"]):not([class*="bg-"] *) {
+  color: var(--theme-texte);
 }

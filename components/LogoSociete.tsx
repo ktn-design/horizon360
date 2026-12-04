@@ -6,7 +6,7 @@ export default function LogoSociete({ nom, logoUrl, taille }: { nom: string; log
   const dimensions = { petit: "h-10 w-10 rounded-lg p-1", moyen: "h-24 w-24 rounded-2xl p-3", grand: "h-28 w-28 rounded-2xl p-3 sm:h-36 sm:w-36" }[taille];
   if (logoUrl) {
     return (
-      <div className={dimensions + " flex shrink-0 items-center justify-center bg-white shadow-lg"}>
+      <div className={dimensions + " flex shrink-0 items-center justify-center bg-white shadow-lg text-slate-900"}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={imageOptimisee(logoUrl, 384)} alt={"Logo " + nom} loading="lazy" decoding="async" className="h-full w-full object-contain" />
       </div>

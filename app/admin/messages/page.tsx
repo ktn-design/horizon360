@@ -101,7 +101,7 @@ export default function MessagesAdminPage() {
     await chargerConversations();
   }
 
-  if (!charge) return <main className="min-h-screen bg-gradient-to-b from-slate-100 via-white to-sky-50 px-4 py-10 text-slate-900">Chargement...</main>;
+  if (!charge) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
   const nonLuesConversations = conversations.reduce((t, c) => t + c.nonLusAdmin, 0);
   const nonLusContact = messagesContact.filter((m) => !m.lu).length;
@@ -115,14 +115,14 @@ export default function MessagesAdminPage() {
   const format = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-slate-100 via-white to-sky-50 px-4 py-10 text-slate-900">
+    <main className="min-h-screen page-theme px-4 py-10">
       <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour au tableau de bord
       </Link>
 
       <h1 className="mb-6 text-3xl font-bold">Messages</h1>
 
-      <div className="mb-6 flex gap-1 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-1 sm:w-fit">
+      <div className="mb-6 flex gap-1 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-1 sm:w-fit text-slate-900">
         <BoutonOnglet actif={onglet === "conversations"} onClick={() => setOnglet("conversations")} compteur={nonLuesConversations}>
           Conversations clients ({conversations.length})
         </BoutonOnglet>
@@ -138,7 +138,7 @@ export default function MessagesAdminPage() {
       )}
 
       {onglet === "conversations" && (
-        <div className="grid h-[72vh] min-h-[30rem] grid-cols-1 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 md:grid-cols-[22rem_1fr]">
+        <div className="grid h-[72vh] min-h-[30rem] grid-cols-1 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 md:grid-cols-[22rem_1fr] text-slate-900">
           <div className={(conversationActive ? "hidden md:flex" : "flex") + " min-h-0 flex-col border-slate-200 md:border-r"}>
             <div className="flex flex-wrap gap-1 border-b border-slate-200 p-2">
               {([
@@ -235,7 +235,7 @@ export default function MessagesAdminPage() {
             personne, si elle a un compte avec cet email.
           </p>
           {messagesContact.map((msg) => (
-            <div key={msg.id} className={msg.lu ? "rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 opacity-60" : "rounded-xl border-l-4 border-blue-500 bg-white shadow-sm ring-1 ring-slate-200 p-5"}>
+            <div key={msg.id} className={msg.lu ? "rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 opacity-60 text-slate-900" : "rounded-xl border-l-4 border-blue-500 bg-white shadow-sm ring-1 ring-slate-200 p-5 text-slate-900"}>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold">{msg.nom}</p>
                 <div className="flex flex-wrap gap-2">

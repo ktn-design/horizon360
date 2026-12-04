@@ -15,48 +15,48 @@ export default function Navbar() {
   const nonLus = useNonLusClient(user);
 
   return (
-    <nav className="flex flex-wrap items-center justify-between gap-4 bg-slate-950 px-6 py-4 text-white">
-      <Link href="/" className="text-xl font-bold">
+    <nav className="nav-theme flex flex-wrap items-center justify-between gap-4 px-6 py-4 shadow-sm">
+      <Link href="/" className="text-xl font-bold tracking-tight">
         {t("accueil_titre")}
       </Link>
       <div className="flex flex-wrap items-center gap-6 text-sm">
-        <Link href="/maisons" className="hover:text-blue-400">{t("accueil_maisons")}</Link>
-        {HOTELS_VISIBLES && <Link href="/hotels" className="hover:text-blue-400">{t("accueil_hotels")}</Link>}
-        <Link href="/salles" className="hover:text-blue-400">{t("accueil_salles")}</Link>
-        <Link href="/societes" className="hover:text-blue-400">{t("nav_partenaires")}</Link>
-        <Link href="/recherche" className="hover:text-blue-400">{t("nav_recherche")}</Link>
-        <Link href="/contact" className="hover:text-blue-400">{t("nav_contact")}</Link>
+        <Link href="/maisons" className="font-medium opacity-90 transition hover:opacity-100 hover:underline underline-offset-4">{t("accueil_maisons")}</Link>
+        {HOTELS_VISIBLES && <Link href="/hotels" className="font-medium opacity-90 transition hover:opacity-100 hover:underline underline-offset-4">{t("accueil_hotels")}</Link>}
+        <Link href="/salles" className="font-medium opacity-90 transition hover:opacity-100 hover:underline underline-offset-4">{t("accueil_salles")}</Link>
+        <Link href="/societes" className="font-medium opacity-90 transition hover:opacity-100 hover:underline underline-offset-4">{t("nav_partenaires")}</Link>
+        <Link href="/recherche" className="font-medium opacity-90 transition hover:opacity-100 hover:underline underline-offset-4">{t("nav_recherche")}</Link>
+        <Link href="/contact" className="font-medium opacity-90 transition hover:opacity-100 hover:underline underline-offset-4">{t("nav_contact")}</Link>
 
         {user ? (
           <>
             <Link
               href={nonLus > 0 ? "/mon-compte?onglet=messages" : "/mon-compte"}
-              className="flex items-center gap-2 hover:text-blue-400"
+              className="flex items-center gap-2 font-medium opacity-90 transition hover:opacity-100 hover:underline underline-offset-4"
               aria-label={nonLus > 0 ? t("nav_mon_compte") + " (" + nonLus + ")" : undefined}
             >
               {t("nav_mon_compte")}
               {nonLus > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-bold text-white">{nonLus}</span>}
             </Link>
-            <button onClick={deconnexion} className="rounded-lg bg-slate-800 px-3 py-1 text-xs hover:bg-slate-700">
+            <button onClick={deconnexion} className="rounded-lg border border-current/25 px-3 py-1 text-xs transition hover:bg-current/10">
               Deconnexion
             </button>
           </>
         ) : (
-          <button onClick={() => setAfficherConnexion(true)} className="rounded-lg bg-blue-600 px-3 py-1 text-xs hover:bg-blue-700">
+          <button onClick={() => setAfficherConnexion(true)} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700">
             Se connecter
           </button>
         )}
 
-        <div className="flex overflow-hidden rounded-lg border border-slate-700">
+        <div className="flex overflow-hidden rounded-lg border border-current/25">
           <button
             onClick={() => changerLangue("fr")}
-            className={langue === "fr" ? "bg-blue-600 px-3 py-1 text-xs font-semibold" : "bg-slate-800 px-3 py-1 text-xs hover:bg-slate-700"}
+            className={langue === "fr" ? "bg-blue-600 px-3 py-1 text-xs font-semibold text-white" : "px-3 py-1 text-xs transition hover:bg-current/10"}
           >
             FR
           </button>
           <button
             onClick={() => changerLangue("en")}
-            className={langue === "en" ? "bg-blue-600 px-3 py-1 text-xs font-semibold" : "bg-slate-800 px-3 py-1 text-xs hover:bg-slate-700"}
+            className={langue === "en" ? "bg-blue-600 px-3 py-1 text-xs font-semibold text-white" : "px-3 py-1 text-xs transition hover:bg-current/10"}
           >
             EN
           </button>

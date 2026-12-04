@@ -234,13 +234,13 @@ export default function MonComptePage() {
   }
 
   if (chargement || (user && !charge)) {
-    return <main className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-amber-50 px-4 py-10 text-slate-900">{t("chargement")}</main>;
+    return <main className="min-h-screen page-theme px-4 py-10">{t("chargement")}</main>;
   }
 
   if (!user) {
     return (
-      <main className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-amber-50 px-4 py-10 text-slate-900">
-        <div className="mx-auto max-w-lg rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 p-8 text-center">
+      <main className="min-h-screen page-theme px-4 py-10">
+        <div className="mx-auto max-w-lg rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 p-8 text-center text-slate-900">
           <h1 className="mb-3 text-2xl font-bold">{t("ec_connexion_titre")}</h1>
           <p className="mb-6 text-slate-600">{t("ec_connexion_texte")}</p>
           <button onClick={() => setAfficherConnexion(true)} className="rounded-lg bg-blue-600 text-white px-6 py-3 font-semibold hover:bg-blue-700">
@@ -264,19 +264,18 @@ export default function MonComptePage() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-amber-50 px-4 py-10 text-slate-900">
+    <main className="min-h-screen page-theme px-4 py-10">
       <div className="mx-auto max-w-5xl">
-        <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 p-6 text-white shadow-lg sm:p-8">
+        <div className="relative mb-6 overflow-hidden rounded-3xl bg-blue-600 p-6 text-white shadow-lg sm:p-8">
           <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
-          <div className="pointer-events-none absolute -bottom-12 right-24 h-32 w-32 rounded-full bg-amber-300/20" />
           <h1 className="relative text-3xl font-bold">
             {t("ec_bonjour")}
             {prenom ? " " + prenom : ""} 👋
           </h1>
-          <p className="relative mt-1 text-blue-100">{t("ec_sous_titre")}</p>
+          <p className="relative mt-1 text-white/85">{t("ec_sous_titre")}</p>
         </div>
 
-        <div role="tablist" className="mb-8 flex gap-1 overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-1">
+        <div role="tablist" className="mb-8 flex gap-1 overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-1 text-slate-900">
           {ONGLETS.map((o) => (
             <button
               key={o}
@@ -300,7 +299,7 @@ export default function MonComptePage() {
         {/* ------------------------------ Apercu ------------------------------ */}
         {onglet === "apercu" && (
           <div className="space-y-6">
-            <section className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 p-6">
+            <section className="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
               <h2 className="mb-4 text-lg font-semibold">{t("ec_rappels")}</h2>
               <div className="space-y-3">
                 {prochaine && (
@@ -319,10 +318,10 @@ export default function MonComptePage() {
                 {nonLus > 0 && (
                   <button
                     onClick={() => changerOnglet("messages")}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500 text-white/10 p-4 text-left hover:bg-rose-500/20"
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-blue-600/30 bg-blue-600/10 p-4 text-left hover:bg-blue-600/15"
                   >
                     <span>{t("ec_nouveaux_messages").replace("{n}", String(nonLus))}</span>
-                    <span className="text-sm font-semibold text-rose-700">{t("ec_voir")}</span>
+                    <span className="text-sm font-semibold text-blue-700">{t("ec_voir")}</span>
                   </button>
                 )}
                 {enAttente > 0 && (
@@ -339,9 +338,9 @@ export default function MonComptePage() {
             </section>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <CarteChiffre couleur="from-sky-500 to-blue-600" valeur={aVenir.length} libelle={t("ec_stat_reservations")} onClick={() => changerOnglet("reservations")} />
-              <CarteChiffre couleur="from-rose-500 to-pink-600" valeur={favoris.length} libelle={t("ec_stat_favoris")} onClick={() => changerOnglet("favoris")} />
-              <CarteChiffre couleur="from-emerald-500 to-teal-600" valeur={conversations.length} libelle={t("ec_stat_messages")} onClick={() => changerOnglet("messages")} />
+              <CarteChiffre valeur={aVenir.length} libelle={t("ec_stat_reservations")} onClick={() => changerOnglet("reservations")} />
+              <CarteChiffre valeur={favoris.length} libelle={t("ec_stat_favoris")} onClick={() => changerOnglet("favoris")} />
+              <CarteChiffre valeur={conversations.length} libelle={t("ec_stat_messages")} onClick={() => changerOnglet("messages")} />
             </div>
 
             {favoris.length > 0 && (
@@ -390,7 +389,7 @@ export default function MonComptePage() {
                     </h2>
                     <div className="space-y-3">
                       {groupe.liste.map((r) => (
-                        <div key={r.id} className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5">
+                        <div key={r.id} className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 text-slate-900">
                           <div className="mb-2 flex flex-wrap items-center gap-2">
                             <span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{libelleType(r.typeBien)}</span>
                             <span className={classeStatut(r.statut)}>{libelleStatut(r.statut)}</span>
@@ -474,11 +473,11 @@ export default function MonComptePage() {
   );
 }
 
-function CarteChiffre({ valeur, libelle, couleur, onClick }: { valeur: number; libelle: string; couleur: string; onClick: () => void }) {
+function CarteChiffre({ valeur, libelle, onClick }: { valeur: number; libelle: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={"rounded-2xl bg-gradient-to-br p-5 text-left text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg " + couleur}>
-      <p className="text-3xl font-bold">{valeur}</p>
-      <p className="mt-1 text-sm text-white/85">{libelle}</p>
+    <button onClick={onClick} className="rounded-2xl border-l-4 border-blue-600 bg-white p-5 text-left text-slate-900 shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:shadow-md">
+      <p className="text-3xl font-bold text-blue-600">{valeur}</p>
+      <p className="mt-1 text-sm text-slate-500">{libelle}</p>
     </button>
   );
 }
@@ -492,7 +491,7 @@ function CarteFavori({ favori, libelleType, indisponible }: { favori: FavoriAffi
     );
   }
   return (
-    <Link href={lienBien(favori.typeBien, favori.bienId)} className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50">
+    <Link href={lienBien(favori.typeBien, favori.bienId)} className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 text-slate-900">
       <div className="aspect-video bg-slate-100">
         {favori.photo && (
           <img src={imageOptimisee(favori.photo, 640)} alt={favori.titre} loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -530,7 +529,7 @@ function EspaceMessages({
   const formatDate = new Intl.DateTimeFormat(langue === "en" ? "en-CA" : "fr-CA", { day: "numeric", month: "short" });
 
   return (
-    <div className="grid h-[70vh] min-h-[28rem] grid-cols-1 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 md:grid-cols-[18rem_1fr]">
+    <div className="grid h-[70vh] min-h-[28rem] grid-cols-1 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 md:grid-cols-[18rem_1fr] text-slate-900">
       {/* Liste des conversations (sur telephone : cachee quand une conversation est ouverte) */}
       <div className={(detailOuvert ? "hidden md:flex" : "flex") + " min-h-0 flex-col border-slate-200 md:border-r"}>
         <div className="border-b border-slate-200 p-3">
@@ -701,7 +700,7 @@ function FormulaireProfil({
   }
 
   return (
-    <form onSubmit={enregistrer} className="max-w-md space-y-4 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 p-6">
+    <form onSubmit={enregistrer} className="max-w-md space-y-4 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
       <div>
         <label className="label text-slate-600">{t("ec_profil_email")}</label>
         <input value={email} disabled className="input opacity-70" />

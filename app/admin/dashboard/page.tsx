@@ -47,66 +47,66 @@ export default function DashboardPage() {
     getConversations().then((c) => setMessagesNonLus(c.reduce((t, x) => t + x.nonLusAdmin, 0)));
   }, [estPrincipal]);
 
-  if (!pret) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">Chargement...</main>;
+  if (!pret) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
   const aucuneSection = !voitMaisons && !voitHotels && !voitChambres && !voitSalles;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
       <h1 className="mb-8 text-3xl font-bold">Tableau de bord</h1>
 
       {refus && (
-        <p role="alert" className="mb-6 rounded-lg border border-yellow-500/60 bg-yellow-500/10 p-4 text-sm text-yellow-200">
+        <p role="alert" className="mb-6 rounded-lg border border-yellow-500/60 bg-yellow-500/10 p-4 text-sm text-amber-800">
           Vous n'avez pas acces a cette section. Demandez a l'administrateur principal de vous l'attribuer.
         </p>
       )}
 
       {aucuneSection && (
-        <p className="mb-6 rounded-lg bg-slate-800 p-4 text-sm text-slate-300">
+        <p className="mb-6 rounded-lg bg-white shadow-sm ring-1 ring-slate-200 p-4 text-sm text-slate-600">
           Aucune section ne vous est attribuee pour le moment. Contactez l'administrateur principal.
         </p>
       )}
 
       <div className="mb-10 flex flex-wrap gap-4">
         {voitMaisons && (
-          <Link href="/admin/maisons/nouveau" className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700">
+          <Link href="/admin/maisons/nouveau" className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700 text-white">
             + Ajouter une maison
           </Link>
         )}
         {voitHotels && (
-          <Link href="/admin/hotels/nouveau" className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700">
+          <Link href="/admin/hotels/nouveau" className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700 text-white">
             + Ajouter un hotel
           </Link>
         )}
         {voitSalles && (
-          <Link href="/admin/salles/nouveau" className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700">
+          <Link href="/admin/salles/nouveau" className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700 text-white">
             + Ajouter une salle
           </Link>
         )}
         {voitMaisons && (
-          <Link href="/admin/societes" className="rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
+          <Link href="/admin/societes" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
             Societes et immeubles
           </Link>
         )}
         {estPrincipal && (
           <>
-            <Link href="/admin/parametres" className="rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
+            <Link href="/admin/parametres" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Parametres du site
             </Link>
-            <Link href="/admin/messages" className="flex items-center gap-2 rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
+            <Link href="/admin/messages" className="flex items-center gap-2 rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Messages clients
-              {messagesNonLus > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs">{messagesNonLus}</span>}
+              {messagesNonLus > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs text-white">{messagesNonLus}</span>}
             </Link>
-            <Link href="/admin/reservations" className="rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
+            <Link href="/admin/reservations" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Reservations
             </Link>
-            <Link href="/admin/statistiques" className="rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
+            <Link href="/admin/statistiques" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Statistiques
             </Link>
-            <Link href="/admin/administrateurs" className="rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
+            <Link href="/admin/administrateurs" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Administrateurs
             </Link>
-            <Link href="/admin/journal" className="rounded-lg bg-slate-700 px-5 py-3 font-semibold hover:bg-slate-600">
+            <Link href="/admin/journal" className="rounded-lg bg-slate-100 px-5 py-3 font-semibold hover:bg-slate-300">
               Journal des actions
             </Link>
           </>
@@ -116,18 +116,18 @@ export default function DashboardPage() {
       {voitMaisons && (
         <>
           <h2 className="mb-4 text-xl font-semibold">Maisons ({maisons.length})</h2>
-          <div className="mb-10 overflow-hidden rounded-xl bg-slate-800">
+          <div className="mb-10 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
             {maisons.map((maison) => (
-              <div key={maison.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 p-4 last:border-none">
+              <div key={maison.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4 last:border-none">
                 <div>
                   <p className="font-semibold">{maison.titre}</p>
-                  <p className="text-sm text-slate-400">{maison.localisation.ville} - {maison.prix.toLocaleString("fr-CA")} dollars - {maison.statut}</p>
+                  <p className="text-sm text-slate-500">{maison.localisation.ville} - {maison.prix.toLocaleString("fr-CA")} dollars - {maison.statut}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Link href={"/admin/maisons/" + maison.id} className="rounded-lg bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600">
+                  <Link href={"/admin/maisons/" + maison.id} className="rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-300">
                     Modifier
                   </Link>
-                  <Link href={"/admin/maisons/" + maison.id + "/visite360"} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm hover:bg-emerald-700">
+                  <Link href={"/admin/maisons/" + maison.id + "/visite360"} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm hover:bg-emerald-700 text-white">
                     Visite 360
                   </Link>
                 </div>
@@ -140,26 +140,26 @@ export default function DashboardPage() {
       {(voitHotels || voitChambres) && (
         <>
           <h2 className="mb-4 text-xl font-semibold">Hotels ({hotels.length})</h2>
-          <div className="mb-10 overflow-hidden rounded-xl bg-slate-800">
+          <div className="mb-10 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
             {hotels.map((hotel) => (
-              <div key={hotel.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 p-4 last:border-none">
+              <div key={hotel.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4 last:border-none">
                 <div>
                   <p className="font-semibold">{hotel.titre}</p>
-                  <p className="text-sm text-slate-400">{hotel.localisation.ville} - {hotel.statut}</p>
+                  <p className="text-sm text-slate-500">{hotel.localisation.ville} - {hotel.statut}</p>
                 </div>
                 <div className="flex gap-2">
                   {voitHotels && (
                     <>
-                      <Link href={"/admin/hotels/" + hotel.id} className="rounded-lg bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600">
+                      <Link href={"/admin/hotels/" + hotel.id} className="rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-300">
                         Modifier
                       </Link>
-                      <Link href={"/admin/hotels/" + hotel.id + "/visite360"} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm hover:bg-emerald-700">
+                      <Link href={"/admin/hotels/" + hotel.id + "/visite360"} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm hover:bg-emerald-700 text-white">
                         Visite 360
                       </Link>
                     </>
                   )}
                   {voitChambres && (
-                    <Link href={"/admin/hotels/" + hotel.id + "/chambres"} className="rounded-lg bg-purple-600 px-3 py-2 text-sm hover:bg-purple-700">
+                    <Link href={"/admin/hotels/" + hotel.id + "/chambres"} className="rounded-lg bg-purple-600 px-3 py-2 text-sm hover:bg-purple-700 text-white">
                       Chambres
                     </Link>
                   )}
@@ -173,18 +173,18 @@ export default function DashboardPage() {
       {voitSalles && (
         <>
           <h2 className="mb-4 text-xl font-semibold">Salles ({salles.length})</h2>
-          <div className="overflow-hidden rounded-xl bg-slate-800">
+          <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
             {salles.map((salle) => (
-              <div key={salle.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 p-4 last:border-none">
+              <div key={salle.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4 last:border-none">
                 <div>
                   <p className="font-semibold">{salle.titre}</p>
-                  <p className="text-sm text-slate-400">{salle.localisation.ville} - {salle.prix.toLocaleString("fr-CA")} dollars - {salle.statut}</p>
+                  <p className="text-sm text-slate-500">{salle.localisation.ville} - {salle.prix.toLocaleString("fr-CA")} dollars - {salle.statut}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Link href={"/admin/salles/" + salle.id} className="rounded-lg bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600">
+                  <Link href={"/admin/salles/" + salle.id} className="rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-300">
                     Modifier
                   </Link>
-                  <Link href={"/admin/salles/" + salle.id + "/visite360"} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm hover:bg-emerald-700">
+                  <Link href={"/admin/salles/" + salle.id + "/visite360"} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm hover:bg-emerald-700 text-white">
                     Visite 360
                   </Link>
                 </div>

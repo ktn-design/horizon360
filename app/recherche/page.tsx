@@ -46,24 +46,24 @@ export default function RecherchePage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
       <h1 className="mb-8 text-3xl font-bold">{t("recherche_titre")}</h1>
 
-      <form onSubmit={handleRecherche} className="mb-10 flex flex-wrap gap-4 rounded-xl bg-slate-800 p-6">
+      <form onSubmit={handleRecherche} className="mb-10 flex flex-wrap gap-4 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
         <div>
-          <label className="label text-slate-300">{t("recherche_pays")}</label>
+          <label className="label text-slate-600">{t("recherche_pays")}</label>
           <SelectPays value={pays} onChange={setPays} className="input w-48" />
         </div>
         <div>
-          <label className="label text-slate-300">{t("recherche_province")}</label>
+          <label className="label text-slate-600">{t("recherche_province")}</label>
           <input value={province} onChange={(e) => setProvince(e.target.value)} className="input w-40" placeholder="Quebec" />
         </div>
         <div>
-          <label className="label text-slate-300">{t("recherche_ville")}</label>
+          <label className="label text-slate-600">{t("recherche_ville")}</label>
           <input value={ville} onChange={(e) => setVille(e.target.value)} className="input w-40" placeholder="Montreal" />
         </div>
         <div className="flex items-end">
-          <button type="submit" className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700">
+          <button type="submit" className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 text-white">
             {enCours ? t("recherche_en_cours") : t("recherche_bouton")}
           </button>
         </div>
@@ -74,10 +74,10 @@ export default function RecherchePage() {
           <h2 className="mb-4 text-xl font-semibold">{t("accueil_maisons")} ({resultatsMaisons.length})</h2>
           <div className="mb-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {resultatsMaisons.map((maison) => (
-              <Link key={maison.id} href={"/maisons/" + maison.id} className="rounded-xl bg-slate-800 p-5 hover:bg-slate-700">
+              <Link key={maison.id} href={"/maisons/" + maison.id} className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 hover:bg-slate-100 text-slate-900">
                 <h3 className="mb-1 font-semibold">{maison.titre}</h3>
-                <p className="text-sm text-slate-300">{maison.localisation.ville}, {maison.localisation.province}, {maison.localisation.pays}</p>
-                <p className="mt-2 font-bold text-emerald-400">{maison.prix.toLocaleString("fr-CA")} $</p>
+                <p className="text-sm text-slate-600">{maison.localisation.ville}, {maison.localisation.province}, {maison.localisation.pays}</p>
+                <p className="mt-2 font-bold text-emerald-600">{maison.prix.toLocaleString("fr-CA")} $</p>
               </Link>
             ))}
           </div>
@@ -87,10 +87,10 @@ export default function RecherchePage() {
               <h2 className="mb-4 text-xl font-semibold">{t("accueil_hotels")} ({resultatsHotels.length})</h2>
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {resultatsHotels.map((hotel) => (
-                  <Link key={hotel.id} href={"/hotels/" + hotel.id} className="rounded-xl bg-slate-800 p-5 hover:bg-slate-700">
+                  <Link key={hotel.id} href={"/hotels/" + hotel.id} className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 hover:bg-slate-100 text-slate-900">
                     <h3 className="mb-1 font-semibold">{hotel.titre}</h3>
-                    <p className="text-sm text-slate-300">{hotel.localisation.ville}, {hotel.localisation.province}, {hotel.localisation.pays}</p>
-                    <p className="mt-2 text-sm font-semibold text-blue-400">{t("hotels_voir_chambres")} →</p>
+                    <p className="text-sm text-slate-600">{hotel.localisation.ville}, {hotel.localisation.province}, {hotel.localisation.pays}</p>
+                    <p className="mt-2 text-sm font-semibold text-blue-600">{t("hotels_voir_chambres")} →</p>
                   </Link>
                 ))}
               </div>
@@ -98,7 +98,7 @@ export default function RecherchePage() {
           )}
 
           {resultatsMaisons.length === 0 && resultatsHotels.length === 0 && (
-            <p className="text-slate-400">{t("recherche_aucun_resultat")}</p>
+            <p className="text-slate-500">{t("recherche_aucun_resultat")}</p>
           )}
         </>
       )}

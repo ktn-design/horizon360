@@ -67,23 +67,23 @@ export default function ApiPmsHotelPage({ params }: { params: Promise<{ id: stri
     setEnCours(false);
   }
 
-  if (!charge) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">Chargement...</main>;
+  if (!charge) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
-      <Link href={"/admin/hotels/" + hotelId} className="mb-6 inline-block text-slate-400 hover:text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
+      <Link href={"/admin/hotels/" + hotelId} className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour a la fiche de l'hotel
       </Link>
 
       <h1 className="mb-2 text-3xl font-bold">Connexion API partenaire (PMS)</h1>
-      <p className="mb-8 text-slate-400">
+      <p className="mb-8 text-slate-500">
         {nomHotel} — configure ici les acces au systeme de gestion hoteliere (PMS) de cet hotel partenaire.
         Ces informations serviront plus tard a synchroniser automatiquement les disponibilites et les reservations.
       </p>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
         <div>
-          <label className="label text-slate-300">Systeme PMS</label>
+          <label className="label text-slate-600">Systeme PMS</label>
           <input
             value={form.nomSystemePms}
             onChange={(e) => champ("nomSystemePms", e.target.value)}
@@ -93,7 +93,7 @@ export default function ApiPmsHotelPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <div>
-          <label className="label text-slate-300">URL de l'API</label>
+          <label className="label text-slate-600">URL de l'API</label>
           <input
             value={form.urlApi}
             onChange={(e) => champ("urlApi", e.target.value)}
@@ -103,7 +103,7 @@ export default function ApiPmsHotelPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <div>
-          <label className="label text-slate-300">Cle API</label>
+          <label className="label text-slate-600">Cle API</label>
           <ChampMotDePasse
             value={form.cleApi}
             onChange={(e) => champ("cleApi", e.target.value)}
@@ -112,16 +112,16 @@ export default function ApiPmsHotelPage({ params }: { params: Promise<{ id: stri
           />
         </div>
 
-        <label className="flex items-center gap-2 rounded-lg bg-slate-800 p-3 text-sm">
+        <label className="flex items-center gap-2 rounded-lg bg-white shadow-sm ring-1 ring-slate-200 p-3 text-sm text-slate-900">
           <input type="checkbox" checked={form.actif} onChange={(e) => champ("actif", e.target.checked)} />
           Connexion active
         </label>
 
         <div className="flex items-center gap-4">
-          <button type="submit" disabled={enCours} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-70">
+          <button type="submit" disabled={enCours} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-70 text-white">
             {enCours ? "Enregistrement..." : "Enregistrer"}
           </button>
-          {enregistre && <p className="text-sm text-emerald-400">Enregistre.</p>}
+          {enregistre && <p className="text-sm text-emerald-600">Enregistre.</p>}
         </div>
       </form>
     </main>

@@ -3,6 +3,7 @@ import { Maison, Hotel, Salle, ParametresSite, Societe, Immeuble, Panorama360, E
 import { ExtraChoisi } from "./prix";
 import { messageErreurBase } from "./erreurs";
 import { normaliserPays } from "./pays";
+import { THEME_PAR_DEFAUT, themeValide } from "./themes";
 
 // Apres une modification dans l'admin : vide le cache des pages publiques (app/api/revalider)
 // pour que les visiteurs voient le changement tout de suite. Sans effet cote serveur.
@@ -423,6 +424,29 @@ export async function getParametres(): Promise<ParametresSite> {
     couleurBoutonHotels: data.couleur_bouton_hotels || "#2563eb",
     couleurBoutonSalles: data.couleur_bouton_salles || "#2563eb",
   };
+}
+
+// Theme du site (lib/themes.ts). Colonne ajoutee par 20261208_themes.sql : tant qu'elle
+// n'existe pas, le theme clair par defaut est utilise.
+export async function getTheme(): Promise<string> {
+  try {
+    const { data, error } = await supabase.from("parametres_site").select("theme").eq("id", 1).single();
+    if (error || !data) return THEME_PAR_DEFAUT;
+    return themeValide(data.theme);
+  } catch {
+    return THEME_PAR_DEFAUT;
+  }
+}
+
+export async function sauvegarderTheme(theme: string) {
+  const { error } = await supabase.from("parametres_site").update({ theme: themeValide(theme) }).eq("id", 1);
+  if (error) {
+    if (/theme/.test(error.message) && /column|colonne/i.test(error.message)) {
+      throw new Error("Appliquez d'abord la migration 20261208_themes.sql dans Supabase (SQL Editor).");
+    }
+    throw new Error(messageErreurBase(error, "le theme"));
+  }
+  rafraichirSitePublic();
 }
 
 export async function sauvegarderParametres(parametres: ParametresSite) {

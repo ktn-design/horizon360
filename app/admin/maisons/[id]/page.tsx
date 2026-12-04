@@ -166,10 +166,10 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
     }
   }
 
-  if (!charge) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">Chargement...</main>;
+  if (!charge) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
       <h1 className="mb-8 text-3xl font-bold">Modifier la maison</h1>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
@@ -248,9 +248,9 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
         />
 
         <div>
-          <label className="mb-2 block text-sm text-slate-300">Photos</label>
+          <label className="mb-2 block text-sm text-slate-600">Photos</label>
           <input type="file" accept="image/*" multiple onChange={handlePhotos} className="input" />
-          {enCours && <p className="mt-2 text-sm text-blue-400">Envoi des photos en cours...</p>}
+          {enCours && <p className="mt-2 text-sm text-blue-600">Envoi des photos en cours...</p>}
 
           {photos.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-3">
@@ -260,7 +260,7 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
                   <button
                     type="button"
                     onClick={() => supprimerPhoto(i)}
-                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold"
+                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white"
                   >
                     X
                   </button>
@@ -279,8 +279,8 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
           </Champ>
         </div>
 
-        <div className="rounded-xl bg-slate-800 p-5">
-          <label className="label text-slate-300">Immeuble (appartement d&apos;un projet de promoteur)</label>
+        <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 text-slate-900">
+          <label className="label text-slate-600">Immeuble (appartement d&apos;un projet de promoteur)</label>
           <select value={immeubleId} onChange={(e) => setImmeubleId(e.target.value)} className="input">
             <option value="">Aucun (maison independante)</option>
             {immeubles.map((im) => (
@@ -292,10 +292,10 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
         <EditeurMaquette3D url={maquette3dUrl} onChange={setMaquette3dUrl} />
 
         <div className="flex gap-4">
-          <button type="submit" className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700">
+          <button type="submit" className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 text-white">
             Enregistrer les modifications
           </button>
-          <button type="button" onClick={handleSupprimer} className="rounded-lg bg-red-600 px-6 py-3 font-semibold hover:bg-red-700">
+          <button type="button" onClick={handleSupprimer} className="rounded-lg bg-red-600 px-6 py-3 font-semibold hover:bg-red-700 text-white">
             Supprimer
           </button>
         </div>
@@ -307,7 +307,7 @@ export default function ModifierMaisonPage({ params }: { params: Promise<{ id: s
 function Champ({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="label text-slate-300">{label}</label>
+      <label className="label text-slate-600">{label}</label>
       {children}
     </div>
   );
@@ -315,7 +315,7 @@ function Champ({ label, children }: { label: string; children: React.ReactNode }
 
 function Case({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center gap-2 rounded-lg bg-slate-800 p-3 text-sm">
+    <label className="flex items-center gap-2 rounded-lg bg-white shadow-sm ring-1 ring-slate-200 p-3 text-sm text-slate-900">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>

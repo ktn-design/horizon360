@@ -7,6 +7,9 @@ import { LanguageProvider } from "@/lib/LanguageContext";
 import { AuthProvider } from "@/lib/AuthContext";
 import SplashScreen from "@/components/SplashScreen";
 import { HOTELS_VISIBLES } from "@/lib/fonctionnalites";
+import { getTheme } from "@/lib/store";
+import { themeParId } from "@/lib/themes";
+import Neige from "@/components/Neige";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,13 +28,16 @@ export const metadata: Metadata = {
     : "Visites virtuelles immersives de maisons et salles de fete",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Theme choisi par l'administrateur principal (Admin > Parametres). Rafraichi des qu'il
+  // est modifie (app/api/revalider vide le cache de tout le site).
+  const theme = themeParId(await getTheme());
   return (
-    <html lang="fr" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="fr" data-theme={theme.id} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
         {/* Ouvre la connexion a Supabase des le debut (connexion, reservations) : evite ~0,5 s plus tard. */}
         {process.env.NEXT_PUBLIC_SUPABASE_URL && (
@@ -40,6 +46,7 @@ export default function RootLayout({
       </head>
       <body className="h-full">
         <SplashScreen />
+        {theme.decoration === "neige" && <Neige />}
         <AuthProvider>
           <LanguageProvider>
             <Navbar />

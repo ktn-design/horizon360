@@ -58,9 +58,9 @@ export default function EditeurExtras({ type, extras, onChange }: EditeurExtrasP
   );
 
   return (
-    <div className="rounded-xl bg-slate-800 p-5">
+    <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 text-slate-900">
       <h3 className="text-lg font-semibold">{type === "chambre" ? "Options de la chambre" : "Extras payants"}</h3>
-      <p className="mb-4 text-sm text-slate-400">
+      <p className="mb-4 text-sm text-slate-500">
         {type === "chambre"
           ? "Options que le client peut cocher en reservant cette chambre (petit-dejeuner, piscine, kayak...). N'ajoutez que ce que l'hotel propose vraiment. "
           : "Options que le client peut ajouter a sa reservation. "}
@@ -71,9 +71,9 @@ export default function EditeurExtras({ type, extras, onChange }: EditeurExtrasP
       {extras.length > 0 && (
         <div className="mb-4 space-y-3">
           {extras.map((extra) => (
-            <div key={extra.id} className="grid grid-cols-12 items-end gap-2 rounded-lg bg-slate-900/60 p-3">
+            <div key={extra.id} className="grid grid-cols-12 items-end gap-2 rounded-lg bg-slate-100 p-3">
               <label className="col-span-12 sm:col-span-5">
-                <span className="mb-1 block text-xs text-slate-400">Nom</span>
+                <span className="mb-1 block text-xs text-slate-500">Nom</span>
                 <input
                   required
                   value={extra.nom}
@@ -83,7 +83,7 @@ export default function EditeurExtras({ type, extras, onChange }: EditeurExtrasP
                 />
               </label>
               <label className="col-span-5 sm:col-span-2">
-                <span className="mb-1 block text-xs text-slate-400">Prix ($)</span>
+                <span className="mb-1 block text-xs text-slate-500">Prix ($)</span>
                 <input
                   required
                   type="number"
@@ -95,7 +95,7 @@ export default function EditeurExtras({ type, extras, onChange }: EditeurExtrasP
                 />
               </label>
               <label className="col-span-7 sm:col-span-4">
-                <span className="mb-1 block text-xs text-slate-400">Facturation</span>
+                <span className="mb-1 block text-xs text-slate-500">Facturation</span>
                 <select
                   value={extra.facturation}
                   onChange={(e) => modifier(extra.id, { facturation: e.target.value as FacturationExtra })}
@@ -111,7 +111,7 @@ export default function EditeurExtras({ type, extras, onChange }: EditeurExtrasP
               <button
                 type="button"
                 onClick={() => supprimer(extra.id)}
-                className="col-span-12 rounded-lg bg-red-600/80 px-3 py-2 text-sm hover:bg-red-600 sm:col-span-1"
+                className="col-span-12 rounded-lg bg-red-600/80 px-3 py-2 text-sm hover:bg-red-600 sm:col-span-1 text-white"
                 aria-label={"Supprimer " + extra.nom}
               >
                 X
@@ -128,7 +128,7 @@ export default function EditeurExtras({ type, extras, onChange }: EditeurExtrasP
               key={s.nom}
               type="button"
               onClick={() => ajouter(s.nom, s.facturation)}
-              className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300 hover:border-blue-500 hover:text-white"
+              className="rounded-full border border-slate-300 px-3 py-1 text-xs text-slate-600 hover:border-blue-500 hover:text-slate-900"
             >
               + {s.nom}
             </button>
@@ -136,7 +136,7 @@ export default function EditeurExtras({ type, extras, onChange }: EditeurExtrasP
         </div>
       )}
 
-      <button type="button" onClick={() => ajouter()} className="rounded-lg bg-slate-700 px-4 py-2 text-sm hover:bg-slate-600">
+      <button type="button" onClick={() => ajouter()} className="rounded-lg bg-slate-100 px-4 py-2 text-sm hover:bg-slate-300">
         + Ajouter un extra personnalise
       </button>
     </div>

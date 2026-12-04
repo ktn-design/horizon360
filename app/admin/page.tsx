@@ -77,39 +77,39 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-900 px-4">
+    <main className="flex min-h-screen items-center justify-center page-theme px-4">
       <form
         onSubmit={handleConnexion}
-        className="w-full max-w-sm rounded-xl bg-slate-800 p-8"
+        className="w-full max-w-sm rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-8 text-slate-900"
       >
-        <h1 className="mb-6 text-center text-2xl font-bold text-white">
+        <h1 className="mb-6 text-center text-2xl font-bold text-slate-900">
           Administration Horizon 360
         </h1>
 
-        {info && <p className="mb-4 rounded-lg bg-slate-700 p-3 text-sm text-slate-200">{info}</p>}
+        {info && <p className="mb-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-700">{info}</p>}
 
-        <label className="mb-2 block text-sm text-slate-300">Email</label>
+        <label className="mb-2 block text-sm text-slate-600">Email</label>
         <input
           type="email"
           required
           autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mb-4 w-full rounded-lg bg-slate-700 px-4 py-3 text-white outline-none focus:ring-2 focus:ring-blue-500"
+          className="mb-4 w-full rounded-lg bg-slate-100 px-4 py-3 text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
         />
 
-        <label className="mb-2 block text-sm text-slate-300">Mot de passe</label>
+        <label className="mb-2 block text-sm text-slate-600">Mot de passe</label>
         <div className="mb-4">
           <ChampMotDePasse
             required
             autoComplete="current-password"
             value={motDePasse}
             onChange={(e) => setMotDePasse(e.target.value)}
-            className="w-full rounded-lg bg-slate-700 px-4 py-3 text-white outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg bg-slate-100 px-4 py-3 text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
-        {erreur && <p className="mb-4 text-sm text-red-400">{erreur}</p>}
+        {erreur && <p className="mb-4 text-sm text-red-600">{erreur}</p>}
 
         <button
           type="submit"

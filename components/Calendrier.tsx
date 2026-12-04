@@ -149,8 +149,8 @@ export default function Calendrier({
   if (mode === "periode") consigne = !debut || fin ? l.choisirArrivee : l.choisirDepart;
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-white text-slate-900 shadow-lg ring-1 ring-indigo-100">
-      <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-500 px-3 py-3 text-white">
+    <div className="overflow-hidden rounded-2xl bg-white text-slate-900 shadow-lg ring-1 ring-slate-200">
+      <div className="flex items-center justify-between gap-2 bg-blue-600 px-3 py-3 text-white">
         <BoutonNav libelle={l.precedent} disabled={!peutReculer} onClick={() => setPremierMois(new Date(premierMois.getFullYear(), premierMois.getMonth() - 1, 1))}>
           ‹
         </BoutonNav>
@@ -163,7 +163,7 @@ export default function Calendrier({
       <div className={"grid gap-6 p-4 " + (mois === 2 ? "sm:grid-cols-2" : "")}>
         {moisAffiches.map((m, index) => (
           <div key={m.toISOString()} className={index > 0 ? "hidden sm:block" : ""}>
-            <p className="mb-3 text-center font-bold capitalize text-indigo-900">{formatMois.format(m)}</p>
+            <p className="mb-3 text-center font-bold capitalize text-slate-900">{formatMois.format(m)}</p>
             <div className="grid grid-cols-7 gap-1 text-center">
               {nomsJours.map((n) => (
                 <span key={n} className="pb-1 text-[11px] font-semibold uppercase text-slate-400">
@@ -181,13 +181,13 @@ export default function Calendrier({
                 const dansPeriode = mode === "periode" && debut && finAffichee && cle > debut && cle < finAffichee;
                 const estAujourdhui = cle === aujourdhuiCle();
                 let classe = "relative flex h-11 items-center justify-center rounded-xl text-sm font-medium transition sm:h-12 ";
-                if (estDebut || estFin) classe += "bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-md ";
-                else if (dansPeriode) classe += "bg-indigo-100 text-indigo-900 ";
+                if (estDebut || estFin) classe += "bg-blue-600 text-white shadow-md ";
+                else if (dansPeriode) classe += "bg-blue-600/15 text-slate-900 ";
                 else if (desactive) classe += "cursor-not-allowed text-slate-300 ";
                 else if (etat === "partiel") classe += "bg-amber-50 text-amber-900 hover:bg-amber-100 ";
-                else classe += "text-slate-800 hover:bg-indigo-50 ";
+                else classe += "text-slate-800 hover:bg-blue-600/10 ";
                 if (etat === "complet" && !estDebut && !estFin) classe += "line-through ";
-                if (estAujourdhui && !estDebut && !estFin) classe += "ring-2 ring-sky-400 ";
+                if (estAujourdhui && !estDebut && !estFin) classe += "ring-2 ring-blue-500 ";
                 return (
                   <button
                     key={cle}
@@ -214,14 +214,14 @@ export default function Calendrier({
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3">
         <div className="flex flex-wrap gap-3 text-xs text-slate-600">
-          <Legende couleur="bg-gradient-to-br from-indigo-600 to-blue-600" texte={l.selection} />
-          <Legende couleur="bg-white ring-1 ring-slate-300" texte={l.libre} />
+          <Legende couleur="bg-blue-600" texte={l.selection} />
+          <Legende couleur="bg-white ring-1 ring-slate-300 text-slate-900" texte={l.libre} />
           <Legende couleur="bg-amber-400" texte={l.partiel} />
           <Legende couleur="bg-slate-200" texte={l.complet} barre />
         </div>
         <div className="flex items-center gap-3 text-sm">
           {debut && (
-            <span className="font-semibold text-indigo-900">
+            <span className="font-semibold text-slate-900">
               {mode === "periode" && fin
                 ? formatCourt(debut, locale) + " → " + formatCourt(fin, locale) + " · " + nuits + " " + (nuits > 1 ? l.nuits : l.nuit)
                 : formatLong.format(dateDepuisCle(debut))}
@@ -261,7 +261,7 @@ function BoutonNav({ libelle, disabled, onClick, children }: { libelle: string; 
       disabled={disabled}
       aria-label={libelle}
       title={libelle}
-      className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-2xl leading-none transition hover:bg-white/30 disabled:opacity-30"
+      className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-2xl leading-none text-white transition hover:bg-white/30 disabled:opacity-30"
     >
       {children}
     </button>

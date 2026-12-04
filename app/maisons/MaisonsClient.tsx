@@ -78,7 +78,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
 
   const styleFond = parametres?.imageMaisonsUrl
     ? {
-        backgroundImage: `linear-gradient(rgba(15,23,42,0.85), rgba(15,23,42,0.95)), url(${imageOptimisee(parametres.imageMaisonsUrl, 1200)})`,
+        backgroundImage: `linear-gradient(var(--theme-voile), var(--theme-voile)), url(${imageOptimisee(parametres.imageMaisonsUrl, 1200)})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundAttachment: "fixed",
@@ -86,11 +86,11 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
     : {};
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white" style={styleFond}>
+    <main className="min-h-screen page-theme px-4 py-10" style={styleFond}>
       <h1 className="mb-8 text-3xl font-bold">{t("maisons_titre")}</h1>
 
-      <form onSubmit={handleRechercheIA} className="mb-6 rounded-xl bg-purple-900/30 border border-purple-700 p-6">
-        <label className="mb-2 block text-sm font-semibold text-purple-300">{t("ia_titre")}</label>
+      <form onSubmit={handleRechercheIA} className="mb-6 rounded-xl bg-purple-50 border border-purple-200 p-6">
+        <label className="mb-2 block text-sm font-semibold text-purple-700">{t("ia_titre")}</label>
         <div className="flex flex-wrap gap-3">
           <input
             value={rechercheIA}
@@ -99,7 +99,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
             className="input flex-1"
             disabled={enCoursIA}
           />
-          <button type="submit" disabled={enCoursIA} className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold hover:bg-purple-700 disabled:opacity-70">
+          <button type="submit" disabled={enCoursIA} className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold hover:bg-purple-700 disabled:opacity-70 text-white">
             {enCoursIA && (
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
             )}
@@ -107,22 +107,22 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
           </button>
         </div>
         {messageIA && (
-          <p className="mt-2 text-sm text-yellow-400">{messageIA}</p>
+          <p className="mt-2 text-sm text-amber-500">{messageIA}</p>
         )}
         {(filtreVille || filtreQuartier || prixMinIA > 0) && !messageIA && (
-          <p className="mt-2 text-xs text-purple-300">
+          <p className="mt-2 text-xs text-purple-700">
             {t("ia_filtres_appliques")} {filtreVille && t("ia_ville") + " " + filtreVille + " "} {filtreQuartier && t("ia_quartier") + " " + filtreQuartier + " "} {prixMinIA > 0 && t("ia_prix_min") + " " + prixMinIA.toLocaleString("fr-CA") + "$"}
           </p>
         )}
       </form>
 
-      <div className="mb-10 flex flex-wrap gap-4 rounded-xl bg-slate-800/90 p-6">
+      <div className="mb-10 flex flex-wrap gap-4 rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
         <div>
-          <label className="label text-slate-300">{t("maisons_type")}</label>
+          <label className="label text-slate-600">{t("maisons_type")}</label>
           <select
             value={transactionFiltre}
             onChange={(e) => setTransactionFiltre(e.target.value)}
-            className="rounded bg-slate-700 px-3 py-2"
+            className="rounded bg-slate-100 px-3 py-2"
           >
             <option value="toutes">{t("maisons_toutes")}</option>
             <option value="vente">{t("maisons_vente")}</option>
@@ -132,7 +132,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
         </div>
 
         <div>
-          <label className="label text-slate-300">
+          <label className="label text-slate-600">
             {t("maisons_prix_max")} : {(prixMax ?? plafond).toLocaleString("fr-CA")} $
           </label>
           <input
@@ -147,7 +147,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
         </div>
 
         <div>
-          <label className="label text-slate-300">
+          <label className="label text-slate-600">
             {t("maisons_chambres_min")} : {chambresMin}
           </label>
           <input
@@ -165,7 +165,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
             <button
               type="button"
               onClick={() => { setFiltreVille(""); setFiltreQuartier(""); setPrixMinIA(0); setMessageIA(""); }}
-              className="rounded-lg bg-slate-700 px-4 py-2 text-sm hover:bg-slate-600"
+              className="rounded-lg bg-slate-100 px-4 py-2 text-sm hover:bg-slate-300"
             >
               {t("ia_effacer")}
             </button>
@@ -174,7 +174,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
       </div>
 
       {maisons.some((b) => (b.equipements || []).length > 0) && (
-        <div className="-mt-6 mb-10 rounded-xl bg-slate-800/90 p-5">
+        <div className="-mt-6 mb-10 rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 p-5 text-slate-900">
           <FiltreEquipements
             disponibles={maisons.flatMap((b) => b.equipements || [])}
             choisis={filtreEquipements}
@@ -190,9 +190,9 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
           <Link
             key={maison.id}
             href={"/maisons/" + maison.id}
-            className="overflow-hidden rounded-xl bg-slate-800/90 transition hover:bg-slate-700/90"
+            className="overflow-hidden rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 transition hover:bg-white text-slate-900"
           >
-            <div className="aspect-video w-full overflow-hidden bg-slate-700">
+            <div className="aspect-video w-full overflow-hidden bg-slate-100">
               {maison.photos.length > 0 ? (
                 <img src={imageOptimisee(maison.photos[0], 640)} alt={maison.titre} loading="lazy" decoding="async" className="h-full w-full object-cover" />
               ) : (
@@ -201,23 +201,23 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
             </div>
             <div className="p-5">
               <h2 className="mb-2 text-xl font-semibold">{maison.titre}</h2>
-              <p className="mb-1 text-slate-300">
+              <p className="mb-1 text-slate-600">
                 {maison.localisation.ville}, {maison.localisation.province}
               </p>
-              <p className="mb-2 text-lg font-bold text-emerald-400">
+              <p className="mb-2 text-lg font-bold text-emerald-600">
                 {maison.prix.toLocaleString("fr-CA")} $
                 {maison.transaction === "location" && " " + t("fiche_mois")}
               </p>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-slate-500">
                 {maison.chambres} {t("maisons_ch")} - {maison.sallesDeBain} {t("maisons_sdb")} - {maison.superficie} m2
               </p>
               {maison.visiteVirtuelle && (
-                <span className="mt-3 inline-block rounded-full bg-blue-600 px-3 py-1 text-xs">
+                <span className="mt-3 inline-block rounded-full bg-blue-600 px-3 py-1 text-xs text-white">
                   {t("fiche_visite_virtuelle")}
                 </span>
               )}
               {maison.maquette3dUrl && (
-                <span className="ml-2 mt-3 inline-block rounded-full bg-purple-600 px-3 py-1 text-xs">{t("maquette_badge")}</span>
+                <span className="ml-2 mt-3 inline-block rounded-full bg-purple-600 px-3 py-1 text-xs text-white">{t("maquette_badge")}</span>
               )}
             </div>
           </Link>
@@ -225,7 +225,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
       </div>
 
       {maisonsFiltrees.length === 0 && (
-        <p className="mt-10 text-center text-slate-400">{t("maisons_aucun_resultat")}</p>
+        <p className="mt-10 text-center text-slate-500">{t("maisons_aucun_resultat")}</p>
       )}
     </main>
   );

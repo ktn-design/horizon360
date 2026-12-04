@@ -61,11 +61,11 @@ export default function ReservationsAdminPage() {
     }
   }
 
-  if (!charge) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">Chargement...</main>;
+  if (!charge) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
-      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-400 hover:text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
+      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour au tableau de bord
       </Link>
 
@@ -73,14 +73,14 @@ export default function ReservationsAdminPage() {
 
       <div className="space-y-4">
         {reservations.map((r) => (
-          <div key={r.id} className="rounded-xl bg-slate-800 p-5">
+          <div key={r.id} className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 text-slate-900">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span className="mr-2 rounded-full bg-slate-700 px-3 py-1 text-xs uppercase">{r.typeBien}</span>
+                <span className="mr-2 rounded-full bg-slate-100 px-3 py-1 text-xs uppercase">{r.typeBien}</span>
                 <span className={
-                  r.statut === "confirmee" ? "rounded-full bg-emerald-600 px-3 py-1 text-xs" :
-                  r.statut === "refusee" ? "rounded-full bg-red-600 px-3 py-1 text-xs" :
-                  "rounded-full bg-yellow-600 px-3 py-1 text-xs"
+                  r.statut === "confirmee" ? "rounded-full bg-emerald-600 px-3 py-1 text-xs text-white" :
+                  r.statut === "refusee" ? "rounded-full bg-red-600 px-3 py-1 text-xs text-white" :
+                  "rounded-full bg-yellow-600 px-3 py-1 text-xs text-white"
                 }>
                   {r.statut === "en_attente" ? "En attente" : r.statut === "confirmee" ? "Confirmee" : "Refusee"}
                 </span>
@@ -91,41 +91,41 @@ export default function ReservationsAdminPage() {
                     <button
                       onClick={() => handleConfirmer(r)}
                       disabled={enCoursConfirmation === r.id}
-                      className="rounded-lg bg-emerald-600 px-3 py-1 text-xs hover:bg-emerald-700 disabled:opacity-50"
+                      className="rounded-lg bg-emerald-600 px-3 py-1 text-xs hover:bg-emerald-700 disabled:opacity-50 text-white"
                     >
                       {enCoursConfirmation === r.id ? "Confirmation..." : "Confirmer"}
                     </button>
-                    <button onClick={() => handleRefuser(r)} className="rounded-lg bg-red-600 px-3 py-1 text-xs hover:bg-red-700">
+                    <button onClick={() => handleRefuser(r)} className="rounded-lg bg-red-600 px-3 py-1 text-xs hover:bg-red-700 text-white">
                       Refuser
                     </button>
                   </>
                 )}
-                <button onClick={() => handleSupprimer(r.id)} className="rounded-lg bg-slate-700 px-3 py-1 text-xs hover:bg-slate-600">
+                <button onClick={() => handleSupprimer(r.id)} className="rounded-lg bg-slate-100 px-3 py-1 text-xs hover:bg-slate-300">
                   Supprimer
                 </button>
               </div>
             </div>
 
             <p className="font-semibold">{r.nomClient}</p>
-            <p className="text-sm text-slate-400">{r.emailClient} - {r.telephoneClient}</p>
-            <p className="mt-2 text-sm text-slate-300">
+            <p className="text-sm text-slate-500">{r.emailClient} - {r.telephoneClient}</p>
+            <p className="mt-2 text-sm text-slate-600">
               Du {r.dateDebut} au {r.dateFin}
               {r.creneau && " - Creneau: " + (r.creneau === "matin" ? "Matin" : r.creneau === "apres_midi" ? "Apres-midi" : "Journee complete")}
             </p>
-            {r.nombrePersonnes && <p className="mt-1 text-sm text-slate-300">{r.nombrePersonnes} personne(s)</p>}
+            {r.nombrePersonnes && <p className="mt-1 text-sm text-slate-600">{r.nombrePersonnes} personne(s)</p>}
             {r.extras && r.extras.length > 0 && (
-              <p className="mt-1 text-sm text-slate-300">
+              <p className="mt-1 text-sm text-slate-600">
                 Extras : {r.extras.map((e) => e.nom + (e.quantite > 1 ? " x" + e.quantite : "") + " (" + e.total.toLocaleString("fr-CA") + " $)").join(", ")}
               </p>
             )}
-            {r.montant != null && <p className="mt-1 text-sm font-semibold text-emerald-400">Total : {r.montant.toLocaleString("fr-CA")} $</p>}
-            {r.message && <p className="mt-2 text-sm text-slate-400">Message : {r.message}</p>}
+            {r.montant != null && <p className="mt-1 text-sm font-semibold text-emerald-600">Total : {r.montant.toLocaleString("fr-CA")} $</p>}
+            {r.message && <p className="mt-2 text-sm text-slate-500">Message : {r.message}</p>}
             <p className="mt-2 text-xs text-slate-500">ID du bien : {r.bienId}</p>
           </div>
         ))}
       </div>
 
-      {reservations.length === 0 && <p className="text-slate-400">Aucune reservation pour l'instant.</p>}
+      {reservations.length === 0 && <p className="text-slate-500">Aucune reservation pour l'instant.</p>}
     </main>
   );
 }

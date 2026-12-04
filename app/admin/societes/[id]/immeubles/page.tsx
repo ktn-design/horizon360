@@ -87,53 +87,53 @@ export default function ImmeublesAdminPage({ params }: { params: Promise<{ id: s
     }
   }
 
-  if (!pret) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">Chargement...</main>;
+  if (!pret) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
-      <Link href="/admin/societes" className="mb-6 inline-block text-slate-400 hover:text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
+      <Link href="/admin/societes" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour aux societes
       </Link>
 
       <h1 className="mb-8 text-3xl font-bold">Immeubles de {nomSociete}</h1>
 
-      <form onSubmit={handleSubmit} className="mb-10 max-w-xl space-y-4 rounded-xl bg-slate-800 p-6">
+      <form onSubmit={handleSubmit} className="mb-10 max-w-xl space-y-4 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
         <h2 className="text-xl font-semibold">Ajouter un immeuble</h2>
 
         <div>
-          <label className="label text-slate-300">Nom de l'immeuble</label>
+          <label className="label text-slate-600">Nom de l'immeuble</label>
           <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" placeholder="Grace Tower" />
         </div>
 
         <div>
-          <label className="label text-slate-300">Description</label>
+          <label className="label text-slate-600">Description</label>
           <textarea value={form.description} onChange={(e) => champ("description", e.target.value)} className="input min-h-20" />
         </div>
 
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="label text-slate-300">Pays</label>
+            <label className="label text-slate-600">Pays</label>
             <SelectPays value={form.pays} onChange={(v) => champ("pays", v)} className="input" />
           </div>
           <div>
-            <label className="label text-slate-300">Province/Etat</label>
+            <label className="label text-slate-600">Province/Etat</label>
             <input required value={form.province} onChange={(e) => champ("province", e.target.value)} className="input" />
           </div>
           <div>
-            <label className="label text-slate-300">Ville</label>
+            <label className="label text-slate-600">Ville</label>
             <input required value={form.ville} onChange={(e) => champ("ville", e.target.value)} className="input" />
           </div>
         </div>
 
         <div>
-          <label className="label text-slate-300">Quartier (optionnel)</label>
+          <label className="label text-slate-600">Quartier (optionnel)</label>
           <input value={form.quartier} onChange={(e) => champ("quartier", e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="mb-2 block text-sm text-slate-300">Photos</label>
+          <label className="mb-2 block text-sm text-slate-600">Photos</label>
           <input type="file" accept="image/*" multiple onChange={handlePhotos} className="input" />
-          {enCours && <p className="mt-2 text-sm text-blue-400">Envoi en cours...</p>}
+          {enCours && <p className="mt-2 text-sm text-blue-600">Envoi en cours...</p>}
           {photos.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-3">
               {photos.map((photo, i) => (
@@ -143,7 +143,7 @@ export default function ImmeublesAdminPage({ params }: { params: Promise<{ id: s
           )}
         </div>
 
-        <button type="submit" className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700">
+        <button type="submit" className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 text-white">
           Ajouter l'immeuble
         </button>
       </form>
@@ -151,19 +151,19 @@ export default function ImmeublesAdminPage({ params }: { params: Promise<{ id: s
       <h2 className="mb-4 text-xl font-semibold">Immeubles existants ({immeubles.length})</h2>
       <div className="space-y-4">
         {immeubles.map((immeuble) => (
-          <div key={immeuble.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-800 p-5">
+          <div key={immeuble.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 text-slate-900">
             <div>
               <p className="font-semibold">{immeuble.nom}</p>
-              <p className="text-sm text-slate-400">{immeuble.localisation.ville}, {immeuble.localisation.province}</p>
+              <p className="text-sm text-slate-500">{immeuble.localisation.ville}, {immeuble.localisation.province}</p>
             </div>
             <div className="flex gap-2">
               <Link
                 href={"/admin/societes/" + societeId + "/immeubles/" + immeuble.id}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-700"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-700 text-white"
               >
                 Modifier (photos, maquette 3D, reperes)
               </Link>
-              <button onClick={() => handleSupprimer(immeuble.id)} className="rounded-lg bg-red-600 px-4 py-2 text-sm hover:bg-red-700">
+              <button onClick={() => handleSupprimer(immeuble.id)} className="rounded-lg bg-red-600 px-4 py-2 text-sm hover:bg-red-700 text-white">
                 Supprimer
               </button>
             </div>
@@ -171,7 +171,7 @@ export default function ImmeublesAdminPage({ params }: { params: Promise<{ id: s
         ))}
       </div>
 
-      {immeubles.length === 0 && <p className="text-slate-400">Aucun immeuble ajoute pour l'instant.</p>}
+      {immeubles.length === 0 && <p className="text-slate-500">Aucun immeuble ajoute pour l'instant.</p>}
     </main>
   );
 }

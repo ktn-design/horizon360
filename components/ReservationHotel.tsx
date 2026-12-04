@@ -197,9 +197,9 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
 
   if (envoye) {
     return (
-      <div className="rounded-xl bg-slate-800 p-6">
-        <p className="text-lg font-semibold text-emerald-400">{t("resa_envoyee_titre")}</p>
-        <p className="mt-2 text-slate-300">{t("resa_envoyee_texte")}</p>
+      <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
+        <p className="text-lg font-semibold text-emerald-600">{t("resa_envoyee_titre")}</p>
+        <p className="mt-2 text-slate-600">{t("resa_envoyee_texte")}</p>
       </div>
     );
   }
@@ -216,18 +216,18 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
   }
 
   return (
-    <div className="rounded-xl bg-slate-800 p-6">
+    <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
       <h3 className="mb-4 text-lg font-semibold">{t("resa_titre_hotel")}</h3>
 
       {!user && (
-        <p className="mb-4 rounded-lg bg-slate-700 p-3 text-sm text-slate-300">
+        <p className="mb-4 rounded-lg bg-slate-100 p-3 text-sm text-slate-600">
           {t("resa_connexion_requise")}
         </p>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <p className="label text-slate-300">
+          <p className="label text-slate-600">
             {t("resa_arrivee")} / {t("resa_depart")}
           </p>
           <Calendrier
@@ -245,12 +245,12 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
         </div>
 
         {!chambreIdFixe && chambres.length === 0 && (
-          <p className="rounded-lg bg-slate-700 p-3 text-sm text-slate-300">{t("resa_aucune_chambre")}</p>
+          <p className="rounded-lg bg-slate-100 p-3 text-sm text-slate-600">{t("resa_aucune_chambre")}</p>
         )}
 
         {!chambreIdFixe && chambres.length > 0 && (
           <div>
-            <label className="label text-slate-300">{t("resa_choisir_chambre")}</label>
+            <label className="label text-slate-600">{t("resa_choisir_chambre")}</label>
             <select
               required
               value={chambreId}
@@ -272,22 +272,22 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
         )}
 
         <div>
-          <label className="label text-slate-300">{t("resa_nom_complet")}</label>
+          <label className="label text-slate-600">{t("resa_nom_complet")}</label>
           <input required value={nom} onChange={(e) => setNom(e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="label text-slate-300">{t("resa_email")}</label>
+          <label className="label text-slate-600">{t("resa_email")}</label>
           <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="label text-slate-300">{t("resa_telephone")}</label>
+          <label className="label text-slate-600">{t("resa_telephone")}</label>
           <input required value={telephone} onChange={(e) => setTelephone(e.target.value)} className="input" />
         </div>
 
         <div>
-          <label className="label text-slate-300">{t("resa_message_optionnel")}</label>
+          <label className="label text-slate-600">{t("resa_message_optionnel")}</label>
           <textarea value={message} onChange={(e) => setMessage(e.target.value)} className="input min-h-20" />
         </div>
 
@@ -303,15 +303,15 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
         />
 
         <div>
-          <label className="mb-2 block text-sm text-slate-300">{t("resa_mode_paiement")}</label>
+          <label className="mb-2 block text-sm text-slate-600">{t("resa_mode_paiement")}</label>
           <div className="space-y-2">
             {PAIEMENT_EN_LIGNE_ACTIF && (
-              <label className="flex items-center gap-2 rounded-lg bg-slate-700 p-3 text-sm">
+              <label className="flex items-center gap-2 rounded-lg bg-slate-100 p-3 text-sm">
                 <input type="radio" name="modePaiement" value="carte" checked={modePaiement === "carte"} onChange={() => setModePaiement("carte")} />
                 {t("resa_payer_carte")}
               </label>
             )}
-            <label className="flex items-center gap-2 rounded-lg bg-slate-700 p-3 text-sm">
+            <label className="flex items-center gap-2 rounded-lg bg-slate-100 p-3 text-sm">
               <input type="radio" name="modePaiement" value="sur_place" checked={modePaiement === "sur_place"} onChange={() => setModePaiement("sur_place")} />
               {t("resa_payer_place")}
             </label>
@@ -319,14 +319,14 @@ export default function ReservationHotel({ hotelId, chambreIdFixe }: Reservation
         </div>
 
         {montant > 0 && (
-          <p className="text-sm text-slate-300">
-            {t("resa_prix_total")} : <span className="font-bold text-emerald-400">{montant.toLocaleString("fr-CA")} $</span>
+          <p className="text-sm text-slate-600">
+            {t("resa_prix_total")} : <span className="font-bold text-emerald-600">{montant.toLocaleString("fr-CA")} $</span>
           </p>
         )}
 
-        {erreur && <p className="text-sm text-red-400">{erreur}</p>}
+        {erreur && <p className="text-sm text-red-600">{erreur}</p>}
 
-        <button type="submit" disabled={enCours} className="w-full rounded-lg bg-blue-600 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50">
+        <button type="submit" disabled={enCours} className="w-full rounded-lg bg-blue-600 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50 text-white">
           {enCours
             ? modePaiement === "carte"
               ? t("resa_redirection_paiement")

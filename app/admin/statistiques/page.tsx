@@ -165,13 +165,13 @@ export default function StatistiquesPage() {
   const nbPays = new Set(filtrees.map((v) => v.pays).filter(Boolean)).size;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
-      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-400 hover:text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
+      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour au tableau de bord
       </Link>
 
       <h1 className="mb-2 text-3xl font-bold">Statistiques de visite</h1>
-      <p className="mb-6 text-sm text-slate-400">
+      <p className="mb-6 text-sm text-slate-500">
         <strong>Visiteurs uniques</strong> : nombre d&apos;appareils differents. <strong>Pages vues</strong> : chaque page ouverte compte.
         Les robots (Google, Microsoft...), les appareils des administrateurs et les rechargements rapides de la meme page ne sont
         pas comptes. Aucune adresse IP individuelle n&apos;est affichee ici.
@@ -183,7 +183,7 @@ export default function StatistiquesPage() {
           <button
             key={p.id}
             onClick={() => setPeriode(p.id)}
-            className={(periode === p.id ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700") + " rounded-lg px-4 py-2 text-sm font-semibold"}
+            className={(periode === p.id ? "bg-blue-600 text-white" : "bg-white shadow-sm ring-1 ring-slate-200 text-slate-600 hover:bg-slate-100") + " rounded-lg px-4 py-2 text-sm font-semibold"}
           >
             {p.libelle}
           </button>
@@ -191,11 +191,11 @@ export default function StatistiquesPage() {
       </div>
       {periode === "perso" && (
         <div className="mb-4 flex flex-wrap items-end gap-3">
-          <div className="text-sm text-slate-300">
+          <div className="text-sm text-slate-600">
             Du
             <ChampDate valeur={dateDebut} max={dateFin} onChange={setDateDebut} className="mt-1 w-56" />
           </div>
-          <div className="text-sm text-slate-300">
+          <div className="text-sm text-slate-600">
             Au
             <ChampDate valeur={dateFin} min={dateDebut} max={cleJour(new Date())} onChange={setDateFin} className="mt-1 w-56" />
           </div>
@@ -203,7 +203,7 @@ export default function StatistiquesPage() {
       )}
 
       {/* Filtres */}
-      <div className="mb-8 flex flex-wrap items-end gap-3 rounded-xl bg-slate-800 p-4">
+      <div className="mb-8 flex flex-wrap items-end gap-3 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-4 text-slate-900">
         <Filtre libelle="Page" valeur={filtrePage} onChange={setFiltrePage} options={pagesDispo.map((p) => [p, LIBELLES_PAGES[p] || p])} tous="Toutes les pages" />
         <Filtre
           libelle="Pays"
@@ -226,14 +226,14 @@ export default function StatistiquesPage() {
           />
         )}
         {aDesFiltres && (
-          <button onClick={effacerFiltres} className="rounded-lg bg-slate-700 px-4 py-2 text-sm hover:bg-slate-600">
+          <button onClick={effacerFiltres} className="rounded-lg bg-slate-100 px-4 py-2 text-sm hover:bg-slate-300">
             Effacer les filtres
           </button>
         )}
       </div>
 
       {enCours ? (
-        <p className="text-slate-400">Chargement des statistiques...</p>
+        <p className="text-slate-500">Chargement des statistiques...</p>
       ) : (
         <>
           <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -243,12 +243,12 @@ export default function StatistiquesPage() {
             {aDesSources ? <Chiffre libelle="Visiteurs via l'application" valeur={visiteursApplication} /> : <Chiffre libelle="Pays differents" valeur={nbPays} />}
           </div>
 
-          <div className="mb-8 rounded-xl bg-slate-800 p-6">
+          <div className="mb-8 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
             <h2 className="mb-4 text-lg font-semibold">{titreGraphique}</h2>
             <div className="flex h-40 items-end gap-1">
               {barres.map((b) => (
                 <div key={b.cle} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[10px] text-slate-400">{b.total > 0 && barres.length <= 31 ? b.total : ""}</span>
+                  <span className="text-[10px] text-slate-500">{b.total > 0 && barres.length <= 31 ? b.total : ""}</span>
                   <div
                     className="w-full rounded-t"
                     style={{ height: (b.total / maxBarre) * 100 + "%", minHeight: b.total > 0 ? "4px" : "0px", backgroundColor: BLEU }}
@@ -300,7 +300,7 @@ function Filtre({
   tous: string;
 }) {
   return (
-    <label className="text-sm text-slate-300">
+    <label className="text-sm text-slate-600">
       {libelle}
       <select value={valeur} onChange={(e) => onChange(e.target.value)} className="input mt-1 w-52">
         <option value="">{tous}</option>
@@ -316,8 +316,8 @@ function Filtre({
 
 function Chiffre({ libelle, valeur }: { libelle: string; valeur: number | string }) {
   return (
-    <div className="rounded-xl bg-slate-800 p-5">
-      <p className="text-sm text-slate-400">{libelle}</p>
+    <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 text-slate-900">
+      <p className="text-sm text-slate-500">{libelle}</p>
       <p className="mt-1 text-3xl font-bold">{typeof valeur === "number" ? valeur.toLocaleString("fr-CA") : valeur}</p>
     </div>
   );
@@ -327,17 +327,17 @@ function Chiffre({ libelle, valeur }: { libelle: string; valeur: number | string
 function Classement({ titre, lignes, onChoisir }: { titre: string; lignes: [string, string, number][]; onChoisir: (v: string) => void }) {
   const max = Math.max(1, ...lignes.map(([, , n]) => n));
   return (
-    <div className="rounded-xl bg-slate-800 p-6">
+    <div className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
       <h2 className="mb-4 text-lg font-semibold">{titre}</h2>
-      {lignes.length === 0 && <p className="text-sm text-slate-400">Aucune visite pour ces criteres.</p>}
+      {lignes.length === 0 && <p className="text-sm text-slate-500">Aucune visite pour ces criteres.</p>}
       <div className="space-y-3">
         {lignes.map(([cle, nom, n]) => (
           <button key={cle} onClick={() => onChoisir(cle)} className="block w-full text-left" title="Filtrer sur cette valeur">
             <div className="mb-1 flex items-center justify-between text-sm">
-              <span className="hover:text-blue-400">{nom}</span>
-              <span className="text-slate-400">{n.toLocaleString("fr-CA")}</span>
+              <span className="hover:text-blue-700">{nom}</span>
+              <span className="text-slate-500">{n.toLocaleString("fr-CA")}</span>
             </div>
-            <div className="h-2 w-full rounded-full bg-slate-700">
+            <div className="h-2 w-full rounded-full bg-slate-100">
               <div className="h-2 rounded-full" style={{ width: (n / max) * 100 + "%", backgroundColor: BLEU }} />
             </div>
           </button>

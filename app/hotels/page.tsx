@@ -78,21 +78,21 @@ export default function HotelsPage() {
 
   const styleFond = parametres?.imageHotelsUrl
     ? {
-        backgroundImage: `linear-gradient(rgba(15,23,42,0.85), rgba(15,23,42,0.95)), url(${imageOptimisee(parametres.imageHotelsUrl, 1200)})`,
+        backgroundImage: `linear-gradient(var(--theme-voile), var(--theme-voile)), url(${imageOptimisee(parametres.imageHotelsUrl, 1200)})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundAttachment: "fixed",
       }
     : {};
 
-  if (!charge) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">{t("chargement")}</main>;
+  if (!charge) return <main className="min-h-screen page-theme px-4 py-10">{t("chargement")}</main>;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white" style={styleFond}>
+    <main className="min-h-screen page-theme px-4 py-10" style={styleFond}>
       <h1 className="mb-8 text-3xl font-bold">{t("hotels_titre")}</h1>
 
-      <form onSubmit={handleRechercheIA} className="mb-6 rounded-xl bg-purple-900/30 border border-purple-700 p-6">
-        <label className="mb-2 block text-sm font-semibold text-purple-300">{t("ia_titre")}</label>
+      <form onSubmit={handleRechercheIA} className="mb-6 rounded-xl bg-purple-50 border border-purple-200 p-6">
+        <label className="mb-2 block text-sm font-semibold text-purple-700">{t("ia_titre")}</label>
         <div className="flex flex-wrap gap-3">
           <input
             value={rechercheIA}
@@ -101,7 +101,7 @@ export default function HotelsPage() {
             className="input flex-1"
             disabled={enCoursIA}
           />
-          <button type="submit" disabled={enCoursIA} className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold hover:bg-purple-700 disabled:opacity-70">
+          <button type="submit" disabled={enCoursIA} className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold hover:bg-purple-700 disabled:opacity-70 text-white">
             {enCoursIA && (
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
             )}
@@ -109,10 +109,10 @@ export default function HotelsPage() {
           </button>
         </div>
         {messageIA && (
-          <p className="mt-2 text-sm text-yellow-400">{messageIA}</p>
+          <p className="mt-2 text-sm text-amber-500">{messageIA}</p>
         )}
         {filtreVille && !messageIA && (
-          <p className="mt-2 text-xs text-purple-300">
+          <p className="mt-2 text-xs text-purple-700">
             {t("ia_filtres_appliques")} {t("ia_ville") + " " + filtreVille}
           </p>
         )}
@@ -120,15 +120,15 @@ export default function HotelsPage() {
 
       <Link
         href="/chambres"
-        className="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-800/90 p-5 transition hover:bg-slate-700/90"
+        className="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 p-5 transition hover:bg-white text-slate-900"
       >
-        <span className="text-slate-300">{t("chambres_lien_hotels")}</span>
-        <span className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold">{t("chambres_lien_hotels_action")}</span>
+        <span className="text-slate-600">{t("chambres_lien_hotels")}</span>
+        <span className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">{t("chambres_lien_hotels_action")}</span>
       </Link>
 
-      <div className="mb-10 flex flex-wrap items-end gap-6 rounded-xl bg-slate-800/90 p-6">
+      <div className="mb-10 flex flex-wrap items-end gap-6 rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
         <div>
-          <label className="label text-slate-300">
+          <label className="label text-slate-600">
             {t("hotels_etoiles_min")} : {etoilesMin}
           </label>
           <input
@@ -142,7 +142,7 @@ export default function HotelsPage() {
         </div>
 
 
-        <label className="flex items-center gap-2 text-sm text-slate-300">
+        <label className="flex items-center gap-2 text-sm text-slate-600">
           <input
             type="checkbox"
             checked={wifiSeulement}
@@ -156,7 +156,7 @@ export default function HotelsPage() {
           <button
             type="button"
             onClick={() => { setFiltreVille(""); setMessageIA(""); }}
-            className="rounded-lg bg-slate-700 px-4 py-2 text-sm hover:bg-slate-600"
+            className="rounded-lg bg-slate-100 px-4 py-2 text-sm hover:bg-slate-300"
           >
             {t("ia_effacer")}
           </button>
@@ -164,7 +164,7 @@ export default function HotelsPage() {
       </div>
 
       {hotels.some((b) => (b.equipements || []).length > 0) && (
-        <div className="-mt-6 mb-10 rounded-xl bg-slate-800/90 p-5">
+        <div className="-mt-6 mb-10 rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 p-5 text-slate-900">
           <FiltreEquipements
             disponibles={hotels.flatMap((b) => b.equipements || [])}
             choisis={filtreEquipements}
@@ -180,9 +180,9 @@ export default function HotelsPage() {
           <Link
             key={hotel.id}
             href={"/hotels/" + hotel.id}
-            className="overflow-hidden rounded-xl bg-slate-800/90 transition hover:bg-slate-700/90"
+            className="overflow-hidden rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 transition hover:bg-white text-slate-900"
           >
-            <div className="aspect-video w-full overflow-hidden bg-slate-700">
+            <div className="aspect-video w-full overflow-hidden bg-slate-100">
               {hotel.photos.length > 0 ? (
                 <img src={imageOptimisee(hotel.photos[0], 640)} alt={hotel.titre} loading="lazy" decoding="async" className="h-full w-full object-cover" />
               ) : (
@@ -191,20 +191,20 @@ export default function HotelsPage() {
             </div>
             <div className="p-5">
               <h2 className="mb-2 text-xl font-semibold">{hotel.titre}</h2>
-              <p className="mb-1 text-slate-300">
+              <p className="mb-1 text-slate-600">
                 {hotel.localisation.ville}, {hotel.localisation.province}
               </p>
-              <p className="mb-1 text-yellow-400">
+              <p className="mb-1 text-amber-500">
                 {"*".repeat(hotel.etoiles)}
                 {"-".repeat(5 - hotel.etoiles)}
               </p>
-              <div className="mb-2 flex flex-wrap gap-2 text-xs text-slate-400">
+              <div className="mb-2 flex flex-wrap gap-2 text-xs text-slate-500">
                 {hotel.wifi && <span>{t("hotels_wifi")}</span>}
                 {hotel.parking && <span>- {t("fiche_parking")}</span>}
                 {hotel.restaurant && <span>- Restaurant</span>}
               </div>
               {hotel.visiteVirtuelle && (
-                <span className="mt-3 inline-block rounded-full bg-blue-600 px-3 py-1 text-xs">
+                <span className="mt-3 inline-block rounded-full bg-blue-600 px-3 py-1 text-xs text-white">
                   {t("fiche_visite_virtuelle")}
                 </span>
               )}
@@ -214,7 +214,7 @@ export default function HotelsPage() {
       </div>
 
       {hotelsFiltres.length === 0 && (
-        <p className="mt-10 text-center text-slate-400">{t("hotels_aucun_resultat")}</p>
+        <p className="mt-10 text-center text-slate-500">{t("hotels_aucun_resultat")}</p>
       )}
     </main>
   );

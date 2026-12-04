@@ -47,8 +47,10 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
   - **boissons** : offertes par la maison, en option, ou à apporter ;
   - groupe électrogène, sonorisation, éclairage, décoration, tables et chaises, cuisine, parking, climatisation, etc.
 
-### 4. Refonte visuelle de tout le site (A faire)
-- Le site est trop sombre partout. Il faut alterner des sections claires et colorées sur toutes les pages publiques et sur l'admin, avec un style plus professionnel.
+### 4. Refonte visuelle et thèmes (Fait : migration 20261208_themes.sql)
+- Pages claires et sobres, sans multicolore. Cartes blanches, une seule couleur d'accent : celle du thème.
+- **Thèmes choisis par l'admin principal** dans Admin > Paramètres : Clair, Gris, Sombre, Bleu nuit, Bleu ciel, Rouge, Noël (avec de la neige), Fête / Or. Ils changent le fond, le menu, le pied de page et les boutons de tout le site.
+- Pour ajouter un thème : `lib/themes.ts` + un bloc `[data-theme]` dans `app/globals.css`.
 
 ### 5. Fonds défilants publicitaires sur toutes les pages (A faire)
 - Ce n'est **pas** une bannière : c'est le **fond** de la page, avec plusieurs images qui défilent, comme sur la page d'accueil.

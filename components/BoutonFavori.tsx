@@ -67,7 +67,7 @@ export default function BoutonFavori({ typeBien, bienId, className = "" }: { typ
         title={libelle}
         className={
           "flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-60 " +
-          (epingle ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-slate-800 text-slate-200 hover:bg-slate-700") +
+          (epingle ? "bg-rose-600 text-white hover:bg-rose-700" : "bg-white shadow-sm ring-1 ring-slate-200 text-slate-700 hover:bg-slate-100") +
           " " + className
         }
       >

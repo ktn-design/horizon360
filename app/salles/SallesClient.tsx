@@ -86,7 +86,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
 
   const styleFond = parametres?.imageSallesUrl
     ? {
-        backgroundImage: `linear-gradient(rgba(15,23,42,0.85), rgba(15,23,42,0.95)), url(${imageOptimisee(parametres.imageSallesUrl, 1200)})`,
+        backgroundImage: `linear-gradient(var(--theme-voile), var(--theme-voile)), url(${imageOptimisee(parametres.imageSallesUrl, 1200)})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundAttachment: "fixed",
@@ -94,11 +94,11 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
     : {};
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white" style={styleFond}>
+    <main className="min-h-screen page-theme px-4 py-10" style={styleFond}>
       <h1 className="mb-8 text-3xl font-bold">{t("salles_titre")}</h1>
 
-      <form onSubmit={handleRechercheIA} className="mb-6 rounded-xl bg-purple-900/30 border border-purple-700 p-6">
-        <label className="mb-2 block text-sm font-semibold text-purple-300">{t("ia_titre")}</label>
+      <form onSubmit={handleRechercheIA} className="mb-6 rounded-xl bg-purple-50 border border-purple-200 p-6">
+        <label className="mb-2 block text-sm font-semibold text-purple-700">{t("ia_titre")}</label>
         <div className="flex flex-wrap gap-3">
           <input
             value={rechercheIA}
@@ -107,7 +107,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
             className="input flex-1"
             disabled={enCoursIA}
           />
-          <button type="submit" disabled={enCoursIA} className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold hover:bg-purple-700 disabled:opacity-70">
+          <button type="submit" disabled={enCoursIA} className="flex items-center gap-2 rounded-lg bg-purple-600 px-6 py-3 font-semibold hover:bg-purple-700 disabled:opacity-70 text-white">
             {enCoursIA && (
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
             )}
@@ -115,22 +115,22 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
           </button>
         </div>
         {messageIA && (
-          <p className="mt-2 text-sm text-yellow-400">{messageIA}</p>
+          <p className="mt-2 text-sm text-amber-500">{messageIA}</p>
         )}
         {(filtreVille || prixMinIA > 0) && !messageIA && (
-          <p className="mt-2 text-xs text-purple-300">
+          <p className="mt-2 text-xs text-purple-700">
             {t("ia_filtres_appliques")} {filtreVille && t("ia_ville") + " " + filtreVille + " "} {prixMinIA > 0 && t("ia_prix_min") + " " + prixMinIA.toLocaleString("fr-CA") + "$"}
           </p>
         )}
       </form>
 
-      <div className="mb-10 flex flex-wrap gap-4 rounded-xl bg-slate-800/90 p-6">
+      <div className="mb-10 flex flex-wrap gap-4 rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
         <div>
-          <label className="label text-slate-300">{t("salles_type_evenement")}</label>
+          <label className="label text-slate-600">{t("salles_type_evenement")}</label>
           <select
             value={evenementFiltre}
             onChange={(e) => setEvenementFiltre(e.target.value)}
-            className="rounded bg-slate-700 px-3 py-2"
+            className="rounded bg-slate-100 px-3 py-2"
           >
             <option value="tous">{t("salles_tous")}</option>
             {evenementsListe.map((ev) => (
@@ -140,7 +140,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
         </div>
 
         <div>
-          <label className="label text-slate-300">
+          <label className="label text-slate-600">
             {t("salles_capacite_min")} : {capaciteMin} {t("salles_personnes")}
           </label>
           <input
@@ -155,7 +155,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
         </div>
 
         <div>
-          <label className="label text-slate-300">
+          <label className="label text-slate-600">
             {t("salles_prix_max")} : {(prixMax ?? plafond).toLocaleString("fr-CA")} $
           </label>
           <input
@@ -173,7 +173,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
           <button
             type="button"
             onClick={() => { setFiltreVille(""); setPrixMinIA(0); setMessageIA(""); }}
-            className="rounded-lg bg-slate-700 px-4 py-2 text-sm hover:bg-slate-600"
+            className="rounded-lg bg-slate-100 px-4 py-2 text-sm hover:bg-slate-300"
           >
             {t("ia_effacer")}
           </button>
@@ -181,7 +181,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
       </div>
 
       {salles.some((b) => (b.equipements || []).length > 0) && (
-        <div className="-mt-6 mb-10 rounded-xl bg-slate-800/90 p-5">
+        <div className="-mt-6 mb-10 rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 p-5 text-slate-900">
           <FiltreEquipements
             disponibles={salles.flatMap((b) => b.equipements || [])}
             choisis={filtreEquipements}
@@ -197,42 +197,42 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
           <Link
             key={salle.id}
             href={"/salles/" + salle.id}
-            className="rounded-xl bg-slate-800/90 p-5 transition hover:bg-slate-700/90"
+            className="rounded-xl bg-white/95 shadow-sm ring-1 ring-slate-200 p-5 transition hover:bg-white text-slate-900"
           >
             {salle.photos.length > 0 && (
               <img src={imageOptimisee(salle.photos[0], 640)} alt="" loading="lazy" decoding="async" className="mb-3 h-40 w-full rounded-lg object-cover" />
             )}
             <h2 className="mb-2 text-xl font-semibold">{salle.titre}</h2>
-            <p className="mb-1 text-slate-300">
+            <p className="mb-1 text-slate-600">
               {salle.localisation.ville}, {salle.localisation.province}
             </p>
-            <p className="mb-2 text-lg font-bold text-emerald-400">
+            <p className="mb-2 text-lg font-bold text-emerald-600">
               {salle.prix.toLocaleString("fr-CA")} $
             </p>
-            <p className="mb-2 text-sm text-slate-400">
+            <p className="mb-2 text-sm text-slate-500">
               {t("fiche_capacite")} : {salle.capacite} {t("salles_personnes")} - {salle.superficie} m2
             </p>
             <div className="flex flex-wrap gap-1">
               {salle.evenementsAcceptes.map((ev) => (
-                <span key={ev} className="rounded-full bg-slate-700 px-2 py-1 text-xs">
+                <span key={ev} className="rounded-full bg-slate-100 px-2 py-1 text-xs">
                   {evenementsListe.find((e) => e.valeur === ev)?.label || ev}
                 </span>
               ))}
             </div>
             {salle.visiteVirtuelle && (
-              <span className="mt-3 inline-block rounded-full bg-blue-600 px-3 py-1 text-xs">
+              <span className="mt-3 inline-block rounded-full bg-blue-600 px-3 py-1 text-xs text-white">
                 {t("fiche_visite_virtuelle")}
               </span>
             )}
             {salle.maquette3dUrl && (
-              <span className="ml-2 mt-3 inline-block rounded-full bg-purple-600 px-3 py-1 text-xs">{t("maquette_badge")}</span>
+              <span className="ml-2 mt-3 inline-block rounded-full bg-purple-600 px-3 py-1 text-xs text-white">{t("maquette_badge")}</span>
             )}
           </Link>
         ))}
       </div>
 
       {sallesFiltrees.length === 0 && (
-        <p className="mt-10 text-center text-slate-400">{t("salles_aucun_resultat")}</p>
+        <p className="mt-10 text-center text-slate-500">{t("salles_aucun_resultat")}</p>
       )}
     </main>
   );

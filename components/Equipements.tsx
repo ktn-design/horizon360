@@ -57,7 +57,7 @@ export function EditeurEquipements({
       {restauration && (
         <div className="grid gap-4 sm:grid-cols-2">
           {(["nourriture", "boissons"] as const).map((champ) => (
-            <div key={champ} className="rounded-xl bg-rose-50 p-4 ring-1 ring-rose-100">
+            <div key={champ} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
               <p className="mb-2 font-semibold">{champ === "nourriture" ? "🍲 Nourriture" : "🥤 Boissons"}</p>
               <div className="space-y-2">
                 {OFFRES_RESTAURATION.map((o) => (
@@ -89,7 +89,7 @@ export function EditeurEquipements({
       {parCategorie(equipementsPour(type)).map(([categorie, liste]) => (
         <div key={categorie}>
           <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
-            <span className={"inline-block h-2.5 w-2.5 rounded-full bg-gradient-to-br " + CATEGORIES[categorie].couleur} />
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-blue-600" />
             {CATEGORIES[categorie].fr}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -104,7 +104,7 @@ export function EditeurEquipements({
                   className={
                     "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition " +
                     (actif
-                      ? "bg-gradient-to-r text-white shadow " + CATEGORIES[categorie].couleur
+                      ? "bg-blue-600 text-white shadow"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200")
                   }
                 >
@@ -166,7 +166,7 @@ export function ListeEquipements({
       {parCategorie(liste).map(([categorie, elements]) => (
         <div key={categorie} className="mb-4 last:mb-0">
           <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-600">
-            <span className={"inline-block h-2.5 w-2.5 rounded-full bg-gradient-to-br " + CATEGORIES[categorie].couleur} />
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-blue-600" />
             {CATEGORIES[categorie][langue]}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -217,7 +217,7 @@ export function FiltreEquipements({
               onClick={() => onChange(actif ? choisis.filter((x) => x !== e.id) : [...choisis, e.id])}
               className={
                 "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition " +
-                (actif ? "bg-gradient-to-r text-white shadow " + CATEGORIES[e.categorie].couleur : "bg-white/90 text-slate-700 hover:bg-white")
+                (actif ? "bg-blue-600 text-white shadow" : "bg-white/90 text-slate-700 hover:bg-white")
               }
             >
               <span aria-hidden="true">{e.icone}</span>

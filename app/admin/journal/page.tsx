@@ -14,12 +14,12 @@ interface LigneJournal {
 }
 
 const COULEURS_ACTION: Record<string, string> = {
-  creation: "bg-emerald-600",
-  modification: "bg-blue-600",
-  suppression: "bg-red-600",
-  gel: "bg-yellow-600",
-  degel: "bg-emerald-600",
-  permissions: "bg-purple-600",
+  creation: "bg-emerald-600 text-white",
+  modification: "bg-blue-600 text-white",
+  suppression: "bg-red-600 text-white",
+  gel: "bg-yellow-600 text-white",
+  degel: "bg-emerald-600 text-white",
+  permissions: "bg-purple-600 text-white",
 };
 
 // Journal des actions des administrateurs (page reservee au principal).
@@ -43,21 +43,21 @@ export default function JournalAdminPage() {
     charger();
   }, []);
 
-  if (!charge) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">Chargement...</main>;
+  if (!charge) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
   const auteurs = Array.from(new Set(lignes.map((l) => l.auteur_email || "systeme"))).sort();
   const visibles = filtreAuteur ? lignes.filter((l) => (l.auteur_email || "systeme") === filtreAuteur) : lignes;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
-      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-400 hover:text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
+      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour au tableau de bord
       </Link>
 
       <h1 className="mb-2 text-3xl font-bold">Journal des actions</h1>
-      <p className="mb-6 text-slate-400">Les 500 dernieres modifications du catalogue et des comptes administrateurs.</p>
+      <p className="mb-6 text-slate-500">Les 500 dernieres modifications du catalogue et des comptes administrateurs.</p>
 
-      {erreur && <p role="alert" className="mb-6 rounded-lg border border-red-500/60 bg-red-500/10 p-4 text-sm text-red-300">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-6 rounded-lg border border-red-500/60 bg-red-500/10 p-4 text-sm text-red-700">{erreur}</p>}
 
       <select value={filtreAuteur} onChange={(e) => setFiltreAuteur(e.target.value)} className="input mb-6 max-w-xs">
         <option value="">Tous les administrateurs</option>
@@ -66,15 +66,15 @@ export default function JournalAdminPage() {
         ))}
       </select>
 
-      <div className="overflow-hidden rounded-xl bg-slate-800">
-        {visibles.length === 0 && <p className="p-4 text-slate-400">Aucune action enregistree.</p>}
+      <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
+        {visibles.length === 0 && <p className="p-4 text-slate-500">Aucune action enregistree.</p>}
         {visibles.map((l) => (
-          <div key={l.id} className="flex flex-wrap items-center gap-3 border-b border-slate-700 p-4 text-sm last:border-none">
-            <span className="w-40 text-slate-400">{new Date(l.created_at).toLocaleString("fr-CA")}</span>
-            <span className={(COULEURS_ACTION[l.action] || "bg-slate-600") + " rounded px-2 py-0.5 text-xs"}>{l.action}</span>
-            <span className="text-slate-300">{l.cible_type}</span>
+          <div key={l.id} className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4 text-sm last:border-none">
+            <span className="w-40 text-slate-500">{new Date(l.created_at).toLocaleString("fr-CA")}</span>
+            <span className={(COULEURS_ACTION[l.action] || "bg-slate-200") + " rounded px-2 py-0.5 text-xs"}>{l.action}</span>
+            <span className="text-slate-600">{l.cible_type}</span>
             <span className="font-semibold">{l.cible_nom || "-"}</span>
-            <span className="ml-auto text-slate-400">{l.auteur_email || "systeme"}</span>
+            <span className="ml-auto text-slate-500">{l.auteur_email || "systeme"}</span>
           </div>
         ))}
       </div>

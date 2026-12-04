@@ -43,7 +43,7 @@ export default function ChoixExtras({
 
   return (
     <div>
-      <label className="mb-2 block text-sm text-slate-300">{t("resa_extras_titre")}</label>
+      <label className="mb-2 block text-sm text-slate-600">{t("resa_extras_titre")}</label>
       <div className="grid gap-2 sm:grid-cols-2">
         {extras.map((extra) => {
           const choisi = idsChoisis.includes(extra.id);
@@ -52,13 +52,13 @@ export default function ChoixExtras({
               key={extra.id}
               className={
                 "flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-colors " +
-                (choisi ? "border-blue-500 bg-blue-500/10" : "border-slate-600 bg-slate-700/60 hover:border-slate-500")
+                (choisi ? "border-blue-500 bg-blue-500/10 text-white" : "border-slate-300 bg-slate-100 hover:border-slate-400")
               }
             >
               <input type="checkbox" checked={choisi} onChange={() => basculer(extra.id)} className="mt-0.5" />
               <span className="flex-1">
-                <span className="block font-medium text-white">{extra.nom}</span>
-                <span className="text-slate-400">
+                <span className="block font-medium text-slate-900">{extra.nom}</span>
+                <span className="text-slate-500">
                   {extra.prix > 0
                     ? "+ " + formaterPrix(extra.prix) + " " + t(("extra_" + extra.facturation) as "extra_forfait")
                     : t("extra_inclus")}
@@ -71,7 +71,7 @@ export default function ChoixExtras({
 
       {besoinNombrePersonnes && (
         <div className="mt-3">
-          <label className="label text-slate-300">{t("resa_nombre_personnes")}</label>
+          <label className="label text-slate-600">{t("resa_nombre_personnes")}</label>
           <input
             type="number"
             min="1"
@@ -85,7 +85,7 @@ export default function ChoixExtras({
       )}
 
       {montantPrincipal > 0 && lignesExtras.length > 0 && (
-        <div className="mt-3 space-y-1 rounded-lg bg-slate-900/60 p-3 text-sm text-slate-300">
+        <div className="mt-3 space-y-1 rounded-lg bg-slate-100 p-3 text-sm text-slate-600">
           <div className="flex justify-between gap-4">
             <span>{libellePrincipal}</span>
             <span>{formaterPrix(montantPrincipal)}</span>
@@ -99,7 +99,7 @@ export default function ChoixExtras({
               <span>{formaterPrix(l.total)}</span>
             </div>
           ))}
-          <div className="flex justify-between gap-4 border-t border-slate-700 pt-1 font-semibold text-white">
+          <div className="flex justify-between gap-4 border-t border-slate-200 pt-1 font-semibold text-slate-900">
             <span>{t("resa_prix_total")}</span>
             <span>{formaterPrix(total)}</span>
           </div>

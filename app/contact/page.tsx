@@ -67,17 +67,17 @@ export default function ContactPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
       <h1 className="mb-8 text-3xl font-bold">{t("contact_titre")}</h1>
 
       {envoye ? (
-        <div className="max-w-md rounded-xl bg-slate-800 p-6">
-          <p className="text-lg font-semibold text-emerald-400">{t("contact_succes")}</p>
-          <p className="mt-2 text-slate-300">{t("contact_reponse")}</p>
+        <div className="max-w-md rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
+          <p className="text-lg font-semibold text-emerald-600">{t("contact_succes")}</p>
+          <p className="mt-2 text-slate-600">{t("contact_reponse")}</p>
           {conversationCreee && (
             <Link
               href={"/mon-compte?onglet=messages&c=" + conversationCreee}
-              className="mt-4 inline-block rounded-lg bg-blue-600 px-5 py-2 font-semibold hover:bg-blue-700"
+              className="mt-4 inline-block rounded-lg bg-blue-600 px-5 py-2 font-semibold hover:bg-blue-700 text-white"
             >
               {t("ec_contact_voir")}
             </Link>
@@ -85,33 +85,33 @@ export default function ContactPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="max-w-md space-y-4">
-          {bien?.titre && <p className="rounded-lg bg-slate-800 px-4 py-3 text-sm text-slate-300">{bien.titre}</p>}
-          {user && <p className="rounded-lg border border-blue-500/40 bg-blue-500/10 px-4 py-3 text-sm text-blue-200">{t("ec_contact_connecte")}</p>}
+          {bien?.titre && <p className="rounded-lg bg-white shadow-sm ring-1 ring-slate-200 px-4 py-3 text-sm text-slate-600">{bien.titre}</p>}
+          {user && <p className="rounded-lg border border-blue-500/40 bg-blue-500/10 px-4 py-3 text-sm text-blue-800">{t("ec_contact_connecte")}</p>}
 
           {!user && (
             <>
               <div>
-                <label className="label text-slate-300">{t("contact_nom")}</label>
+                <label className="label text-slate-600">{t("contact_nom")}</label>
                 <input required value={form.nom} onChange={(e) => champ("nom", e.target.value)} className="input" />
               </div>
               <div>
-                <label className="label text-slate-300">{t("contact_email")}</label>
+                <label className="label text-slate-600">{t("contact_email")}</label>
                 <input required type="email" value={form.email} onChange={(e) => champ("email", e.target.value)} className="input" />
               </div>
               <div>
-                <label className="label text-slate-300">{t("contact_telephone")}</label>
+                <label className="label text-slate-600">{t("contact_telephone")}</label>
                 <input value={form.telephone} onChange={(e) => champ("telephone", e.target.value)} className="input" />
               </div>
             </>
           )}
           <div>
-            <label className="label text-slate-300">{t("contact_message")}</label>
+            <label className="label text-slate-600">{t("contact_message")}</label>
             <textarea required maxLength={4000} value={form.message} onChange={(e) => champ("message", e.target.value)} className="input min-h-32" />
           </div>
 
-          {erreur && <p className="text-sm text-red-400">{t("contact_erreur")}</p>}
+          {erreur && <p className="text-sm text-red-600">{t("contact_erreur")}</p>}
 
-          <button type="submit" disabled={enCours} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50">
+          <button type="submit" disabled={enCours} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50 text-white">
             {enCours ? t("contact_envoi_cours") : t("contact_envoyer")}
           </button>
         </form>

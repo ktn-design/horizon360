@@ -87,30 +87,30 @@ export default function AdministrateursPage() {
     if (ok) setInfo(compte.email + " a ete supprime.");
   }
 
-  if (!charge) return <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">Chargement...</main>;
+  if (!charge) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
   return (
-    <main className="min-h-screen bg-slate-900 px-4 py-10 text-white">
-      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-400 hover:text-white">
+    <main className="min-h-screen page-theme px-4 py-10">
+      <Link href="/admin/dashboard" className="mb-6 inline-block text-slate-500 hover:text-slate-900">
         Retour au tableau de bord
       </Link>
 
       <h1 className="mb-2 text-3xl font-bold">Administrateurs</h1>
-      <p className="mb-8 text-slate-400">
+      <p className="mb-8 text-slate-500">
         Un administrateur secondaire ne peut gerer que les sections cochees. Un compte gele perd tous ses droits
         immediatement, meme s'il est connecte.
       </p>
 
-      {erreur && <p role="alert" className="mb-6 rounded-lg border border-red-500/60 bg-red-500/10 p-4 text-sm text-red-300">{erreur}</p>}
-      {info && <p className="mb-6 rounded-lg border border-emerald-500/60 bg-emerald-500/10 p-4 text-sm text-emerald-300">{info}</p>}
+      {erreur && <p role="alert" className="mb-6 rounded-lg border border-red-500/60 bg-red-500/10 p-4 text-sm text-red-700">{erreur}</p>}
+      {info && <p className="mb-6 rounded-lg border border-emerald-500/60 bg-emerald-500/10 p-4 text-sm text-emerald-700">{info}</p>}
 
-      <div className="mb-10 overflow-hidden rounded-xl bg-slate-800">
+      <div className="mb-10 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 text-slate-900">
         {comptes.map((compte) => (
-          <div key={compte.userId} className="border-b border-slate-700 p-4 last:border-none">
+          <div key={compte.userId} className="border-b border-slate-200 p-4 last:border-none">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-semibold">{compte.email}</p>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-slate-500">
                   {compte.role === "principal" ? "Administrateur principal (tous les droits)" : "Administrateur secondaire"}
                   {!compte.actif && <span className="ml-2 rounded bg-red-600 px-2 py-0.5 text-xs text-white">Gele</span>}
                 </p>
@@ -120,14 +120,14 @@ export default function AdministrateursPage() {
                   <button
                     onClick={() => basculerGel(compte)}
                     disabled={enCours}
-                    className={(compte.actif ? "bg-yellow-600 hover:bg-yellow-700" : "bg-emerald-600 hover:bg-emerald-700") + " rounded-lg px-3 py-2 text-sm disabled:opacity-50"}
+                    className={(compte.actif ? "bg-yellow-600 hover:bg-yellow-700 text-white" : "bg-emerald-600 hover:bg-emerald-700 text-white") + " rounded-lg px-3 py-2 text-sm disabled:opacity-50"}
                   >
                     {compte.actif ? "Geler" : "Reactiver"}
                   </button>
                   <button
                     onClick={() => supprimer(compte)}
                     disabled={enCours}
-                    className="rounded-lg bg-red-600 px-3 py-2 text-sm hover:bg-red-700 disabled:opacity-50"
+                    className="rounded-lg bg-red-600 px-3 py-2 text-sm hover:bg-red-700 disabled:opacity-50 text-white"
                   >
                     Supprimer
                   </button>
@@ -138,7 +138,7 @@ export default function AdministrateursPage() {
             {compte.role === "secondaire" && (
               <div className="mt-3 flex flex-wrap gap-4">
                 {SECTIONS_ADMIN.map((s) => (
-                  <label key={s.id} className="flex items-center gap-2 text-sm text-slate-300">
+                  <label key={s.id} className="flex items-center gap-2 text-sm text-slate-600">
                     <input
                       type="checkbox"
                       checked={compte.permissions.includes(s.id)}
@@ -155,7 +155,7 @@ export default function AdministrateursPage() {
       </div>
 
       <h2 className="mb-4 text-xl font-semibold">Ajouter un administrateur secondaire</h2>
-      <form onSubmit={creer} className="max-w-xl space-y-4 rounded-xl bg-slate-800 p-6">
+      <form onSubmit={creer} className="max-w-xl space-y-4 rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
         <input
           type="email"
           required
@@ -177,7 +177,7 @@ export default function AdministrateursPage() {
         />
         <div className="flex flex-wrap gap-4">
           {SECTIONS_ADMIN.map((s) => (
-            <label key={s.id} className="flex items-center gap-2 text-sm text-slate-300">
+            <label key={s.id} className="flex items-center gap-2 text-sm text-slate-600">
               <input
                 type="checkbox"
                 checked={permissionsNouvel.includes(s.id)}
@@ -189,7 +189,7 @@ export default function AdministrateursPage() {
             </label>
           ))}
         </div>
-        <button type="submit" disabled={enCours} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50">
+        <button type="submit" disabled={enCours} className="rounded-lg bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50 text-white">
           {enCours ? "Patientez..." : "Creer l'administrateur"}
         </button>
       </form>

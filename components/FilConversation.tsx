@@ -191,7 +191,7 @@ export default function FilConversation({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#efeae2] text-slate-900">
+    <div className="flex h-full min-h-0 flex-col bg-slate-100 text-slate-900">
       <div
         className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4 sm:px-6"
         style={{
@@ -202,7 +202,7 @@ export default function FilConversation({
         }}
       >
         {messages.length > 1 && !fermee && (
-          <p className="mx-auto mb-3 w-fit rounded-lg bg-amber-100 px-3 py-1 text-center text-xs text-amber-900 shadow-sm sm:hidden">
+          <p className="mx-auto mb-3 w-fit rounded-lg bg-white px-3 py-1 text-center text-xs text-slate-600 shadow-sm sm:hidden">
             {libelles.glisser}
           </p>
         )}
@@ -237,9 +237,9 @@ export default function FilConversation({
       {fermee ? (
         <p className="border-t border-slate-200 bg-white p-4 text-center text-sm text-slate-500">{libelles.fermee}</p>
       ) : (
-        <form onSubmit={envoyer} className="relative border-t border-slate-200 bg-[#f0f2f5] p-2 sm:p-3">
+        <form onSubmit={envoyer} className="relative border-t border-slate-200 bg-slate-50 p-2 sm:p-3">
           {emojisOuverts && (
-            <div className="absolute bottom-full left-2 right-2 mb-2 grid max-h-56 grid-cols-8 gap-1 overflow-y-auto rounded-2xl bg-white p-3 shadow-xl ring-1 ring-slate-200 sm:right-auto sm:w-96 sm:grid-cols-10">
+            <div className="absolute bottom-full left-2 right-2 mb-2 grid max-h-56 grid-cols-8 gap-1 overflow-y-auto rounded-2xl bg-white p-3 shadow-xl ring-1 ring-slate-200 sm:right-auto sm:w-96 sm:grid-cols-10 text-slate-900">
               {EMOJIS.map((emoji) => (
                 <button
                   key={emoji}
@@ -254,9 +254,9 @@ export default function FilConversation({
           )}
 
           {reponseA && (
-            <div className="mb-2 flex items-start gap-2 rounded-xl bg-white p-2 shadow-sm">
-              <div className={"min-w-0 flex-1 border-l-4 pl-2 " + (reponseA.auteur === cote ? "border-emerald-500" : "border-violet-500")}>
-                <p className={"text-xs font-semibold " + (reponseA.auteur === cote ? "text-emerald-700" : "text-violet-700")}>
+            <div className="mb-2 flex items-start gap-2 rounded-xl bg-white p-2 shadow-sm text-slate-900">
+              <div className={"min-w-0 flex-1 border-l-4 pl-2 " + (reponseA.auteur === cote ? "border-blue-600" : "border-slate-400")}>
+                <p className={"text-xs font-semibold " + (reponseA.auteur === cote ? "text-blue-700" : "text-blue-700")}>
                   {reponseA.auteur === cote ? libelles.vous : libelles.autre}
                 </p>
                 <p className="truncate text-sm text-slate-600">{resume(reponseA, libelles.fichier)}</p>
@@ -268,7 +268,7 @@ export default function FilConversation({
           )}
 
           {fichier && (
-            <div className="mb-2 flex items-center gap-3 rounded-xl bg-white p-2 shadow-sm">
+            <div className="mb-2 flex items-center gap-3 rounded-xl bg-white p-2 shadow-sm text-slate-900">
               <IconeDocument type={fichier.type} nom={fichier.name} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{fichier.name}</p>
@@ -320,14 +320,14 @@ export default function FilConversation({
               placeholder={libelles.ecrire}
               rows={1}
               maxLength={4000}
-              className="max-h-40 min-h-11 flex-1 resize-none rounded-3xl border-0 bg-white px-4 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 shadow-sm outline-none focus:ring-2 focus:ring-emerald-400"
+              className="max-h-40 min-h-11 flex-1 resize-none rounded-3xl border-0 bg-white px-4 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 shadow-sm outline-none focus:ring-2 focus:ring-blue-500"
             />
             <button
               type="submit"
               disabled={enCours || (!texte.trim() && !fichier)}
               aria-label={enCours ? libelles.envoi : libelles.envoyer}
               title={libelles.envoyer}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow transition hover:bg-emerald-700 disabled:bg-slate-300"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow transition hover:bg-blue-700 disabled:bg-slate-300"
             >
               {enCours ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <IconeEnvoyer />}
             </button>
@@ -427,12 +427,12 @@ function Bulle({
       <div
         className={
           "relative max-w-[85%] rounded-2xl px-3 pb-1.5 pt-2 shadow-sm transition-[background-color,box-shadow] sm:max-w-[70%] " +
-          (deMoi ? "rounded-tr-sm bg-[#d9fdd3]" : "rounded-tl-sm bg-white") +
+          (deMoi ? "rounded-tr-sm bg-blue-50 ring-1 ring-blue-600/20" : "rounded-tl-sm bg-white text-slate-900") +
           (surligne ? " ring-4 ring-amber-300" : "")
         }
         style={{ transform: decalage ? "translateX(" + decalage + "px)" : undefined, transition: decalage ? "none" : "transform 0.2s" }}
       >
-        {!deMoi && <p className="mb-0.5 text-xs font-semibold text-violet-700">{libelles.autre}</p>}
+        {!deMoi && <p className="mb-0.5 text-xs font-semibold text-blue-700">{libelles.autre}</p>}
 
         {citation && (
           <button
@@ -440,10 +440,10 @@ function Bulle({
             onClick={() => onCitation(citation.id)}
             className={
               "mb-1.5 block w-full rounded-lg border-l-4 px-2 py-1 text-left " +
-              (citation.auteur === cote ? "border-emerald-500 bg-emerald-900/5" : "border-violet-500 bg-violet-900/5")
+              (citation.auteur === cote ? "border-blue-600 bg-blue-600/5" : "border-slate-400 bg-slate-900/5")
             }
           >
-            <span className={"block text-xs font-semibold " + (citation.auteur === cote ? "text-emerald-700" : "text-violet-700")}>
+            <span className={"block text-xs font-semibold " + (citation.auteur === cote ? "text-blue-700" : "text-blue-700")}>
               {citation.auteur === cote ? libelles.vous : libelles.autre}
             </span>
             <span className="line-clamp-2 text-xs text-slate-600">{resume(citation, libelles.fichier)}</span>
