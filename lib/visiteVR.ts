@@ -14,7 +14,7 @@
 //   aussi affiches. Les liens vers d'autres sites ne s'ouvrent pas dans le casque.
 import * as THREE from "three";
 import { Hotspot360, Panorama360 } from "@/types";
-import { Traduire, centre, milieu, typeRepere } from "./marqueurs360";
+import { Traduire, centre, milieu, ordonnerCoins, typeRepere } from "./marqueurs360";
 import { videosDepuisLiens, vignette } from "./videosEnLigne";
 
 // Distance des murs pour une photo classique (metres) : valeur de depart, bornes du reglage.
@@ -414,7 +414,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
         geometrie.setIndex([0, 3, 1, 1, 3, 2]);
         ecran = new THREE.Mesh(geometrie, materiau);
         ecran.userData.disposer = (d: number) => {
-          const points = h.coins!.flatMap((p) => direction(p.yaw, p.pitch).multiplyScalar(d * 0.97).toArray());
+          const points = ordonnerCoins(h.coins!).flatMap((p) => direction(p.yaw, p.pitch).multiplyScalar(d * 0.97).toArray());
           geometrie.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
           geometrie.computeBoundingSphere();
         };
@@ -453,7 +453,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
       const mention = creerEtiquette(t("visite_video_apres_vr"), "▶", "rgba(15,23,42,0.85)");
       ecran.add(mention);
       ecran.userData.disposer = (d: number) => {
-        const points = coins.flatMap((p) => direction(p.yaw, p.pitch).multiplyScalar(d * 0.97).toArray());
+        const points = ordonnerCoins(coins).flatMap((p) => direction(p.yaw, p.pitch).multiplyScalar(d * 0.97).toArray());
         geometrie.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
         geometrie.computeBoundingSphere();
         const c = centre(coins);

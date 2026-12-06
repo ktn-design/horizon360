@@ -11,7 +11,7 @@ import { Panorama360, Hotspot360, PositionVue, TypeRepere360, VariantePanorama }
 import { texteErreur } from "@/lib/erreurs";
 import { sourceAffichage } from "@/lib/panoramaStereo";
 import { useLanguage } from "@/lib/LanguageContext";
-import { STYLES_REPERES, construireMarqueurs, idRepere, typeRepere } from "@/lib/marqueurs360";
+import { STYLES_REPERES, construireMarqueurs, idRepere, ordonnerCoins, typeRepere } from "@/lib/marqueurs360";
 import { lireLienVideo } from "@/lib/videosEnLigne";
 
 interface EditeurVisite360Props {
@@ -29,13 +29,13 @@ const OUTILS: { id: Outil; nom: string; icone: string; points: number; consigne:
   { id: "lien", nom: "Lien", icone: "🔗", points: 1, consigne: "Cliquez à l'endroit où afficher le lien." },
   { id: "hologramme", nom: "Hologramme / pub", icone: "✨", points: 1, consigne: "Cliquez à l'endroit où l'hologramme doit flotter." },
   { id: "video", nom: "Vidéo flottante", icone: "🎬", points: 1, consigne: "Cliquez à l'endroit où l'écran doit flotter." },
-  { id: "video_mur", nom: "Vidéo sur un mur", icone: "🖼️", points: 4, consigne: "Cliquez les 4 coins de l'écran sur le mur : haut gauche, haut droit, bas droit, bas gauche." },
+  { id: "video_mur", nom: "Vidéo sur un mur", icone: "🖼️", points: 4, consigne: "Cliquez les 4 coins de l'écran sur le mur, dans l'ordre que vous voulez." },
   {
     id: "youtube",
     nom: "Vidéo YouTube (rectangle)",
     icone: "▶️",
     points: 4,
-    consigne: "Cliquez les 4 coins du rectangle (écran de télévision, mur...) : haut gauche, haut droit, bas droit, bas gauche.",
+    consigne: "Cliquez les 4 coins du rectangle (écran de télévision, mur...), dans l'ordre que vous voulez.",
   },
   { id: "mesure", nom: "Mesure", icone: "📏", points: 2, consigne: "Cliquez le début puis la fin de la cote (ex. d'un mur à l'autre, ou du sol au plafond)." },
 ];
@@ -185,7 +185,7 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
       ({ id: nouvelId(), label: "", panoramaCible: "", type: typePourOutil(outil) } as Hotspot360);
     const repere: Hotspot360 = { ...base, yaw: premier.yaw, pitch: premier.pitch };
     if (outil === "mesure") repere.fin = points[1];
-    if (outil === "video_mur" || outil === "youtube") repere.coins = points;
+    if (outil === "video_mur" || outil === "youtube") repere.coins = ordonnerCoins(points);
     if (outil === "video") delete repere.coins;
     // Repositionnement d'un repere existant : enregistre tout de suite.
     if (repereId) {

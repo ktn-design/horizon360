@@ -119,6 +119,20 @@ export function centre(points: PositionVue[]): PositionVue {
   return { yaw: Math.atan2(v[0] / n, -v[2] / n), pitch: Math.asin(v[1] / n) };
 }
 
+// Les 4 coins d'un ecran dans l'ordre attendu par la visite (haut gauche, haut droit,
+// bas droit, bas gauche), quel que soit l'ordre des clics de l'administrateur. Dans le
+// mauvais ordre, l'ecran est vu « de dos » et reste invisible.
+export function ordonnerCoins(coins: PositionVue[]): PositionVue[] {
+  if (coins.length !== 4) return coins;
+  const c = centre(coins);
+  // Ecart de yaw ramene entre -PI et PI autour du centre (ecran a cheval sur le 0/360).
+  const ecart = (p: PositionVue) => Math.atan2(Math.sin(p.yaw - c.yaw), Math.cos(p.yaw - c.yaw));
+  const parHauteur = [...coins].sort((a, b) => b.pitch - a.pitch);
+  const [hautG, hautD] = parHauteur.slice(0, 2).sort((a, b) => ecart(a) - ecart(b));
+  const [basG, basD] = parHauteur.slice(2).sort((a, b) => ecart(a) - ecart(b));
+  return [hautG, hautD, basD, basG];
+}
+
 // Mention obligatoire d'une publicite : « Publicite · Annonceur ».
 function puce(h: Hotspot360, t: Traduire): string {
   return "<span class='h360-pub'>" + echapper(t("visite_publicite")) + (h.annonceur ? " · " + echapper(h.annonceur) : "") + "</span>";
@@ -217,16 +231,17 @@ export function construireMarqueurs(
       });
     } else if (type === "video" && h.videoUrl) {
       if (h.coins && h.coins.length === 4) {
+        const coins = ordonnerCoins(h.coins);
         marqueurs.push({
           id: h.id,
           videoLayer: h.videoUrl,
-          position: h.coins.map((c) => ({ yaw: c.yaw, pitch: c.pitch })) as MarkerConfig["position"],
+          position: coins.map((c) => ({ yaw: c.yaw, pitch: c.pitch })) as MarkerConfig["position"],
           autoplay: true,
           tooltip: { content: echapper(t("visite_toucher_son")), trigger: "hover" },
         });
         if (fermer) {
           // Video plaquee : le bouton de fermeture est pose sur son coin haut droit.
-          marqueurs.push({ id: h.id + "__fermer", position: h.coins[1], anchor: "center center", html: fermer });
+          marqueurs.push({ id: h.id + "__fermer", position: coins[1], anchor: "center center", html: fermer });
         }
       } else {
         const largeur = h.taille || 320;
@@ -257,7 +272,7 @@ export function construireMarqueurs(
       marqueurs.push({
         id: h.id,
         imageLayer: vignette(videos[0]),
-        position: h.coins.map((c) => ({ yaw: c.yaw, pitch: c.pitch })) as MarkerConfig["position"],
+        position: ordonnerCoins(h.coins).map((c) => ({ yaw: c.yaw, pitch: c.pitch })) as MarkerConfig["position"],
         opacity: 0.97,
       });
       marqueurs.push({
