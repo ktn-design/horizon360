@@ -631,10 +631,16 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
                   </Champ>
                   <Champ
                     titre="... ou coller un lien direct vers le fichier .mp4"
-                    aide="Lien fourni par un hébergeur vidéo comme Bunny Stream ou Cloudflare Stream : la vidéo ne pèse pas sur le site et marche aussi dans le casque. (Pour YouTube, utilisez l'outil « Vidéo YouTube ».)"
+                    aide="Lien vers le fichier vidéo lui-même (Bunny, Cloudflare R2, Dropbox...) : la vidéo ne pèse pas sur le site. Le lien est testé tout de suite ci-dessous. (Pour YouTube ou Vimeo, utilisez l'outil « Vidéo YouTube ».)"
                   >
-                    <input value={brouillon.videoUrl || ""} onChange={(e) => setBrouillon({ ...brouillon, videoUrl: e.target.value.trim() })} className="input" placeholder="https://..." />
-                    {brouillon.videoUrl && <span className="mt-1 block text-xs text-emerald-700">✓ Vidéo prête</span>}
+                    <input
+                      value={brouillon.videoUrl || ""}
+                      onChange={(e) => setBrouillon({ ...brouillon, videoUrl: e.target.value.trim() })}
+                      onBlur={(e) => setBrouillon({ ...brouillon, videoUrl: lienFichierVideo(e.target.value) })}
+                      className="input"
+                      placeholder="https://..."
+                    />
+                    {brouillon.videoUrl && <TestLienVideo url={brouillon.videoUrl} />}
                   </Champ>
                   <Champ titre="Titre (facultatif)">
                     <input value={brouillon.label} onChange={(e) => setBrouillon({ ...brouillon, label: e.target.value })} className="input" maxLength={60} />
@@ -763,6 +769,66 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
 
       {panoramas.length === 0 && <p className="text-slate-300">Ajoutez une première photo 360 pour commencer.</p>}
     </div>
+  );
+}
+
+// Lien de partage Dropbox (?dl=0) -> lien vers le fichier lui-meme.
+function lienFichierVideo(lien: string): string {
+  const l = lien.trim();
+  if (/^https:\/\/(www\.)?dropbox\.com\//i.test(l)) return l.replace(/([?&])dl=0/, "$1raw=1").replace(/([?&])dl=1/, "$1raw=1") + (/[?&](raw|dl)=/.test(l) ? "" : (l.includes("?") ? "&" : "?") + "raw=1");
+  return l;
+}
+
+type ResultatTest = "partout" | "bloque" | "illisible";
+
+// Essaie la video comme le fera la visite 360 (et le casque) : chargement « crossOrigin ».
+// Si l'hebergeur ne l'autorise pas, la video ne s'afficherait pas dans la visite.
+function essayerVideo(url: string, croise: boolean): Promise<boolean> {
+  return new Promise((resoudre) => {
+    const v = document.createElement("video");
+    if (croise) v.crossOrigin = "anonymous";
+    v.muted = true;
+    v.preload = "metadata";
+    const fin = (ok: boolean) => {
+      clearTimeout(minuterie);
+      v.removeAttribute("src");
+      v.load();
+      resoudre(ok);
+    };
+    const minuterie = setTimeout(() => fin(false), 15000);
+    v.onloadedmetadata = () => fin(true);
+    v.onerror = () => fin(false);
+    v.src = url;
+  });
+}
+
+function TestLienVideo({ url }: { url: string }) {
+  const [resultat, setResultat] = useState<{ url: string; etat: ResultatTest } | null>(null);
+  useEffect(() => {
+    if (!/^https:\/\//i.test(url)) return;
+    let actif = true;
+    (async () => {
+      const etat: ResultatTest = (await essayerVideo(url, true)) ? "partout" : (await essayerVideo(url, false)) ? "bloque" : "illisible";
+      if (actif) setResultat({ url, etat });
+    })();
+    return () => {
+      actif = false;
+    };
+  }, [url]);
+
+  if (!/^https:\/\//i.test(url)) return <span className="mt-1 block text-xs text-red-700">Le lien doit commencer par https://</span>;
+  if (resultat?.url !== url) return <span className="mt-1 block text-xs text-slate-500">Test du lien en cours...</span>;
+  if (resultat.etat === "partout") return <span className="mt-1 block text-xs font-semibold text-emerald-700">✓ Vidéo lisible partout : téléphone, ordinateur et casque VR.</span>;
+  if (resultat.etat === "bloque")
+    return (
+      <span className="mt-1 block rounded-lg bg-amber-50 p-2 text-xs text-amber-900 ring-1 ring-amber-200">
+        ⚠ La vidéo existe, mais son hébergeur interdit de l&apos;afficher dans une visite 360 (réglage « CORS »). Activez « CORS » chez l&apos;hébergeur, ou envoyez plutôt le fichier ci-dessus.
+      </span>
+    );
+  return (
+    <span className="mt-1 block rounded-lg bg-red-50 p-2 text-xs text-red-800 ring-1 ring-red-200">
+      ✗ Ce lien ne mène pas à un fichier vidéo lisible. Il faut le lien du fichier lui-même (qui se termine souvent par .mp4), pas celui d&apos;une page web.
+    </span>
   );
 }
 
