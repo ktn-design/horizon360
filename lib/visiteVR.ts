@@ -23,7 +23,10 @@ const RAYON_MONO_MIN = 1.5;
 const RAYON_MONO_MAX = 15;
 // Image stereo : le relief est deja dans l'image, la sphere peut etre lointaine.
 const RAYON_STEREO = 20;
-const CLE_REGLAGE = "h360_vr_rayon";
+// Nouvelle cle : l'ancien reglage memorise (parfois agrandi par erreur avec « Taille + ») est oublie.
+const CLE_REGLAGE = "h360_vr_rayon_v2";
+// Hauteur de l'appareil photo par defaut (metres) : le sol est place a cette distance sous les yeux.
+const HAUTEUR_CAMERA_VR = 1.6;
 const COULEUR_SURVOL = new THREE.Color("#93c5fd");
 const BLANC = new THREE.Color(0xffffff);
 
@@ -52,7 +55,32 @@ function creerSphere(moitie: "haut" | "bas" | null): THREE.Mesh<THREE.SphereGeom
   }
   const sphere = new THREE.Mesh(geometrie, new THREE.MeshBasicMaterial());
   sphere.rotation.y = -Math.PI / 2; // centre de l'image droit devant
+  // Directions d'origine de chaque point (pour remodeler la sphere, voir formerPiece).
+  sphere.userData.unite = Float32Array.from(geometrie.attributes.position.array as ArrayLike<number>);
   return sphere;
+}
+
+// Distance de la « surface » de la piece dans une direction : murs a `rayon`, et sol a la
+// hauteur reelle de l'appareil photo sous les yeux. Sans ce sol, une photo classique montre le
+// sol a plusieurs metres sous le visiteur : il se sent minuscule dans une maison geante.
+function distanceSurface(y: number, rayon: number, hauteur: number): number {
+  return y < -0.001 ? Math.min(rayon, hauteur / -y) : rayon;
+}
+
+// Photo classique : la sphere devient une piece (murs a `rayon`, sol plat a `hauteur` sous les yeux).
+function formerPiece(sphere: THREE.Mesh, rayon: number, hauteur: number) {
+  const unite = sphere.userData.unite as Float32Array;
+  const position = sphere.geometry.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < position.count; i++) {
+    const x = unite[i * 3];
+    const y = unite[i * 3 + 1];
+    const z = unite[i * 3 + 2];
+    const d = distanceSurface(y, rayon, hauteur);
+    position.setXYZ(i, x * d, y * d, z * d);
+  }
+  position.needsUpdate = true;
+  sphere.geometry.computeBoundingSphere();
+  sphere.scale.setScalar(1);
 }
 
 // Etiquette dessinee sur un canvas : « VERS » + nom de la piece (ou un simple texte).
@@ -173,11 +201,17 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
   }
 
   function disposer() {
-    sphereMono.scale.setScalar(rayonMono);
+    const hauteur = pieceActuelle?.hauteurCamera || HAUTEUR_CAMERA_VR;
+    formerPiece(sphereMono, rayonMono, hauteur);
     const d = distanceReperes();
     for (const objet of reperes.children) {
       if (objet.userData.disposer) objet.userData.disposer(d);
-      else placer(objet as THREE.Sprite, direction(objet.userData.yaw, objet.userData.pitch), d, 1 / 3);
+      else {
+        // Repere vers le sol (ex. « avancer ») : juste au-dessus du sol, pas dessous.
+        const dir = direction(objet.userData.yaw, objet.userData.pitch);
+        const dSol = stereo ? d : Math.min(d, 0.9 * distanceSurface(dir.y, rayonMono, hauteur));
+        placer(objet as THREE.Sprite, dir, dSol, 1 / 3);
+      }
     }
     const dBoutons = Math.min(1.6, d);
     placer(boutonPlusPetit, direction(-0.42, -0.85), dBoutons, 1 / 4);
