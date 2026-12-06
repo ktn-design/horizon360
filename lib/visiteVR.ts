@@ -18,13 +18,13 @@ import { Traduire, centre, milieu, ordonnerCoins, typeRepere } from "./marqueurs
 import { videosDepuisLiens, vignette } from "./videosEnLigne";
 
 // Distance des murs pour une photo classique (metres) : valeur de depart, bornes du reglage.
-const RAYON_MONO_DEFAUT = 3;
-const RAYON_MONO_MIN = 1.5;
+const RAYON_MONO_DEFAUT = 2.2;
+const RAYON_MONO_MIN = 1;
 const RAYON_MONO_MAX = 15;
 // Image stereo : le relief est deja dans l'image, la sphere peut etre lointaine.
 const RAYON_STEREO = 20;
 // Nouvelle cle : l'ancien reglage memorise (parfois agrandi par erreur avec « Taille + ») est oublie.
-const CLE_REGLAGE = "h360_vr_rayon_v2";
+const CLE_REGLAGE = "h360_vr_rayon_v3";
 // Hauteur des yeux dans le casque (metres) : le sol est place a cette distance sous le visiteur.
 // Independante de la hauteur de l'appareil photo de chaque piece (qui sert au metre des visiteurs).
 const HAUTEUR_YEUX_VR = 1.8;
@@ -68,8 +68,13 @@ function creerSphere(moitie: "haut" | "bas" | null): THREE.Mesh<THREE.SphereGeom
 // Distance de la « surface » de la piece dans une direction : murs a `rayon`, et sol a la
 // hauteur reelle de l'appareil photo sous les yeux. Sans ce sol, une photo classique montre le
 // sol a plusieurs metres sous le visiteur : il se sent minuscule dans une maison geante.
+// Plafond : a 45 % de la distance des murs au-dessus des yeux (1 m pour des murs a 2,20 m),
+// sinon il reste aussi loin que les murs et la piece parait immense. Suit le reglage « Taille ».
+const PLAFOND_RELATIF = 0.45;
 function distanceSurface(y: number, rayon: number, hauteur: number): number {
-  return y < -0.001 ? Math.min(rayon, hauteur / -y) : rayon;
+  if (y < -0.001) return Math.min(rayon, hauteur / -y);
+  if (y > 0.001) return Math.min(rayon, (rayon * PLAFOND_RELATIF) / y);
+  return rayon;
 }
 
 // Photo classique : la sphere devient une piece (murs a `rayon`, sol plat a `hauteur` sous les yeux).
@@ -202,7 +207,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
 
   // Distance des reperes : un peu devant les murs (photo classique), ou a 3 m (stereo).
   function distanceReperes() {
-    return stereo ? 3 : Math.max(1.2, rayonMono * 0.85);
+    return stereo ? 3 : Math.max(0.8, rayonMono * 0.85);
   }
 
   function disposer() {
