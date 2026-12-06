@@ -496,14 +496,38 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
       };
       reperes.add(ecran);
     } else if (type === "mesure" && h.fin) {
+      // Trait « laser » bleu : coeur clair + halo lumineux (deux tubes), points lumineux aux bouts.
       const fin = h.fin;
-      const ligne = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.08, gapSize: 0.05, depthTest: false }));
-      ligne.renderOrder = 5;
-      const cote = creerEtiquette(h.label, "", "rgba(255,255,255,0.92)", "#0f172a");
+      const ligne = new THREE.Group();
+      const materiauHalo = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false });
+      const coeur = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, depthTest: false }));
+      const halo = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16), materiauHalo);
+      coeur.renderOrder = 6;
+      halo.renderOrder = 5;
+      const bouts = [0, 1].map(() => {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.9, depthTest: false }));
+        b.renderOrder = 6;
+        return b;
+      });
+      ligne.add(halo, coeur, ...bouts);
+      const cote = creerEtiquette(h.label, "", "rgba(2,6,23,0.88)", "#7dd3fc");
       ligne.add(cote);
+      const haut = new THREE.Vector3(0, 1, 0);
       ligne.userData.disposer = (d: number) => {
-        ligne.geometry.setFromPoints([direction(h.yaw, h.pitch).multiplyScalar(d * 0.97), direction(fin.yaw, fin.pitch).multiplyScalar(d * 0.97)]);
-        ligne.computeLineDistances();
+        const a = direction(h.yaw, h.pitch).multiplyScalar(d * 0.97);
+        const b = direction(fin.yaw, fin.pitch).multiplyScalar(d * 0.97);
+        const longueur = a.distanceTo(b);
+        const milieuAB = a.clone().add(b).multiplyScalar(0.5);
+        const axe = b.clone().sub(a).normalize();
+        const epaisseur = d * 0.004;
+        for (const [tube, rayon] of [[coeur, epaisseur], [halo, epaisseur * 4]] as const) {
+          tube.position.copy(milieuAB);
+          tube.quaternion.setFromUnitVectors(haut, axe);
+          tube.scale.set(rayon, longueur, rayon);
+        }
+        bouts[0].position.copy(a);
+        bouts[1].position.copy(b);
+        for (const bout of bouts) bout.scale.setScalar(epaisseur * 3.5);
         const m = milieu({ yaw: h.yaw, pitch: h.pitch }, fin);
         placer(cote, direction(m.yaw, m.pitch), d * 0.95, 1 / 6);
       };

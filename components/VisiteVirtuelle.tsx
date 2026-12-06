@@ -1062,15 +1062,15 @@ const STYLES = `
   position: absolute; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 25; transform: translateX(-50%);
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px;
   width: max-content; max-width: calc(100% - 32px); padding: 10px 14px; border-radius: 16px;
-  background: rgba(15, 23, 42, .85); border: 1px solid rgba(253, 224, 71, .5); color: #fff;
+  background: rgba(2, 6, 23, .85); border: 1px solid rgba(56, 189, 248, .7); color: #fff; box-shadow: 0 0 18px rgba(56, 189, 248, .35);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 .h360-metre-info { font-size: 15px; font-weight: 700; color: #fff; }
 .h360-metre-bouton { padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .15); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
 .h360-metre-bouton:hover { background: rgba(255, 255, 255, .3); }
-.h360-metre-bouton-fort { background: #fde047; color: #0f172a; }
-.h360-metre-bouton-fort:hover { background: #facc15; }
+.h360-metre-bouton-fort { background: #38bdf8; color: #082f49; box-shadow: 0 0 12px rgba(56, 189, 248, .6); }
+.h360-metre-bouton-fort:hover { background: #7dd3fc; }
 .h360-metre-note { flex-basis: 100%; text-align: center; font-size: 11px; color: rgba(255, 255, 255, .65); }
 .h360-variantes {
   position: absolute; left: 16px; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 15;

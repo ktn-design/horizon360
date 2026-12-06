@@ -290,23 +290,8 @@ export function construireMarqueurs(
           "</div>",
       });
     } else if (type === "mesure" && h.fin) {
-      marqueurs.push({
-        id: h.id,
-        polyline: [
-          [h.yaw, h.pitch],
-          [h.fin.yaw, h.fin.pitch],
-        ],
-        svgStyle: {
-          stroke: options.selection === h.id ? "#93c5fd" : "#ffffff",
-          strokeWidth: "3px",
-          strokeDasharray: "10 7",
-          strokeLinecap: "round",
-          filter: "drop-shadow(0 1px 2px rgba(0,0,0,.8))",
-        },
-      });
-      for (const [suffixe, point] of [["__a", position], ["__b", h.fin]] as const) {
-        marqueurs.push({ id: h.id + suffixe, position: point, anchor: "center center", html: "<span class='h360-mesure-bout'></span>" });
-      }
+      marqueurs.push(...traitLaser(h.id, position, h.fin, options.selection === h.id));
+      marqueurs.push(pointLaser(h.id + "__a", position), pointLaser(h.id + "__b", h.fin));
       marqueurs.push({
         id: h.id + "__cote",
         position: milieu(position, h.fin),
@@ -318,21 +303,36 @@ export function construireMarqueurs(
   return marqueurs;
 }
 
+// Trait de mesure « laser » futuriste : halo bleu, coeur clair et energie qui circule.
+function traitLaser(id: string, a: PositionVue, b: PositionVue, choisi = false): MarkerConfig[] {
+  const ligne: [number, number][] = [
+    [a.yaw, a.pitch],
+    [b.yaw, b.pitch],
+  ];
+  return [
+    { id: id + "__halo", polyline: ligne, svgStyle: { stroke: choisi ? "#93c5fd" : "#0ea5e9", strokeWidth: "14px", strokeOpacity: "0.28", strokeLinecap: "round", filter: "blur(3px)" } },
+    { id, polyline: ligne, svgStyle: { stroke: "#e0f2fe", strokeWidth: "2.5px", strokeLinecap: "round", filter: "drop-shadow(0 0 4px #38bdf8)" } },
+    {
+      id: id + "__flux",
+      polyline: ligne,
+      className: "h360-laser-flux",
+      svgStyle: { stroke: "#38bdf8", strokeWidth: "5px", strokeDasharray: "2 16", strokeLinecap: "round", filter: "drop-shadow(0 0 6px #38bdf8)" },
+    },
+  ];
+}
+
+function pointLaser(id: string, position: PositionVue): MarkerConfig {
+  return { id, position, anchor: "center center", html: "<span class='h360-laser-point'></span>" };
+}
+
 // Metre du visiteur : points poses au sol, segments et distances estimees.
 export function marqueursMetre(points: PositionVue[], hauteur: number, langue: string): MarkerConfig[] {
   const marqueurs: MarkerConfig[] = [];
   points.forEach((p, i) => {
-    marqueurs.push({ id: "metre-point-" + i, position: p, anchor: "center center", html: "<span class='h360-metre-point'></span>" });
+    if (i > 0) marqueurs.push(...traitLaser("metre-trait-" + i, points[i - 1], p));
+    marqueurs.push(pointLaser("metre-point-" + i, p));
     if (i === 0) return;
     const a = points[i - 1];
-    marqueurs.push({
-      id: "metre-trait-" + i,
-      polyline: [
-        [a.yaw, a.pitch],
-        [p.yaw, p.pitch],
-      ],
-      svgStyle: { stroke: "#fde047", strokeWidth: "3px", strokeLinecap: "round", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.8))" },
-    });
     marqueurs.push({
       id: "metre-cote-" + i,
       position: milieu(a, p),
@@ -503,24 +503,40 @@ export const STYLES_REPERES = `
 .h360-ecran > .h360-fermer { top: 6px; right: 6px; }
 .psv-marker > .h360-fermer { position: static; }
 
-/* Mesure */
-.h360-mesure-bout { display: block; width: 10px; height: 10px; border-radius: 999px; background: #fff; border: 2px solid #0f172a; }
+/* Mesures (repere « Mesure » et metre du visiteur) : style laser / hologramme bleu */
+.h360-laser-flux { animation: h360-flux 0.9s linear infinite; }
+@keyframes h360-flux { to { stroke-dashoffset: -36; } }
+.h360-laser-point {
+  position: relative; display: block; width: 16px; height: 16px; border-radius: 999px;
+  background: radial-gradient(circle, #f0f9ff 0 30%, #38bdf8 32% 55%, rgba(14, 165, 233, .15) 58%);
+  border: 1.5px solid #7dd3fc; box-shadow: 0 0 10px #38bdf8, 0 0 22px rgba(56, 189, 248, .6);
+}
+.h360-laser-point::after {
+  content: ""; position: absolute; inset: -9px; border-radius: 999px; border: 1.5px solid rgba(125, 211, 252, .8);
+  animation: h360-onde 1.8s ease-out infinite;
+}
+@keyframes h360-onde { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .h360-cote {
-  display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; white-space: nowrap;
-  background: #fff; color: #0f172a; font: 700 14px var(--font-geist-sans), system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+  position: relative; display: flex; align-items: center; gap: 7px; padding: 5px 14px; border-radius: 8px; white-space: nowrap;
+  background: linear-gradient(180deg, rgba(8, 47, 73, .88), rgba(2, 6, 23, .9));
+  border: 1px solid rgba(56, 189, 248, .85); color: #e0f2fe;
+  font: 700 14px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: .06em; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 8px rgba(56, 189, 248, .9);
+  box-shadow: 0 0 14px rgba(56, 189, 248, .55), inset 0 0 12px rgba(56, 189, 248, .25);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
-.h360-cote svg { width: 16px; height: 16px; }
-
-/* Metre du visiteur */
-.h360-metre-point {
-  display: block; width: 14px; height: 14px; border-radius: 999px; background: #fde047; border: 2px solid #0f172a;
-  box-shadow: 0 0 0 4px rgba(253, 224, 71, .35), 0 0 14px rgba(253, 224, 71, .8);
+.h360-cote::before, .h360-cote::after {
+  content: ""; position: absolute; width: 8px; height: 8px; border-color: #7dd3fc; border-style: solid;
 }
+.h360-cote::before { top: -4px; left: -4px; border-width: 2px 0 0 2px; }
+.h360-cote::after { bottom: -4px; right: -4px; border-width: 0 2px 2px 0; }
+.h360-cote svg { width: 16px; height: 16px; color: #7dd3fc; filter: drop-shadow(0 0 4px #38bdf8); }
 
 /* Editeur : repere selectionne */
 .h360-choisi { outline: 3px solid #60a5fa; outline-offset: 4px; border-radius: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
+  .h360-laser-flux, .h360-laser-point::after,
   .h360-repere-icone::after, .h360-objet-point::after, .h360-pas-disque, .h360-holo-flotte, .h360-holo-flotte img, .h360-holo-socle { animation: none; }
   .h360-repere { transition: none; }
 }

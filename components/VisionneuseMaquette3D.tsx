@@ -65,14 +65,24 @@ const STYLES_REPERES = `
 .repere3d.actif::before { background: #fff; }
 .repere3d:not([data-visible]) { opacity: .35; }
 .metre3d-point {
-  display: block;
-  width: 14px; height: 14px; border-radius: 999px; background: #fde047; border: 2px solid #0f172a; padding: 0;
-  box-shadow: 0 0 0 4px rgba(253, 224, 71, .35), 0 0 14px rgba(253, 224, 71, .9); pointer-events: none;
+  position: relative; display: block; width: 16px; height: 16px; border-radius: 999px; padding: 0; pointer-events: none;
+  background: radial-gradient(circle, #f0f9ff 0 30%, #38bdf8 32% 55%, rgba(14, 165, 233, .15) 58%);
+  border: 1.5px solid #7dd3fc; box-shadow: 0 0 10px #38bdf8, 0 0 22px rgba(56, 189, 248, .6);
 }
+.metre3d-point::after {
+  content: ""; position: absolute; inset: -9px; border-radius: 999px; border: 1.5px solid rgba(125, 211, 252, .8);
+  animation: metre3d-onde 1.8s ease-out infinite;
+}
+@keyframes metre3d-onde { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .metre3d-cote {
-  padding: 3px 10px; border-radius: 999px; background: #fff; color: #0f172a; font: 700 13px system-ui, sans-serif;
-  white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, .45); pointer-events: none;
+  padding: 4px 12px; border-radius: 8px; pointer-events: none; white-space: nowrap;
+  background: linear-gradient(180deg, rgba(8, 47, 73, .88), rgba(2, 6, 23, .9)); border: 1px solid rgba(56, 189, 248, .85);
+  color: #e0f2fe; font: 700 13px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: .06em;
+  text-shadow: 0 0 8px rgba(56, 189, 248, .9); box-shadow: 0 0 14px rgba(56, 189, 248, .55), inset 0 0 12px rgba(56, 189, 248, .25);
 }
+.metre3d-flux { animation: metre3d-flux 0.9s linear infinite; }
+@keyframes metre3d-flux { to { stroke-dashoffset: -36; } }
+@media (prefers-reduced-motion: reduce) { .metre3d-flux, .metre3d-point::after { animation: none; } }
 `;
 
 // Maquette 3D (.glb) que le client fait tourner au doigt, zoome, et peut poser chez lui en
@@ -112,19 +122,21 @@ export default function VisionneuseMaquette3D({
     const svg = svgRef.current;
     const points = metreRef.current || [];
     if (!el || !svg) return;
-    const lignes = svg.querySelectorAll("line");
-    lignes.forEach((ligne, i) => {
+    const traits = svg.querySelectorAll("g.metre3d-trait");
+    traits.forEach((trait, i) => {
       const a = el.queryHotspot("hotspot-metre-p" + i);
       const b = el.queryHotspot("hotspot-metre-p" + (i + 1));
       if (!a || !b || i + 1 >= points.length) {
-        ligne.setAttribute("visibility", "hidden");
+        trait.setAttribute("visibility", "hidden");
         return;
       }
-      ligne.setAttribute("visibility", "visible");
-      ligne.setAttribute("x1", String(a.canvasPosition.x));
-      ligne.setAttribute("y1", String(a.canvasPosition.y));
-      ligne.setAttribute("x2", String(b.canvasPosition.x));
-      ligne.setAttribute("y2", String(b.canvasPosition.y));
+      trait.setAttribute("visibility", "visible");
+      trait.querySelectorAll("line").forEach((ligne) => {
+        ligne.setAttribute("x1", String(a.canvasPosition.x));
+        ligne.setAttribute("y1", String(a.canvasPosition.y));
+        ligne.setAttribute("x2", String(b.canvasPosition.x));
+        ligne.setAttribute("y2", String(b.canvasPosition.y));
+      });
     });
   }, []);
 
@@ -279,7 +291,12 @@ export default function VisionneuseMaquette3D({
       {etat === "prete" && metre !== null && (
         <svg ref={svgRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
           {metre.slice(1).map((_, i) => (
-            <line key={i} stroke="#fde047" strokeWidth="3" strokeLinecap="round" visibility="hidden" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,.8))" }} />
+            // Trait « laser » : halo bleu, coeur clair, energie qui circule.
+            <g key={i} className="metre3d-trait" visibility="hidden">
+              <line stroke="#0ea5e9" strokeWidth="14" strokeOpacity="0.28" strokeLinecap="round" style={{ filter: "blur(3px)" }} />
+              <line stroke="#e0f2fe" strokeWidth="2.5" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 4px #38bdf8)" }} />
+              <line className="metre3d-flux" stroke="#38bdf8" strokeWidth="5" strokeDasharray="2 16" strokeLinecap="round" style={{ filter: "drop-shadow(0 0 6px #38bdf8)" }} />
+            </g>
           ))}
         </svg>
       )}
