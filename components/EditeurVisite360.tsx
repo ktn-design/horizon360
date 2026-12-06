@@ -11,7 +11,7 @@ import { Panorama360, Hotspot360, PositionVue, TypeRepere360, VariantePanorama }
 import { texteErreur } from "@/lib/erreurs";
 import { sourceAffichage } from "@/lib/panoramaStereo";
 import { useLanguage } from "@/lib/LanguageContext";
-import { STYLES_REPERES, construireMarqueurs, idRepere, ordonnerCoins, typeRepere } from "@/lib/marqueurs360";
+import { STYLES_REPERES, centre, construireMarqueurs, idRepere, ordonnerCoins, typeRepere } from "@/lib/marqueurs360";
 import { lireLienVideo } from "@/lib/videosEnLigne";
 
 interface EditeurVisite360Props {
@@ -29,13 +29,13 @@ const OUTILS: { id: Outil; nom: string; icone: string; points: number; consigne:
   { id: "lien", nom: "Lien", icone: "🔗", points: 1, consigne: "Cliquez à l'endroit où afficher le lien." },
   { id: "hologramme", nom: "Hologramme / pub", icone: "✨", points: 1, consigne: "Cliquez à l'endroit où l'hologramme doit flotter." },
   { id: "video", nom: "Vidéo flottante", icone: "🎬", points: 1, consigne: "Cliquez à l'endroit où l'écran doit flotter." },
-  { id: "video_mur", nom: "Vidéo sur un mur", icone: "🖼️", points: 4, consigne: "Cliquez les 4 coins de l'écran sur le mur, dans l'ordre que vous voulez." },
+  { id: "video_mur", nom: "Vidéo sur un mur", icone: "🖼️", points: 1, consigne: "Cliquez au milieu de l'endroit où placer l'écran. Ensuite, tirez ses coins pour l'agrandir." },
   {
     id: "youtube",
     nom: "Vidéo YouTube (rectangle)",
     icone: "▶️",
-    points: 4,
-    consigne: "Cliquez les 4 coins du rectangle (écran de télévision, mur...), dans l'ordre que vous voulez.",
+    points: 1,
+    consigne: "Cliquez au milieu de l'endroit où placer le rectangle (écran de télévision, mur...). Ensuite, tirez ses coins pour l'agrandir.",
   },
   { id: "mesure", nom: "Mesure", icone: "📏", points: 2, consigne: "Cliquez le début puis la fin de la cote (ex. d'un mur à l'autre, ou du sol au plafond)." },
 ];
@@ -50,6 +50,58 @@ const NOMS_TYPES: Record<TypeRepere360, string> = {
   youtube: "Vidéo YouTube",
   mesure: "Mesure",
 };
+
+// Ecart d'angle ramene entre -PI et PI.
+function ecartAngle(a: number, b: number): number {
+  return Math.atan2(Math.sin(a - b), Math.cos(a - b));
+}
+
+const LIMITE_PITCH = Math.PI / 2 - 0.02;
+function bornerPitch(p: number): number {
+  return Math.max(-LIMITE_PITCH, Math.min(LIMITE_PITCH, p));
+}
+
+// Rectangle par defaut (format 16/9) autour du point clique : haut gauche, haut droit, bas droit, bas gauche.
+function rectangleAutour(p: PositionVue, largeur = 0.5, hauteur = 0.28): PositionVue[] {
+  const g = p.yaw - largeur / 2;
+  const d = p.yaw + largeur / 2;
+  const h = bornerPitch(p.pitch + hauteur / 2);
+  const b = bornerPitch(p.pitch - hauteur / 2);
+  return [
+    { yaw: g, pitch: h },
+    { yaw: d, pitch: h },
+    { yaw: d, pitch: b },
+    { yaw: g, pitch: b },
+  ];
+}
+
+// Deplacement d'une poignee : coin (0 a 3) ou centre (« c »). En mode rectangle, les coins
+// voisins suivent pour garder un rectangle ; en coins libres, seul le coin tire bouge.
+function deplacerPoignee(depart: PositionVue[], poignee: string, debut: PositionVue, actuel: PositionVue, libres: boolean): PositionVue[] {
+  const coins = depart.map((c) => ({ ...c }));
+  if (poignee === "c") {
+    const dy = ecartAngle(actuel.yaw, debut.yaw);
+    const dp = actuel.pitch - debut.pitch;
+    return coins.map((c) => ({ yaw: c.yaw + dy, pitch: bornerPitch(c.pitch + dp) }));
+  }
+  const i = Number(poignee);
+  // Yaw du coin tire, sans saut de 2 PI par rapport a sa position de depart.
+  const yaw = depart[i].yaw + ecartAngle(actuel.yaw, depart[i].yaw);
+  const pitch = bornerPitch(actuel.pitch);
+  coins[i] = { yaw, pitch };
+  if (libres) return coins;
+  // 0 haut gauche, 1 haut droit, 2 bas droit, 3 bas gauche
+  const memeYaw = [3, 2, 1, 0][i];
+  const memePitch = [1, 0, 3, 2][i];
+  coins[memeYaw].yaw = yaw;
+  coins[memePitch].pitch = pitch;
+  return coins;
+}
+
+const STYLE_POIGNEE =
+  "display:block;width:22px;height:22px;border-radius:5px;background:#fff;border:3px solid #2563eb;box-shadow:0 2px 8px rgba(0,0,0,.55);cursor:grab;touch-action:none";
+const STYLE_POIGNEE_CENTRE =
+  "display:grid;place-items:center;width:34px;height:34px;border-radius:999px;background:#2563eb;color:#fff;font:700 18px system-ui;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.55);cursor:move;touch-action:none";
 
 function nouvelId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -88,6 +140,12 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
   // Repere en cours de saisie (nouveau ou existant).
   const [brouillon, setBrouillon] = useState<Hotspot360 | null>(null);
   const [envoi, setEnvoi] = useState("");
+  // Ecran pose par rectangle : coins libres (perspective d'un mur vu de biais) ou rectangle.
+  const [coinsLibres, setCoinsLibres] = useState(false);
+  const brouillonRef = useRef(brouillon);
+  const coinsLibresRef = useRef(coinsLibres);
+  // Glisser en cours d'une poignee du rectangle.
+  const glisserRef = useRef<{ poignee: string; debut: PositionVue; depart: PositionVue[]; coins: PositionVue[] } | null>(null);
 
   const conteneurRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
@@ -135,7 +193,75 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
       if (h) setBrouillon({ ...h });
     });
 
+    // Poignees du rectangle : on les intercepte avant la visionneuse (sinon la vue tournerait).
+    const conteneur = conteneurRef.current;
+    const surPoignee = (e: Event) => (e.target as HTMLElement | null)?.closest?.("[data-poignee]") as HTMLElement | null;
+    const position = (e: PointerEvent): PositionVue | null => {
+      const r = viewer.container.getBoundingClientRect();
+      return viewer.dataHelper.viewerCoordsToSphericalCoords({ x: e.clientX - r.left, y: e.clientY - r.top });
+    };
+    const bloquer = (e: Event) => {
+      if (surPoignee(e)) e.stopPropagation();
+    };
+    const appuyer = (e: PointerEvent) => {
+      const poignee = surPoignee(e);
+      const b = brouillonRef.current;
+      if (!poignee || !b?.coins || b.coins.length !== 4) return;
+      const debut = position(e);
+      if (!debut) return;
+      e.stopPropagation();
+      e.preventDefault();
+      glisserRef.current = { poignee: poignee.dataset.poignee || "c", debut, depart: b.coins, coins: b.coins };
+    };
+    const bouger = (e: PointerEvent) => {
+      const g = glisserRef.current;
+      const b = brouillonRef.current;
+      if (!g || !b) return;
+      const actuel = position(e);
+      if (!actuel) return;
+      e.preventDefault();
+      g.coins = deplacerPoignee(g.depart, g.poignee, g.debut, actuel, coinsLibresRef.current);
+      // Mise a jour directe des marqueurs (sans tout reconstruire : la video ne se recharge pas).
+      const m = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
+      const maj = (config: MarkerConfig) => {
+        try {
+          m.updateMarker(config, false);
+        } catch {
+          // marqueur absent
+        }
+      };
+      maj({ id: b.id, position: g.coins as unknown as MarkerConfig["position"] });
+      maj({ id: "poignee-cadre", polygon: g.coins });
+      g.coins.forEach((c, i) => maj({ id: "poignee-" + i, position: c }));
+      maj({ id: "poignee-c", position: centre(g.coins) });
+      maj({ id: b.id + "__lire", position: centre(g.coins) });
+      maj({ id: b.id + "__fermer", position: g.coins[1] });
+      viewer.needsUpdate();
+    };
+    const lacher = () => {
+      const g = glisserRef.current;
+      if (!g) return;
+      glisserRef.current = null;
+      const b = brouillonRef.current;
+      if (!b) return;
+      const coins = coinsLibresRef.current ? ordonnerCoins(g.coins) : g.coins;
+      const c = centre(coins);
+      setBrouillon({ ...b, coins, yaw: c.yaw, pitch: c.pitch });
+    };
+    conteneur?.addEventListener("pointerdown", appuyer, true);
+    conteneur?.addEventListener("mousedown", bloquer, true);
+    conteneur?.addEventListener("touchstart", bloquer, true);
+    window.addEventListener("pointermove", bouger);
+    window.addEventListener("pointerup", lacher);
+    window.addEventListener("pointercancel", lacher);
+
     return () => {
+      conteneur?.removeEventListener("pointerdown", appuyer, true);
+      conteneur?.removeEventListener("mousedown", bloquer, true);
+      conteneur?.removeEventListener("touchstart", bloquer, true);
+      window.removeEventListener("pointermove", bouger);
+      window.removeEventListener("pointerup", lacher);
+      window.removeEventListener("pointercancel", lacher);
       viewer.destroy();
       viewerRef.current = null;
     };
@@ -173,6 +299,23 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
         html: "<span style='display:grid;place-items:center;width:26px;height:26px;border-radius:999px;background:#2563eb;color:#fff;font:700 13px system-ui;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)'>" + (i + 1) + "</span>",
       })
     );
+    // Rectangle d'un ecran : poignees pour l'agrandir (coins) et le deplacer (centre).
+    if (!placement && brouillon?.coins?.length === 4) {
+      configs.push({
+        id: "poignee-cadre",
+        polygon: brouillon.coins,
+        svgStyle: { fill: "rgba(37, 99, 235, 0.18)", stroke: "#2563eb", strokeWidth: "3px", strokeDasharray: "8 6" },
+      });
+      brouillon.coins.forEach((c, i) =>
+        configs.push({ id: "poignee-" + i, position: c, anchor: "center center", html: "<span data-poignee='" + i + "' style='" + STYLE_POIGNEE + "'></span>" })
+      );
+      configs.push({
+        id: "poignee-c",
+        position: centre(brouillon.coins),
+        anchor: "center center",
+        html: "<span data-poignee='c' style='" + STYLE_POIGNEE_CENTRE + "'>✥</span>",
+      });
+    }
     markers.setMarkers(configs);
   }, [panoramaActif, panoramas, brouillon, placement, t]);
 
@@ -185,7 +328,14 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
       ({ id: nouvelId(), label: "", panoramaCible: "", type: typePourOutil(outil) } as Hotspot360);
     const repere: Hotspot360 = { ...base, yaw: premier.yaw, pitch: premier.pitch };
     if (outil === "mesure") repere.fin = points[1];
-    if (outil === "video_mur" || outil === "youtube") repere.coins = ordonnerCoins(points);
+    if (outil === "video_mur" || outil === "youtube") {
+      // Un clic : rectangle par defaut autour du point (ou meme taille, si on deplace un ecran existant).
+      if (points.length === 4) repere.coins = ordonnerCoins(points);
+      else if (base.coins?.length === 4) {
+        const ancien = centre(base.coins);
+        repere.coins = deplacerPoignee(base.coins, "c", ancien, premier, false);
+      } else repere.coins = rectangleAutour(premier);
+    }
     if (outil === "video") delete repere.coins;
     // Repositionnement d'un repere existant : enregistre tout de suite.
     if (repereId) {
@@ -373,6 +523,8 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
   useEffect(() => {
     placementRef.current = placement;
     panoramaActifRef.current = panoramaActif;
+    brouillonRef.current = brouillon;
+    coinsLibresRef.current = coinsLibres;
     terminerRef.current = terminerPlacement;
   });
 
@@ -531,22 +683,36 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
                 <p className="font-semibold text-slate-900">{NOMS_TYPES[typeBrouillon]}</p>
                 {panoramaActif.hotspots.some((h) => h.id === brouillon.id) && (
                   <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPlacement({ outil: outilPourRepere(brouillon), points: [], repereId: brouillon.id });
-                        setBrouillon(null);
-                      }}
-                      className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-200"
-                    >
-                      Déplacer
-                    </button>
+                    {brouillon.coins?.length !== 4 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlacement({ outil: outilPourRepere(brouillon), points: [], repereId: brouillon.id });
+                          setBrouillon(null);
+                        }}
+                        className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-200"
+                      >
+                        Déplacer
+                      </button>
+                    )}
                     <button type="button" onClick={() => supprimerRepere(brouillon.id)} className="rounded-lg bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100">
                       Supprimer
                     </button>
                   </div>
                 )}
               </div>
+
+              {brouillon.coins?.length === 4 && (
+                <div className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900 ring-1 ring-blue-200">
+                  <p>
+                    Dans la vue : tirez un <strong>carré blanc</strong> (coin) pour agrandir ou rétrécir l&apos;écran, et le <strong>rond bleu ✥</strong> pour le déplacer.
+                  </p>
+                  <label className="mt-2 flex items-center gap-2">
+                    <input type="checkbox" checked={coinsLibres} onChange={(e) => setCoinsLibres(e.target.checked)} />
+                    Coins libres : chaque coin bouge seul (pour suivre un mur vu de biais)
+                  </label>
+                </div>
+              )}
 
               {(typeBrouillon === "piece" || typeBrouillon === "deplacement") && (
                 <>

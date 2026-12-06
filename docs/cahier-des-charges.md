@@ -150,6 +150,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Rien ne pèse sur le site ni sur Supabase. Dans le casque VR, YouTube ne peut pas jouer : l'image s'affiche avec « à regarder après la visite ».
 - Outil vidéo existant : on peut coller un lien direct vers un fichier .mp4 (Bunny Stream, Cloudflare Stream...) au lieu d'envoyer le fichier. Cette vidéo marche partout, casque compris.
 - Le lien direct est **testé automatiquement** dans l'éditeur : « ✓ lisible partout (casque compris) », « ⚠ l'hébergeur bloque l'affichage dans une visite 360 (réglage CORS) » ou « ✗ ce n'est pas un fichier vidéo ». Les liens de partage Dropbox sont convertis en lien de fichier.
+- Pose des écrans (vidéo sur un mur, YouTube) : **un clic** pose un rectangle 16/9 ; on **tire les coins** pour l'agrandir et le **rond central** pour le déplacer. Case « coins libres » pour suivre un mur vu de biais. L'ordre des coins n'a plus d'importance (avant, un écran commencé par le bas était invisible).
 
 ### 16. Variantes d'une même vue (Fait)
 - Jour ou nuit, meublé ou vide, décor mariage ou décor conférence : plusieurs photos d'un même endroit, avec un bouton pour passer de l'une à l'autre.
