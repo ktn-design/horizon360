@@ -39,6 +39,10 @@ interface OptionsVisiteVR {
   t: Traduire;
   // Videos et hologrammes masques par le visiteur dans la visite classique.
   masquerMedias?: boolean;
+  // Visite accompagnee : recoit la fonction qui emmene le casque dans une piece choisie par le
+  // guide (seulement la piece : la direction du regard reste libre, sinon mal au coeur).
+  // Rappelee avec null a la sortie du casque.
+  pilote?: (allerA: ((url: string, nomGuide?: string) => void) | null) => void;
 }
 
 // Direction d'un repere (yaw/pitch en radians, comme dans la visite classique) : yaw 0 = centre de l'image.
@@ -145,7 +149,7 @@ export async function vrDisponible(): Promise<boolean> {
 
 // Ouvre la visite dans le casque. Doit etre appelee depuis un clic (exigence des navigateurs).
 // La promesse se termine quand le visiteur quitte la VR.
-export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, t, masquerMedias }: OptionsVisiteVR): Promise<void> {
+export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, t, masquerMedias, pilote }: OptionsVisiteVR): Promise<void> {
   if (!navigator.xr) throw new Error("Realite virtuelle non disponible sur cet appareil.");
   // Demandee en premier, tant que le clic du visiteur est encore « frais ».
   const session = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor", "hand-tracking"] });
@@ -601,6 +605,29 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     onChangementPiece(url);
   }
 
+  // Visite accompagnee : le guide change de piece -> le casque suit, avec un message devant les yeux.
+  let messageGuide: THREE.Sprite | null = null;
+  let finMessageGuide = 0;
+  pilote?.((url, nomGuide) => {
+    if (url === pieceActuelle?.url || url === chargementEnCours || !panoramas.some((p) => p.url === url)) return;
+    afficherPiece(url)
+      .then(() => {
+        if (messageGuide) {
+          monde.remove(messageGuide);
+          libererObjet(messageGuide);
+        }
+        const nom = panoramas.find((p) => p.url === url)?.nom || "";
+        messageGuide = creerEtiquette(nom, (nomGuide ? nomGuide + " · " : "") + t("ensemble_vr_deplace"), "rgba(2,6,23,0.88)", "#7dd3fc");
+        const devant = new THREE.Vector3();
+        renderer.xr.getCamera().getWorldDirection(devant);
+        devant.y = Math.max(-0.3, Math.min(0.3, devant.y));
+        placer(messageGuide, devant.normalize(), 1.4, 1 / 3);
+        monde.add(messageGuide);
+        finMessageGuide = performance.now() + 3500;
+      })
+      .catch(() => {});
+  });
+
   // Manettes (ou mains) : un rayon pour viser, la gachette (ou le pincement) pour choisir.
   const raycaster = new THREE.Raycaster();
   const manettes = [0, 1].map((i) => {
@@ -651,6 +678,11 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     renderer.xr.getCamera().getWorldPosition(positionTete);
     monde.position.copy(positionTete);
     monde.updateMatrixWorld();
+    if (messageGuide && performance.now() > finMessageGuide) {
+      monde.remove(messageGuide);
+      libererObjet(messageGuide);
+      messageGuide = null;
+    }
 
     // Survol : l'etiquette visee grossit et se teinte.
     const vises = new Set(manettes.map((m) => objetVise(m)).filter(Boolean));
@@ -681,6 +713,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
   await new Promise<void>((resolve) => session.addEventListener("end", () => resolve(), { once: true }));
 
   renderer.setAnimationLoop(null);
+  pilote?.(null);
   viderReperes();
   (textureActuelle as THREE.Texture | null)?.dispose();
   scene.traverse((objet) => {

@@ -131,6 +131,8 @@ export default function VisiteVirtuelle({
   const moduleVRRef = useRef<Promise<typeof import("@/lib/visiteVR")> | null>(null);
   const [vrPossible, setVrPossible] = useState(false);
   const [enVR, setEnVR] = useState(false);
+  // Casque ouvert pendant une visite accompagnee : emmene le casque dans la piece du guide.
+  const piloteVRRef = useRef<((url: string, nomGuide?: string) => void) | null>(null);
 
   useEffect(() => {
     hotspotsRef.current = hotspots;
@@ -183,8 +185,10 @@ export default function VisiteVirtuelle({
     appliquerVueGuideRef.current = appliquerVueGuide;
   });
 
-  function recevoirVueGuide(etat: EtatVue) {
+  function recevoirVueGuide(etat: EtatVue, nomGuide?: string) {
     derniereVueGuideRef.current = etat;
+    // Dans le casque, on suit toujours la piece du guide (le regard, lui, reste libre).
+    piloteVRRef.current?.(etat.url, nomGuide);
     appliquerVueGuide(etat);
   }
 
@@ -231,10 +235,18 @@ export default function VisiteVirtuelle({
       const { lancerVisiteVR } = await moduleVRRef.current;
       await lancerVisiteVR({
         panoramas: panoramasRef.current,
-        urlDepart: urlAfficheeRef.current,
+        // Invite d'une visite accompagnee : on entre dans la piece ou se trouve le guide.
+        urlDepart:
+          ensembleRef.current && !ensembleRef.current.guide && panoramasRef.current.some((p) => p.url === derniereVueGuideRef.current?.url)
+            ? derniereVueGuideRef.current!.url
+            : urlAfficheeRef.current,
         onChangementPiece: (url) => onChangerPanoramaRef.current(url),
         t: tRef.current,
         masquerMedias: optionsRef.current.masquerMedias,
+        // Visite accompagnee (invite) : le casque suit les changements de piece du guide.
+        pilote: (allerA) => {
+          piloteVRRef.current = allerA;
+        },
       });
     } catch (err) {
       alert(tRef.current("visite_vr_erreur") + (err instanceof Error ? err.message : String(err)));

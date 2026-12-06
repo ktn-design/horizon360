@@ -27,7 +27,7 @@ interface PanneauEnsembleProps {
   // Session ouverte (ou fermee) : la visite envoie alors sa vue (guide) ou suit celle du guide.
   onSession: (lien: LienEnsemble | null) => void;
   // Invite : nouvelle vue du guide.
-  onVue: (etat: EtatVue) => void;
+  onVue: (etat: EtatVue, nomGuide?: string) => void;
   // Guide : vue actuelle, renvoyee a chaque nouvel arrivant.
   etatActuel: () => EtatVue | null;
   // Invite : suit-il la vue du guide ?
@@ -54,11 +54,13 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   const [copie, setCopie] = useState(false);
   const sessionRef = useRef<SessionEnsemble | null>(null);
   const rappelsRef = useRef({ onSession, onVue, etatActuel });
+  const nomGuideRef = useRef<string | undefined>(undefined);
   const listeRef = useRef<HTMLDivElement>(null);
 
   const peutGuiderRef = useRef(peutGuider);
   useEffect(() => {
     rappelsRef.current = { onSession, onVue, etatActuel };
+    nomGuideRef.current = participants.find((p) => p.guide)?.nom;
     peutGuiderRef.current = peutGuider;
   });
 
@@ -97,7 +99,7 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
       code,
       { nom: nomFinal, guide },
       {
-        onVue: (etat) => !guide && rappelsRef.current.onVue(etat),
+        onVue: (etat) => !guide && rappelsRef.current.onVue(etat, nomGuideRef.current),
         onMessage: (m) => setMessages((liste) => [...liste.slice(-60), m]),
         onParticipants: setParticipants,
         onArrivee: () => {
