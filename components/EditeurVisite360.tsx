@@ -61,41 +61,74 @@ function bornerPitch(p: number): number {
   return Math.max(-LIMITE_PITCH, Math.min(LIMITE_PITCH, p));
 }
 
+// --- Geometrie des ecrans : un vrai rectangle, plat et face au visiteur ---------------
+// Le rectangle est pose sur un plan perpendiculaire a la direction de son centre ; ses coins
+// sont ensuite convertis en directions (yaw/pitch). Vu depuis le centre de la photo, il a donc
+// de vrais angles droits (un rectangle « en yaw/pitch » se deformait en trapeze).
+type Vec = [number, number, number];
+function versVec(p: PositionVue): Vec {
+  return [Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch)];
+}
+function versPosition(v: Vec): PositionVue {
+  const n = Math.hypot(v[0], v[1], v[2]) || 1;
+  return { yaw: Math.atan2(v[0], -v[2]), pitch: Math.asin(Math.max(-1, Math.min(1, v[1] / n))) };
+}
+// Reperes du plan : axe droit (horizontal) et axe haut, perpendiculaires a la direction du centre.
+function axesPlan(c: PositionVue): { dir: Vec; droite: Vec; haut: Vec } {
+  return {
+    dir: versVec(c),
+    droite: [Math.cos(c.yaw), 0, Math.sin(c.yaw)],
+    haut: [-Math.sin(c.yaw) * Math.sin(c.pitch), Math.cos(c.pitch), Math.cos(c.yaw) * Math.sin(c.pitch)],
+  };
+}
+function point(c: PositionVue, x: number, y: number): PositionVue {
+  const { dir, droite, haut } = axesPlan(c);
+  return versPosition([dir[0] + x * droite[0] + y * haut[0], dir[1] + x * droite[1] + y * haut[1], dir[2] + x * droite[2] + y * haut[2]]);
+}
+// Coordonnees (x, y) d'une direction sur le plan du rectangle (null si derriere).
+function surPlan(c: PositionVue, p: PositionVue): [number, number] | null {
+  const { dir, droite, haut } = axesPlan(c);
+  const v = versVec(p);
+  const d = v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2];
+  if (d < 0.05) return null;
+  const q: Vec = [v[0] / d, v[1] / d, v[2] / d];
+  return [q[0] * droite[0] + q[1] * droite[1] + q[2] * droite[2], q[0] * haut[0] + q[1] * haut[1] + q[2] * haut[2]];
+}
+// Rectangle centre sur c : demi-largeur l, demi-hauteur h (sur le plan a distance 1).
+function rectangle(c: PositionVue, l: number, h: number): PositionVue[] {
+  return [point(c, -l, h), point(c, l, h), point(c, l, -h), point(c, -l, -h)];
+}
 // Rectangle par defaut (format 16/9) autour du point clique : haut gauche, haut droit, bas droit, bas gauche.
-function rectangleAutour(p: PositionVue, largeur = 0.5, hauteur = 0.28): PositionVue[] {
-  const g = p.yaw - largeur / 2;
-  const d = p.yaw + largeur / 2;
-  const h = bornerPitch(p.pitch + hauteur / 2);
-  const b = bornerPitch(p.pitch - hauteur / 2);
-  return [
-    { yaw: g, pitch: h },
-    { yaw: d, pitch: h },
-    { yaw: d, pitch: b },
-    { yaw: g, pitch: b },
-  ];
+function rectangleAutour(p: PositionVue): PositionVue[] {
+  return rectangle(p, 0.27, 0.152);
 }
 
-// Deplacement d'une poignee : coin (0 a 3) ou centre (« c »). En mode rectangle, les coins
-// voisins suivent pour garder un rectangle ; en coins libres, seul le coin tire bouge.
+// Deplacement d'une poignee : coin (0 a 3) ou centre (« c »).
+// - Coins libres (par defaut) : seul le coin tire bouge (forme libre, mur vu de biais).
+// - Rectangle parfait : le rectangle s'agrandit autour de son centre en gardant ses angles droits.
 function deplacerPoignee(depart: PositionVue[], poignee: string, debut: PositionVue, actuel: PositionVue, libres: boolean): PositionVue[] {
-  const coins = depart.map((c) => ({ ...c }));
   if (poignee === "c") {
-    const dy = ecartAngle(actuel.yaw, debut.yaw);
-    const dp = actuel.pitch - debut.pitch;
-    return coins.map((c) => ({ yaw: c.yaw + dy, pitch: bornerPitch(c.pitch + dp) }));
+    // L'ecran glisse avec le pointeur en gardant sa forme et en restant droit (bords verticaux
+    // toujours verticaux) : chaque coin garde sa place sur le plan de l'ecran.
+    const c0 = centre(depart);
+    const c1 = { yaw: c0.yaw + ecartAngle(actuel.yaw, debut.yaw), pitch: Math.max(-1.45, Math.min(1.45, c0.pitch + actuel.pitch - debut.pitch)) };
+    return depart.map((p) => {
+      const xy = surPlan(c0, p);
+      if (!xy) return { ...p };
+      const q = point(c1, xy[0], xy[1]);
+      return { yaw: p.yaw + ecartAngle(q.yaw, p.yaw), pitch: bornerPitch(q.pitch) };
+    });
   }
   const i = Number(poignee);
-  // Yaw du coin tire, sans saut de 2 PI par rapport a sa position de depart.
-  const yaw = depart[i].yaw + ecartAngle(actuel.yaw, depart[i].yaw);
-  const pitch = bornerPitch(actuel.pitch);
-  coins[i] = { yaw, pitch };
-  if (libres) return coins;
-  // 0 haut gauche, 1 haut droit, 2 bas droit, 3 bas gauche
-  const memeYaw = [3, 2, 1, 0][i];
-  const memePitch = [1, 0, 3, 2][i];
-  coins[memeYaw].yaw = yaw;
-  coins[memePitch].pitch = pitch;
-  return coins;
+  if (libres) {
+    const coins = depart.map((c) => ({ ...c }));
+    coins[i] = { yaw: depart[i].yaw + ecartAngle(actuel.yaw, depart[i].yaw), pitch: bornerPitch(actuel.pitch) };
+    return coins;
+  }
+  const c = centre(depart);
+  const xy = surPlan(c, actuel);
+  if (!xy) return depart;
+  return rectangle(c, Math.max(0.03, Math.abs(xy[0])), Math.max(0.03, Math.abs(xy[1])));
 }
 
 const STYLE_POIGNEE =
@@ -141,7 +174,9 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
   const [brouillon, setBrouillon] = useState<Hotspot360 | null>(null);
   const [envoi, setEnvoi] = useState("");
   // Ecran pose par rectangle : coins libres (perspective d'un mur vu de biais) ou rectangle.
-  const [coinsLibres, setCoinsLibres] = useState(false);
+  // Par defaut, chaque coin se tire librement ; « rectangle parfait » garde les angles droits.
+  const [rectangleParfait, setRectangleParfait] = useState(false);
+  const coinsLibres = !rectangleParfait;
   const brouillonRef = useRef(brouillon);
   const coinsLibresRef = useRef(coinsLibres);
   // Glisser en cours d'une poignee du rectangle.
@@ -307,12 +342,13 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
         svgStyle: { fill: "rgba(37, 99, 235, 0.18)", stroke: "#2563eb", strokeWidth: "3px", strokeDasharray: "8 6" },
       });
       brouillon.coins.forEach((c, i) =>
-        configs.push({ id: "poignee-" + i, position: c, anchor: "center center", html: "<span data-poignee='" + i + "' style='" + STYLE_POIGNEE + "'></span>" })
+        configs.push({ id: "poignee-" + i, position: c, anchor: "center center", zIndex: 200, html: "<span data-poignee='" + i + "' style='" + STYLE_POIGNEE + "'></span>" })
       );
       configs.push({
         id: "poignee-c",
         position: centre(brouillon.coins),
         anchor: "center center",
+        zIndex: 200,
         html: "<span data-poignee='c' style='" + STYLE_POIGNEE_CENTRE + "'>✥</span>",
       });
     }
@@ -705,11 +741,11 @@ export default function EditeurVisite360({ panoramas, onChange }: EditeurVisite3
               {brouillon.coins?.length === 4 && (
                 <div className="rounded-lg bg-blue-50 p-3 text-sm text-blue-900 ring-1 ring-blue-200">
                   <p>
-                    Dans la vue : tirez un <strong>carré blanc</strong> (coin) pour agrandir ou rétrécir l&apos;écran, et le <strong>rond bleu ✥</strong> pour le déplacer.
+                    Dans la vue : tirez un <strong>carré blanc</strong> pour déplacer ce coin (chaque coin bouge seul : vous ajustez la forme comme vous voulez), et le <strong>rond bleu ✥</strong> pour le déplacer.
                   </p>
                   <label className="mt-2 flex items-center gap-2">
-                    <input type="checkbox" checked={coinsLibres} onChange={(e) => setCoinsLibres(e.target.checked)} />
-                    Coins libres : chaque coin bouge seul (pour suivre un mur vu de biais)
+                    <input type="checkbox" checked={rectangleParfait} onChange={(e) => setRectangleParfait(e.target.checked)} />
+                    Garder un rectangle parfait (les coins s&apos;écartent ensemble, angles droits)
                   </label>
                 </div>
               )}
