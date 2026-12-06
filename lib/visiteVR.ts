@@ -25,8 +25,9 @@ const RAYON_MONO_MAX = 15;
 const RAYON_STEREO = 20;
 // Nouvelle cle : l'ancien reglage memorise (parfois agrandi par erreur avec « Taille + ») est oublie.
 const CLE_REGLAGE = "h360_vr_rayon_v2";
-// Hauteur de l'appareil photo par defaut (metres) : le sol est place a cette distance sous les yeux.
-const HAUTEUR_CAMERA_VR = 1.6;
+// Hauteur des yeux dans le casque (metres) : le sol est place a cette distance sous le visiteur.
+// Independante de la hauteur de l'appareil photo de chaque piece (qui sert au metre des visiteurs).
+const HAUTEUR_YEUX_VR = 1.8;
 const COULEUR_SURVOL = new THREE.Color("#93c5fd");
 const BLANC = new THREE.Color(0xffffff);
 
@@ -201,7 +202,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
   }
 
   function disposer() {
-    const hauteur = pieceActuelle?.hauteurCamera || HAUTEUR_CAMERA_VR;
+    const hauteur = HAUTEUR_YEUX_VR;
     formerPiece(sphereMono, rayonMono, hauteur);
     const d = distanceReperes();
     for (const objet of reperes.children) {
