@@ -227,6 +227,25 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     placer(boutonVariante, direction(0, -0.6), dBoutons, 1 / 4);
     // Le reglage de taille ne sert qu'aux photos classiques.
     boutonPlusPetit.visible = boutonPlusGrand.visible = !stereo;
+    majBoutonsTaille();
+  }
+
+  // Les boutons Taille affichent la distance actuelle (pour verifier que le reglage s'applique).
+  let distanceAffichee = "";
+  function majBoutonsTaille() {
+    const texte = t("visite_vr_distance") + " " + rayonMono.toFixed(1).replace(".", ",") + " m";
+    if (texte === distanceAffichee) return;
+    distanceAffichee = texte;
+    for (const [bouton, titre] of [
+      [boutonPlusPetit, t("visite_vr_taille_moins")],
+      [boutonPlusGrand, t("visite_vr_taille_plus")],
+    ] as const) {
+      const nouvelle = creerEtiquette(titre, texte, "rgba(15,23,42,0.85)");
+      bouton.material.map?.dispose();
+      bouton.material.map = nouvelle.material.map;
+      bouton.material.needsUpdate = true;
+      nouvelle.material.dispose();
+    }
   }
 
   function changerTaille(facteur: number) {
