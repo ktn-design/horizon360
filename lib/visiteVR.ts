@@ -90,6 +90,36 @@ function formerPiece(sphere: THREE.Mesh, rayon: number, hauteur: number) {
   sphere.scale.setScalar(1);
 }
 
+// Hologramme : halo bleu lumineux derriere l'image ou la video, et cadre bleu clair.
+// L'image elle-meme est affichee normalement (legerement transparente) : en melange
+// « additif », elle s'ajoutait au decor et devenait blanche, presque invisible, sur un fond clair.
+function creerHaloHologramme(): THREE.Mesh {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext("2d")!;
+  const degrade = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  degrade.addColorStop(0, "rgba(56,189,248,0.55)");
+  degrade.addColorStop(0.6, "rgba(56,189,248,0.18)");
+  degrade.addColorStop(1, "rgba(56,189,248,0)");
+  c.fillStyle = degrade;
+  c.fillRect(0, 0, 128, 128);
+  const halo = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  halo.position.z = -0.02;
+  return halo;
+}
+
+function creerCadreHologramme(largeur: number, hauteur: number): THREE.LineSegments {
+  const cadre = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.PlaneGeometry(largeur, hauteur)),
+    new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.9 })
+  );
+  cadre.position.z = 0.002;
+  return cadre;
+}
+
 // Etiquette dessinee sur un canvas : « VERS » + nom de la piece (ou un simple texte).
 function creerEtiquette(titre: string, sousTitre: string, fond: string, encre = "#ffffff"): THREE.Sprite {
   const canvas = document.createElement("canvas");
@@ -413,7 +443,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
       reperes.add(etiquette);
     } else if (type === "hologramme" && h.imageUrl) {
       const groupe = new THREE.Group();
-      const materiau = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const materiau = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
       const plan = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), materiau);
       chargeur.loadAsync(h.imageUrl).then((texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
@@ -423,19 +453,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
         disposer();
       }).catch(() => {});
       // Halo lumineux derriere l'image.
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 128;
-      const c = canvas.getContext("2d")!;
-      const degrade = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-      degrade.addColorStop(0, "rgba(147,197,253,0.55)");
-      degrade.addColorStop(1, "rgba(147,197,253,0)");
-      c.fillStyle = degrade;
-      c.fillRect(0, 0, 128, 128);
-      const halo = new THREE.Mesh(
-        new THREE.PlaneGeometry(1, 1),
-        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
-      );
-      halo.position.z = -0.02;
+      const halo = creerHaloHologramme();
       groupe.add(halo, plan);
       if (h.label) {
         const texte = creerEtiquette(h.label, "", "rgba(15,23,42,0.6)");
@@ -463,9 +481,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
       texture.colorSpace = THREE.SRGBColorSpace;
       const holo = h.styleVideo === "hologramme" && !(h.coins && h.coins.length === 4);
       const materiau = new THREE.MeshBasicMaterial(
-        holo
-          ? { map: texture, side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }
-          : { map: texture, side: THREE.DoubleSide }
+        holo ? { map: texture, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false } : { map: texture, side: THREE.DoubleSide }
       );
       let ecran: THREE.Mesh;
       if (h.coins && h.coins.length === 4) {
@@ -480,6 +496,12 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
         };
       } else {
         ecran = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5625), materiau);
+        if (holo) {
+          // Effet hologramme : halo bleu derriere, cadre lumineux autour.
+          const halo = creerHaloHologramme();
+          halo.scale.set(1.5, 1.1, 1);
+          ecran.add(halo, creerCadreHologramme(1, 0.5625));
+        }
         ecran.userData.disposer = (d: number) => {
           const largeur = d * ((h.taille || 320) / 320) * 0.6;
           ecran.scale.set(largeur, largeur, 1);
