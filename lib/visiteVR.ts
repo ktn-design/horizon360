@@ -18,13 +18,13 @@ import { Traduire, centre, milieu, ordonnerCoins, typeRepere } from "./marqueurs
 import { videosDepuisLiens, vignette } from "./videosEnLigne";
 
 // Distance des murs pour une photo classique (metres) : valeur de depart, bornes du reglage.
-const RAYON_MONO_DEFAUT = 2.2;
-const RAYON_MONO_MIN = 1;
+const RAYON_MONO_DEFAUT = 1;
+const RAYON_MONO_MIN = 0.6;
 const RAYON_MONO_MAX = 15;
 // Image stereo : le relief est deja dans l'image, la sphere peut etre lointaine.
 const RAYON_STEREO = 20;
 // Nouvelle cle : l'ancien reglage memorise (parfois agrandi par erreur avec « Taille + ») est oublie.
-const CLE_REGLAGE = "h360_vr_rayon_v3";
+const CLE_REGLAGE = "h360_vr_rayon_v4";
 // Hauteur des yeux dans le casque (metres) : le sol est place a cette distance sous le visiteur.
 // Independante de la hauteur de l'appareil photo de chaque piece (qui sert au metre des visiteurs).
 const HAUTEUR_YEUX_VR = 1.8;
@@ -68,13 +68,10 @@ function creerSphere(moitie: "haut" | "bas" | null): THREE.Mesh<THREE.SphereGeom
 // Distance de la « surface » de la piece dans une direction : murs a `rayon`, et sol a la
 // hauteur reelle de l'appareil photo sous les yeux. Sans ce sol, une photo classique montre le
 // sol a plusieurs metres sous le visiteur : il se sent minuscule dans une maison geante.
-// Plafond : a 45 % de la distance des murs au-dessus des yeux (1 m pour des murs a 2,20 m),
-// sinon il reste aussi loin que les murs et la piece parait immense. Suit le reglage « Taille ».
-const PLAFOND_RELATIF = 0.45;
+// (Le haut de l'image reste a la distance des murs : pas de plafond, qui serait trop bas
+// avec des murs proches, et faux a l'exterieur.)
 function distanceSurface(y: number, rayon: number, hauteur: number): number {
-  if (y < -0.001) return Math.min(rayon, hauteur / -y);
-  if (y > 0.001) return Math.min(rayon, (rayon * PLAFOND_RELATIF) / y);
-  return rayon;
+  return y < -0.001 ? Math.min(rayon, hauteur / -y) : rayon;
 }
 
 // Photo classique : la sphere devient une piece (murs a `rayon`, sol plat a `hauteur` sous les yeux).
