@@ -122,6 +122,22 @@ export default function VisionneuseMaquette3D({
   // Application Android : sa fenetre n'a pas acces a la camera pour la realite augmentee.
   // Le bouton ouvre donc la maquette dans Chrome (page /hologramme), ou elle fonctionne.
   const dansApp = etat === "prete" && estAppMobile();
+  // Realite augmentee (camera) : bouton toujours visible sur telephone/casque, avec un message
+  // clair si elle ne peut pas demarrer (au lieu d'un bouton cache ou qui ne fait rien).
+  const [arPossible, setArPossible] = useState(false);
+  const [arMessage, setArMessage] = useState<string | null>(null);
+  const tactile = etat === "prete" && typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
+  function lancerAR() {
+    const el = viewer.current as (ElementModelViewer & { canActivateAR?: boolean; activateAR?: () => Promise<void> }) | null;
+    if (!el) return;
+    if (!el.canActivateAR || !el.activateAR) {
+      setArMessage(t("maquette_ar_indispo"));
+      return;
+    }
+    setArMessage(t("maquette_ar_lancement"));
+    el.activateAR().catch(() => setArMessage(t("maquette_ar_echec")));
+  }
 
   async function hologrammeDansChrome() {
     const adresse = location.origin + "/hologramme?src=" + encodeURIComponent(url) + "&titre=" + encodeURIComponent(titre || "");
@@ -201,6 +217,14 @@ export default function VisionneuseMaquette3D({
     el.dataset.ecoute = "1";
     el.addEventListener("progress", (e) => setProgression(Math.round(((e as unknown as CustomEvent).detail?.totalProgress || 0) * 100)));
     el.addEventListener("error", () => setEtat("erreur"));
+    const majAR = () => setArPossible(!!(el as unknown as { canActivateAR?: boolean }).canActivateAR);
+    el.addEventListener("load", () => setTimeout(majAR, 300));
+    el.addEventListener("ar-status", (e) => {
+      const statut = (e as unknown as CustomEvent).detail?.status;
+      if (statut === "failed") setArMessage(t("maquette_ar_echec"));
+      else if (statut === "session-started") setArMessage(null);
+      majAR();
+    });
     // Clic (et non glissement pour tourner) sur la maquette : position de la surface touchee.
     el.addEventListener("pointerdown", (e) => (debutAppui.current = { x: e.clientX, y: e.clientY }));
     el.addEventListener("camera-change", dessinerTraits);
@@ -215,7 +239,7 @@ export default function VisionneuseMaquette3D({
       }
       onClicMaquetteRef.current?.(point.position.toString(), point.normal.toString());
     });
-  }, [dessinerTraits]);
+  }, [dessinerTraits, t]);
 
   function basculerMetre() {
     const el = viewer.current;
@@ -306,17 +330,8 @@ export default function VisionneuseMaquette3D({
               {formaterMetres(distance3D(metre![i], p), langue, false)}
             </span>
           ))}
-          <button
-            slot="ar-button"
-            className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-2 ring-sky-300/70 hover:bg-blue-700"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3 5 7v8l7 4 7-4V7l-7-4z" />
-              <path d="M5 7l7 4 7-4M12 11v8" />
-              <ellipse cx="12" cy="21" rx="8" ry="1.6" />
-            </svg>
-            {t("maquette_ar")}
-          </button>
+          {/* Bouton AR par defaut de model-viewer masque : le notre (ci-dessous) explique les echecs. */}
+          <span slot="ar-button" style={{ display: "none" }} />
         </model-viewer>
       )}
 
@@ -374,6 +389,28 @@ export default function VisionneuseMaquette3D({
             </svg>
             {t("maquette_holo")}
           </button>
+          {!dansApp && (arPossible || tactile) && (
+            <button
+              type="button"
+              onClick={lancerAR}
+              className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-2 ring-sky-300/70 hover:bg-blue-700"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3 5 7v8l7 4 7-4V7l-7-4z" />
+                <path d="M5 7l7 4 7-4M12 11v8" />
+                <ellipse cx="12" cy="21" rx="8" ry="1.6" />
+              </svg>
+              {t("maquette_ar")}
+            </button>
+          )}
+          {arMessage && (
+            <div className="absolute inset-x-4 bottom-16 flex items-start gap-3 rounded-xl bg-slate-900/95 px-4 py-3 text-sm text-white ring-1 ring-sky-400/60">
+              <p className="flex-1 text-white">{arMessage}</p>
+              <button type="button" onClick={() => setArMessage(null)} aria-label="OK" className="rounded-full bg-white/15 px-2 text-white hover:bg-white/30">
+                ✕
+              </button>
+            </div>
+          )}
           {dansApp && (
             <button
               type="button"
