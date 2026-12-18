@@ -88,6 +88,12 @@ const STYLES_REPERES = `
 // Maquette 3D (.glb) que le client fait tourner au doigt, zoome, et peut poser chez lui en
 // realite augmentee sur telephone. L'afficheur (Google model-viewer, ~1 Mo) n'est telecharge
 // qu'a l'ouverture : il ne ralentit jamais le reste du site.
+// Fond de l'effet hologramme : halo bleu au sol et grille lumineuse sur fond nuit.
+const FOND_HOLO =
+  "radial-gradient(ellipse 60% 22% at 50% 82%, rgba(56, 189, 248, .35), transparent 70%), " +
+  "linear-gradient(rgba(56, 189, 248, .10) 1px, transparent 1px), " +
+  "linear-gradient(90deg, rgba(56, 189, 248, .10) 1px, #020617 1px)";
+
 export default function VisionneuseMaquette3D({
   url,
   titre,
@@ -108,6 +114,10 @@ export default function VisionneuseMaquette3D({
   // Metre : null = ferme, sinon les points poses (coordonnees du fichier, en metres).
   const { langue } = useLanguage();
   const [metre, setMetre] = useState<string[] | null>(null);
+  // Effet hologramme a l'ecran : fond transparent sur une grille bleue, maquette lumineuse.
+  // (Dans un casque ou sur Android, le bouton « Hologramme dans ma piece » pose la vraie
+  // maquette dans la piece, filmee par les cameras : realite mixte de model-viewer.)
+  const [holo, setHolo] = useState(false);
   const metreRef = useRef(metre);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -225,7 +235,11 @@ export default function VisionneuseMaquette3D({
   }
 
   return (
-    <div ref={conteneur} className="relative mt-3 overflow-hidden rounded-xl bg-slate-800" style={{ height: hauteur }}>
+    <div
+      ref={conteneur}
+      className="relative mt-3 overflow-hidden rounded-xl bg-slate-800"
+      style={{ height: hauteur, background: holo ? FOND_HOLO : undefined, backgroundSize: holo ? "100% 100%, 36px 36px, 36px 36px" : undefined }}
+    >
       <style>{STYLES_REPERES}</style>
       {etat === "erreur" && (
         <p className="flex h-full items-center justify-center p-6 text-center text-sm text-red-300">{t("maquette_erreur")}</p>
@@ -246,7 +260,12 @@ export default function VisionneuseMaquette3D({
           ar=""
           ar-modes="webxr scene-viewer quick-look"
           loading="eager"
-          style={{ width: "100%", height: "100%", backgroundColor: "#1e293b", cursor: onClicMaquette || metre !== null ? "crosshair" : undefined }}
+          style={{
+            width: "100%",
+            height: "100%",
+            backgroundColor: holo ? "transparent" : "#1e293b",
+            filter: holo ? "drop-shadow(0 0 10px rgba(56, 189, 248, .75)) saturate(.75) brightness(1.08)" : undefined,
+            cursor: onClicMaquette || metre !== null ? "crosshair" : undefined }}
         >
           {reperes.map((r) => (
             <button
@@ -273,7 +292,15 @@ export default function VisionneuseMaquette3D({
               {formaterMetres(distance3D(metre![i], p), langue, false)}
             </span>
           ))}
-          <button slot="ar-button" className="absolute bottom-4 left-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg">
+          <button
+            slot="ar-button"
+            className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-2 ring-sky-300/70 hover:bg-blue-700"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3 5 7v8l7 4 7-4V7l-7-4z" />
+              <path d="M5 7l7 4 7-4M12 11v8" />
+              <ellipse cx="12" cy="21" rx="8" ry="1.6" />
+            </svg>
             {t("maquette_ar")}
           </button>
         </model-viewer>
@@ -317,6 +344,21 @@ export default function VisionneuseMaquette3D({
               <path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2" />
             </svg>
             {t("visite_metre")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setHolo(!holo)}
+            aria-pressed={holo}
+            className={
+              "absolute right-4 top-14 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold shadow-lg " +
+              (holo ? "bg-sky-400 text-slate-900" : "bg-black/60 text-white hover:bg-black/75")
+            }
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <ellipse cx="12" cy="19" rx="8" ry="2.5" />
+              <path d="M12 3v12M8 6l4-3 4 3M7 12l5 3 5-3" />
+            </svg>
+            {t("maquette_holo")}
           </button>
           {metre !== null && (
             <div className="absolute bottom-16 left-1/2 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl bg-slate-900/90 px-4 py-2 text-white ring-1 ring-yellow-300/60">
