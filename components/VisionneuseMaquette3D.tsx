@@ -136,7 +136,18 @@ export default function VisionneuseMaquette3D({
       return;
     }
     setArMessage(t("maquette_ar_lancement"));
-    el.activateAR().catch(() => setArMessage(t("maquette_ar_echec")));
+    // Telephone : la maquette arrivait a sa taille reelle (une maison entiere autour de soi,
+    // dont on ne voyait qu'un morceau). Elle est reduite AVANT d'ouvrir la camera, en
+    // maquette d'environ 80 cm. Le casque, lui, calcule une bonne taille de depart.
+    const mv = el as unknown as { scale: string; getDimensions?: () => { x: number; y: number; z: number } };
+    const d = mv.getDimensions?.();
+    const plusGrand = d ? Math.max(d.x, d.y, d.z) : 0;
+    const reduire = !/OculusBrowser/.test(navigator.userAgent) && plusGrand > 1;
+    if (reduire) {
+      const k = (0.8 / plusGrand).toFixed(4);
+      mv.scale = k + " " + k + " " + k;
+    }
+    setTimeout(() => el.activateAR!().catch(() => setArMessage(t("maquette_ar_echec"))), reduire ? 150 : 0);
   }
 
   async function hologrammeDansChrome() {
@@ -223,18 +234,7 @@ export default function VisionneuseMaquette3D({
       const statut = (e as unknown as CustomEvent).detail?.status;
       const mv = el as unknown as { scale: string; getDimensions?: () => { x: number; y: number; z: number } };
       if (statut === "failed") setArMessage(t("maquette_ar_echec"));
-      else if (statut === "session-started") {
-        setArMessage(null);
-        // Telephone : la maquette arrivait a sa taille reelle (une maison entiere autour de soi,
-        // dont on ne voyait qu'un morceau). On la pose en maquette d'environ 80 cm.
-        // (Le casque calcule lui-meme une bonne taille de depart.)
-        const d = mv.getDimensions?.();
-        const plusGrand = d ? Math.max(d.x, d.y, d.z) : 0;
-        if (!/OculusBrowser/.test(navigator.userAgent) && plusGrand > 1) {
-          const k = (0.8 / plusGrand).toFixed(4);
-          mv.scale = k + " " + k + " " + k;
-        }
-      }
+      else if (statut === "session-started") setArMessage(null);
       // Hors realite augmentee : taille d'origine (le metre mesure en vraies dimensions).
       if (statut === "not-presenting" || statut === "failed") mv.scale = "1 1 1";
       majAR();
