@@ -11,6 +11,8 @@ import { Hotspot360, Panorama360, RepereMaquette } from "@/types";
 import VisionneuseMaquette3D from "./VisionneuseMaquette3D";
 import { sourceAffichage } from "@/lib/panoramaStereo";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { pagePrecedente } from "@/lib/pagePrecedente";
 import { useLanguage } from "@/lib/LanguageContext";
 import { adresseVue, vueDepuisAdresse } from "@/lib/partageVue";
 import { adresseLecteur, videosDepuisLiens } from "@/lib/videosEnLigne";
@@ -64,6 +66,18 @@ export default function VisiteVirtuelle({
   const [guideOuvert, setGuideOuvert] = useState(false);
   const bienRef = useRef(bien);
   const { t, langue } = useLanguage();
+  const router = useRouter();
+
+  // « Quitter la visite » : si l'on vient de la fiche, on revient en arriere ; sinon on la
+  // remplace. Ainsi, le bouton Retour ne ramene plus dans la visite qu'on vient de quitter.
+  function quitterVisite(e: React.MouseEvent) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    const cible = adresseQuitter.split(/[?#]/)[0];
+    if (pagePrecedente() === cible && window.history.length > 1) router.back();
+    else router.replace(adresseQuitter);
+  }
   // Metre du visiteur : null = ferme, sinon les points poses au sol.
   const [metre, setMetre] = useState<PositionVue[] | null>(null);
   const metreRef = useRef(metre);
@@ -643,7 +657,7 @@ export default function VisiteVirtuelle({
       {/* Haut de l'ecran : boutons a gauche, piece actuelle a droite (dessous sur telephone). */}
       <div className="h360-haut">
       <div className="h360-barre-haut">
-        <Link href={adresseQuitter} className="h360-bouton-quitter">
+        <Link href={adresseQuitter} onClick={quitterVisite} className="h360-bouton-quitter">
           {t("quitter_visite")}
         </Link>
         {vrPossible && (

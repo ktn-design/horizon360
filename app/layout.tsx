@@ -10,6 +10,7 @@ import { getReglagesSite } from "@/lib/store";
 import { ReglagesSiteProvider } from "@/components/ReglagesSite";
 import { themeParId } from "@/lib/themes";
 import DecorationsTheme from "@/components/DecorationsTheme";
+import NavigationApp from "@/components/NavigationApp";
 
 // Apres une mise a jour du site, le bouton Retour peut reafficher une ancienne copie de la
 // page qui demande un fichier de style qui n'existe plus : page « nue », sans mise en forme.
@@ -86,6 +87,7 @@ export default async function RootLayout({
         <ReglagesSiteProvider hotelsVisibles={reglages.hotelsVisibles}>
           <AuthProvider>
             <LanguageProvider>
+              <NavigationApp />
               <Navbar />
               {children}
               <Footer />
