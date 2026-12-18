@@ -295,7 +295,9 @@ export default function VisionneuseMaquette3D({
           touch-action="pan-y"
           shadow-intensity="1"
           exposure="1"
-          ar={dansApp ? undefined : ""}
+          // Vrai booleen : React 19 passe la valeur a la propriete « ar » de model-viewer ;
+          // une chaine vide y valait « faux », et la realite augmentee n'etait jamais activee.
+          ar={!dansApp}
           ar-modes="webxr scene-viewer quick-look"
           loading="eager"
           style={{
