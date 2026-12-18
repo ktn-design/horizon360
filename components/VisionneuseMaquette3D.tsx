@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { estAppMobile } from "@/lib/appMobile";
 import { distance3D, formaterMetres, milieu3D } from "@/lib/metre";
 
 export interface RepereVisible {
@@ -118,6 +119,19 @@ export default function VisionneuseMaquette3D({
   // (Dans un casque ou sur Android, le bouton « Hologramme dans ma piece » pose la vraie
   // maquette dans la piece, filmee par les cameras : realite mixte de model-viewer.)
   const [holo, setHolo] = useState(false);
+  // Application Android : sa fenetre n'a pas acces a la camera pour la realite augmentee.
+  // Le bouton ouvre donc la maquette dans Chrome (page /hologramme), ou elle fonctionne.
+  const dansApp = etat === "prete" && estAppMobile();
+
+  async function hologrammeDansChrome() {
+    const adresse = location.origin + "/hologramme?src=" + encodeURIComponent(url) + "&titre=" + encodeURIComponent(titre || "");
+    try {
+      const { Browser } = await import("@capacitor/browser");
+      await Browser.open({ url: adresse });
+    } catch {
+      window.open(adresse, "_blank");
+    }
+  }
   const metreRef = useRef(metre);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -257,7 +271,7 @@ export default function VisionneuseMaquette3D({
           touch-action="pan-y"
           shadow-intensity="1"
           exposure="1"
-          ar=""
+          ar={dansApp ? undefined : ""}
           ar-modes="webxr scene-viewer quick-look"
           loading="eager"
           style={{
@@ -360,6 +374,20 @@ export default function VisionneuseMaquette3D({
             </svg>
             {t("maquette_holo")}
           </button>
+          {dansApp && (
+            <button
+              type="button"
+              onClick={hologrammeDansChrome}
+              className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-2 ring-sky-300/70 hover:bg-blue-700"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3 5 7v8l7 4 7-4V7l-7-4z" />
+                <path d="M5 7l7 4 7-4M12 11v8" />
+                <ellipse cx="12" cy="21" rx="8" ry="1.6" />
+              </svg>
+              {t("maquette_ar")}
+            </button>
+          )}
           {metre !== null && (
             <div className="absolute bottom-16 left-1/2 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl bg-slate-900/90 px-4 py-2 text-white ring-1 ring-yellow-300/60">
               <span className="text-sm font-bold text-white">
