@@ -3,9 +3,14 @@
 // visiteur, ramenee a une petite taille quelle que soit l'unite du fichier.
 // Reserve aux casques (choix du proprietaire : pas de camera ouverte sur les telephones).
 //
-// Commandes : gachette sur les boutons (Taille -, Quitter, Taille +) ; bouton lateral
-// (« grip ») maintenu pour saisir et deplacer la maquette ; joystick gauche/droite pour la
-// tourner, haut/bas pour l'agrandir ou la reduire.
+// Commandes :
+// - viser la maquette avec le rayon, garder la gachette appuyee et bouger la main : elle tourne
+//   dans tous les sens (gauche/droite, haut/bas), comme avec le doigt sur un ecran ;
+// - viser la maquette avec les DEUX manettes, gachettes appuyees, puis ecarter ou rapprocher
+//   les mains : elle s'agrandit ou se reduit (comme pincer une photo sur un telephone) ;
+// - bouton Quitter sous la maquette ;
+// - bouton lateral (« grip ») maintenu : saisir la maquette pour la deplacer ;
+// - joystick : gauche/droite pour tourner, haut/bas pour agrandir/reduire.
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -79,15 +84,11 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
   message.scale.set(0.5, 0.2, 1);
   socle.add(message);
 
-  const boutonMoins = creerEtiquette(t("visite_vr_taille_moins"), "", "rgba(15,23,42,0.85)");
   const boutonQuitter = creerEtiquette(t("visite_vr_quitter"), "", "rgba(220,38,38,0.85)");
-  const boutonPlus = creerEtiquette(t("visite_vr_taille_plus"), "", "rgba(15,23,42,0.85)");
-  boutonMoins.userData.action = "moins";
   boutonQuitter.userData.action = "quitter";
-  boutonPlus.userData.action = "plus";
-  const boutons = [boutonMoins, boutonQuitter, boutonPlus];
-  boutons.forEach((b, i) => {
-    b.position.set((i - 1) * 0.3, -0.3, 0.25);
+  const boutons = [boutonQuitter];
+  boutons.forEach((b) => {
+    b.position.set(0, -0.3, 0.25);
     b.scale.set(0.26, 0.104, 1);
     b.userData.largeur = 0.26;
     socle.add(b);
@@ -97,9 +98,27 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
   let dimensionFichier = 1; // plus grande dimension dans le fichier
   let melangeur: THREE.AnimationMixer | null = null;
   let toucheParVisiteur = false;
+  let hauteurFichier = 1;
+  let rayonFichier = 1; // demi-diagonale : sphere qui contient la maquette
+  // Zone invisible autour de la maquette : c'est elle que le rayon « attrape » pour tourner.
+  const zone = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 16, 12),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+  );
+  socle.add(zone);
+  const axeY = new THREE.Vector3(0, 1, 0);
+  const rotation = new THREE.Quaternion();
+  function tourner(axe: THREE.Vector3, angle: number) {
+    pivot.quaternion.premultiply(rotation.setFromAxisAngle(axe, angle));
+  }
 
   function appliquerTaille() {
-    pivot.scale.setScalar(taille / dimensionFichier);
+    const echelle = taille / dimensionFichier;
+    pivot.scale.setScalar(echelle);
+    // La maquette tourne autour de son centre, qui reste au-dessus de l'anneau.
+    pivot.position.y = (hauteurFichier / 2) * echelle;
+    zone.position.y = pivot.position.y;
+    zone.scale.setScalar(Math.max(0.12, rayonFichier * echelle));
     const rayon = Math.max(0.12, taille * 0.6);
     plateau.scale.setScalar(rayon);
   }
@@ -135,7 +154,9 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
       const dims = boite.getSize(new THREE.Vector3());
       const centreBoite = boite.getCenter(new THREE.Vector3());
       dimensionFichier = Math.max(dims.x, dims.y, dims.z) || 1;
-      modele.position.set(-centreBoite.x, -boite.min.y, -centreBoite.z);
+      hauteurFichier = dims.y || 1;
+      rayonFichier = dims.length() / 2 || 1;
+      modele.position.copy(centreBoite).negate();
       pivot.add(modele);
       appliquerTaille();
       if (gltf.animations.length) {
@@ -155,6 +176,20 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
   // bouton lateral (grip) maintenu pour saisir la maquette.
   const raycaster = new THREE.Raycaster();
   const saisie: { manette: THREE.XRTargetRaySpace | null; decalage: THREE.Vector3 } = { manette: null, decalage: new THREE.Vector3() };
+  // Rotation au pointeur : manette qui tient la maquette et direction visee a l'image precedente.
+  const rotationPointeur: { manette: THREE.XRTargetRaySpace | null; lacet: number; tangage: number } = { manette: null, lacet: 0, tangage: 0 };
+  // Zoom a deux mains : seconde manette, ecart des mains et taille au debut du geste.
+  const zoom: { manette: THREE.XRTargetRaySpace | null; ecart: number; taille: number } = { manette: null, ecart: 1, taille: TAILLE_DEPART };
+  const direction = new THREE.Vector3();
+  function viseeDe(manette: THREE.XRTargetRaySpace) {
+    direction.set(0, 0, -1).applyQuaternion(manette.quaternion);
+    return { lacet: Math.atan2(direction.x, -direction.z), tangage: Math.asin(Math.max(-1, Math.min(1, direction.y))) };
+  }
+  function viseMaquette(manette: THREE.XRTargetRaySpace) {
+    raycaster.setFromXRController(manette);
+    return raycaster.intersectObject(zone, false).length > 0;
+  }
+
   const manettes = [0, 1].map((i) => {
     const manette = renderer.xr.getController(i);
     const rayon = new THREE.Line(
@@ -163,12 +198,32 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
     );
     rayon.scale.z = 3;
     manette.add(rayon);
+    manette.addEventListener("selectstart", () => {
+      if (objetVise(manette)) return; // un bouton : traite au relachement (« select »)
+      // L'autre main tient deja la maquette : les deux gachettes ensemble = zoom.
+      if (rotationPointeur.manette && rotationPointeur.manette !== manette) {
+        zoom.manette = manette;
+        zoom.ecart = Math.max(0.02, manette.position.distanceTo(rotationPointeur.manette.position));
+        zoom.taille = taille;
+        return;
+      }
+      if (!viseMaquette(manette)) return;
+      rotationPointeur.manette = manette;
+      Object.assign(rotationPointeur, viseeDe(manette));
+      toucheParVisiteur = true;
+    });
+    manette.addEventListener("selectend", () => {
+      if (zoom.manette === manette) zoom.manette = null;
+      else if (rotationPointeur.manette === manette) {
+        // La main qui tenait la maquette la lache : l'autre (si elle zoomait) prend le relais.
+        rotationPointeur.manette = zoom.manette;
+        zoom.manette = null;
+        if (rotationPointeur.manette) Object.assign(rotationPointeur, viseeDe(rotationPointeur.manette));
+      }
+    });
     manette.addEventListener("select", () => {
-      const vise = objetVise(manette);
-      const action = vise?.userData.action;
+      const action = objetVise(manette)?.userData.action;
       if (action === "quitter") session.end();
-      else if (action === "moins") changerTaille(1 / 1.25);
-      else if (action === "plus") changerTaille(1.25);
     });
     manette.addEventListener("squeezestart", () => {
       saisie.manette = manette;
@@ -196,21 +251,50 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
     melangeur?.update(dt);
 
     // Joystick : gauche/droite = tourner, haut/bas = agrandir/reduire.
+    // (Selon la manette, le joystick est sur les axes 2-3 ou 0-1 : on prend le plus fort.)
     for (const source of session.inputSources) {
       const axes = source.gamepad?.axes;
-      if (!axes || axes.length < 4) continue;
-      const x = axes[2];
-      const y = axes[3];
+      if (!axes || axes.length < 2) continue;
+      const plusFort = (a: number, b: number) => (Math.abs(a) >= Math.abs(b) ? a : b);
+      const x = plusFort(axes[2] ?? 0, axes[0] ?? 0);
+      const y = plusFort(axes[3] ?? 0, axes[1] ?? 0);
       if (Math.abs(x) > 0.2) {
-        pivot.rotation.y += x * dt * 1.6;
+        tourner(axeY, x * dt * 1.6);
         toucheParVisiteur = true;
       }
       if (Math.abs(y) > 0.3) changerTaille(1 - y * dt * 0.9);
     }
-    // Tant que le visiteur n'y a pas touche : la maquette tourne doucement.
-    if (!toucheParVisiteur) pivot.rotation.y += dt * 0.15;
+    // Tant que le visiteur n'y a pas touche : la maquette tourne doucement sur elle-meme.
+    if (!toucheParVisiteur) tourner(axeY, dt * 0.15);
+
+    // Gachette maintenue sur la maquette : elle suit les mouvements du pointeur.
+    if (rotationPointeur.manette && zoom.manette) {
+      // Deux mains : l'ecart entre elles regle la taille (pas de rotation pendant ce temps).
+      const ecart = zoom.manette.position.distanceTo(rotationPointeur.manette.position);
+      taille = Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, zoom.taille * (ecart / zoom.ecart)));
+      appliquerTaille();
+      Object.assign(rotationPointeur, viseeDe(rotationPointeur.manette));
+    } else if (rotationPointeur.manette) {
+      const vise = viseeDe(rotationPointeur.manette);
+      const dLacet = Math.atan2(Math.sin(vise.lacet - rotationPointeur.lacet), Math.cos(vise.lacet - rotationPointeur.lacet));
+      const dTangage = vise.tangage - rotationPointeur.tangage;
+      rotationPointeur.lacet = vise.lacet;
+      rotationPointeur.tangage = vise.tangage;
+      // Axe « droite » du visiteur, a l'horizontale, pour basculer la maquette vers le haut ou le bas.
+      const versMaquette = new THREE.Vector3().subVectors(socle.position, renderer.xr.getCamera().position).setY(0).normalize();
+      const droite = new THREE.Vector3().crossVectors(versMaquette, axeY).normalize();
+      tourner(axeY, dLacet * 3);
+      if (droite.lengthSq() > 0.5) tourner(droite, -dTangage * 3);
+    }
 
     if (saisie.manette) socle.position.copy(saisie.manette.position).add(saisie.decalage);
+
+    // Rayon : bleu vif quand il vise la maquette (on peut la tourner).
+    for (const m of manettes) {
+      const ligne = m.children[0] as THREE.Line | undefined;
+      const materiau = ligne?.material as THREE.LineBasicMaterial | undefined;
+      if (materiau) materiau.color.set(rotationPointeur.manette === m || zoom.manette === m || viseMaquette(m) ? 0x22d3ee : 0x7dd3fc);
+    }
 
     const vises = new Set(manettes.map((m) => objetVise(m)).filter(Boolean));
     for (const b of boutons) {
