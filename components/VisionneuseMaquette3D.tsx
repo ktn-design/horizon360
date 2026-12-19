@@ -136,18 +136,27 @@ export default function VisionneuseMaquette3D({
       return;
     }
     setArMessage(t("maquette_ar_lancement"));
-    // Telephone : la maquette arrivait a sa taille reelle (une maison entiere autour de soi,
-    // dont on ne voyait qu'un morceau). Elle est reduite AVANT d'ouvrir la camera, en
-    // maquette d'environ 80 cm. Le casque, lui, calcule une bonne taille de depart.
-    const mv = el as unknown as { scale: string; getDimensions?: () => { x: number; y: number; z: number } };
+    // Une maquette peut etre enorme (fichier en centimetres, ville entiere : la maquette de test
+    // fait ~550 m) : en realite augmentee, on se retrouvait dedans (telephone) ou elle etait
+    // posee a plus de 500 m (casque). On la ramene AVANT d'ouvrir la camera a une maquette
+    // d'environ 1 m, puis on recalcule son centre (updateFraming) : sans cela, elle etait
+    // placee a l'ancien centre, a des dizaines de metres.
+    const mv = el as unknown as { scale: string; getDimensions?: () => { x: number; y: number; z: number }; updateFraming?: () => Promise<void> };
     const d = mv.getDimensions?.();
     const plusGrand = d ? Math.max(d.x, d.y, d.z) : 0;
-    const reduire = !/OculusBrowser/.test(navigator.userAgent) && plusGrand > 1;
-    if (reduire) {
-      const k = (0.8 / plusGrand).toFixed(4);
-      mv.scale = k + " " + k + " " + k;
-    }
-    setTimeout(() => el.activateAR!().catch(() => setArMessage(t("maquette_ar_echec"))), reduire ? 150 : 0);
+    (async () => {
+      try {
+        if (plusGrand > 1.2) {
+          const k = (1 / plusGrand).toPrecision(4);
+          mv.scale = k + " " + k + " " + k;
+          await new Promise((r) => setTimeout(r, 60));
+          await mv.updateFraming?.();
+        }
+        await el.activateAR!();
+      } catch {
+        setArMessage(t("maquette_ar_echec"));
+      }
+    })();
   }
 
   async function hologrammeDansChrome() {
@@ -232,11 +241,14 @@ export default function VisionneuseMaquette3D({
     el.addEventListener("load", () => setTimeout(majAR, 300));
     el.addEventListener("ar-status", (e) => {
       const statut = (e as unknown as CustomEvent).detail?.status;
-      const mv = el as unknown as { scale: string; getDimensions?: () => { x: number; y: number; z: number } };
+      const mv = el as unknown as { scale: string; updateFraming?: () => Promise<void> };
       if (statut === "failed") setArMessage(t("maquette_ar_echec"));
       else if (statut === "session-started") setArMessage(null);
       // Hors realite augmentee : taille d'origine (le metre mesure en vraies dimensions).
-      if (statut === "not-presenting" || statut === "failed") mv.scale = "1 1 1";
+      if ((statut === "not-presenting" || statut === "failed") && mv.scale !== "1 1 1") {
+        mv.scale = "1 1 1";
+        setTimeout(() => mv.updateFraming?.(), 60);
+      }
       majAR();
     });
     // Clic (et non glissement pour tourner) sur la maquette : position de la surface touchee.
