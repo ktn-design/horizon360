@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
-import { estAppMobile } from "@/lib/appMobile";
 import { distance3D, formaterMetres, milieu3D } from "@/lib/metre";
 
 export interface RepereVisible {
@@ -116,56 +115,31 @@ export default function VisionneuseMaquette3D({
   const { langue } = useLanguage();
   const [metre, setMetre] = useState<string[] | null>(null);
   // Effet hologramme a l'ecran : fond transparent sur une grille bleue, maquette lumineuse.
-  // (Dans un casque ou sur Android, le bouton « Hologramme dans ma piece » pose la vraie
-  // maquette dans la piece, filmee par les cameras : realite mixte de model-viewer.)
   const [holo, setHolo] = useState(false);
-  // Application Android : sa fenetre n'a pas acces a la camera pour la realite augmentee.
-  // Le bouton ouvre donc la maquette dans Chrome (page /hologramme), ou elle fonctionne.
-  const dansApp = etat === "prete" && estAppMobile();
-  // Realite augmentee (camera) : bouton toujours visible sur telephone/casque, avec un message
-  // clair si elle ne peut pas demarrer (au lieu d'un bouton cache ou qui ne fait rien).
-  const [arPossible, setArPossible] = useState(false);
+  // Casque (Meta Quest...) : « Hologramme dans ma piece » pose la maquette dans la vraie piece
+  // (realite mixte, lib/hologrammeCasque.ts). Reserve aux casques : pas sur les telephones.
+  const [casque, setCasque] = useState(false);
   const [arMessage, setArMessage] = useState<string | null>(null);
-  const tactile = etat === "prete" && typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
-  function lancerAR() {
-    const el = viewer.current as (ElementModelViewer & { canActivateAR?: boolean; activateAR?: () => Promise<void> }) | null;
-    if (!el) return;
-    if (!el.canActivateAR || !el.activateAR) {
-      setArMessage(t("maquette_ar_indispo"));
-      return;
-    }
-    setArMessage(t("maquette_ar_lancement"));
-    // Une maquette peut etre enorme (fichier en centimetres, ville entiere : la maquette de test
-    // fait ~550 m) : en realite augmentee, on se retrouvait dedans (telephone) ou elle etait
-    // posee a plus de 500 m (casque). On la ramene AVANT d'ouvrir la camera a une maquette
-    // d'environ 1 m, puis on recalcule son centre (updateFraming) : sans cela, elle etait
-    // placee a l'ancien centre, a des dizaines de metres.
-    const mv = el as unknown as { scale: string; getDimensions?: () => { x: number; y: number; z: number }; updateFraming?: () => Promise<void> };
-    const d = mv.getDimensions?.();
-    const plusGrand = d ? Math.max(d.x, d.y, d.z) : 0;
-    (async () => {
-      try {
-        if (plusGrand > 1.2) {
-          const k = (1 / plusGrand).toPrecision(4);
-          mv.scale = k + " " + k + " " + k;
-          await new Promise((r) => setTimeout(r, 60));
-          await mv.updateFraming?.();
-        }
-        await el.activateAR!();
-      } catch {
-        setArMessage(t("maquette_ar_echec"));
-      }
-    })();
-  }
+  useEffect(() => {
+    if (etat !== "prete") return;
+    let actif = true;
+    import("@/lib/hologrammeCasque")
+      .then((m) => m.hologrammeCasqueDisponible())
+      .then((ok) => actif && setCasque(ok))
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
+  }, [etat]);
 
-  async function hologrammeDansChrome() {
-    const adresse = location.origin + "/hologramme?src=" + encodeURIComponent(url) + "&titre=" + encodeURIComponent(titre || "");
+  async function lancerHologramme() {
+    setArMessage(null);
     try {
-      const { Browser } = await import("@capacitor/browser");
-      await Browser.open({ url: adresse });
+      const { lancerHologrammeCasque } = await import("@/lib/hologrammeCasque");
+      await lancerHologrammeCasque(url, t);
     } catch {
-      window.open(adresse, "_blank");
+      setArMessage(t("maquette_ar_echec"));
     }
   }
   const metreRef = useRef(metre);
@@ -237,20 +211,6 @@ export default function VisionneuseMaquette3D({
     el.dataset.ecoute = "1";
     el.addEventListener("progress", (e) => setProgression(Math.round(((e as unknown as CustomEvent).detail?.totalProgress || 0) * 100)));
     el.addEventListener("error", () => setEtat("erreur"));
-    const majAR = () => setArPossible(!!(el as unknown as { canActivateAR?: boolean }).canActivateAR);
-    el.addEventListener("load", () => setTimeout(majAR, 300));
-    el.addEventListener("ar-status", (e) => {
-      const statut = (e as unknown as CustomEvent).detail?.status;
-      const mv = el as unknown as { scale: string; updateFraming?: () => Promise<void> };
-      if (statut === "failed") setArMessage(t("maquette_ar_echec"));
-      else if (statut === "session-started") setArMessage(null);
-      // Hors realite augmentee : taille d'origine (le metre mesure en vraies dimensions).
-      if ((statut === "not-presenting" || statut === "failed") && mv.scale !== "1 1 1") {
-        mv.scale = "1 1 1";
-        setTimeout(() => mv.updateFraming?.(), 60);
-      }
-      majAR();
-    });
     // Clic (et non glissement pour tourner) sur la maquette : position de la surface touchee.
     el.addEventListener("pointerdown", (e) => (debutAppui.current = { x: e.clientX, y: e.clientY }));
     el.addEventListener("camera-change", dessinerTraits);
@@ -265,7 +225,7 @@ export default function VisionneuseMaquette3D({
       }
       onClicMaquetteRef.current?.(point.position.toString(), point.normal.toString());
     });
-  }, [dessinerTraits, t]);
+  }, [dessinerTraits]);
 
   function basculerMetre() {
     const el = viewer.current;
@@ -321,10 +281,7 @@ export default function VisionneuseMaquette3D({
           touch-action="pan-y"
           shadow-intensity="1"
           exposure="1"
-          // Vrai booleen : React 19 passe la valeur a la propriete « ar » de model-viewer ;
-          // une chaine vide y valait « faux », et la realite augmentee n'etait jamais activee.
-          ar={!dansApp}
-          ar-modes="webxr scene-viewer quick-look"
+          ar={false}
           loading="eager"
           style={{
             width: "100%",
@@ -358,8 +315,6 @@ export default function VisionneuseMaquette3D({
               {formaterMetres(distance3D(metre![i], p), langue, false)}
             </span>
           ))}
-          {/* Bouton AR par defaut de model-viewer masque : le notre (ci-dessous) explique les echecs. */}
-          <span slot="ar-button" style={{ display: "none" }} />
         </model-viewer>
       )}
 
@@ -417,10 +372,10 @@ export default function VisionneuseMaquette3D({
             </svg>
             {t("maquette_holo")}
           </button>
-          {!dansApp && (arPossible || tactile) && (
+          {casque && (
             <button
               type="button"
-              onClick={lancerAR}
+              onClick={lancerHologramme}
               className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-2 ring-sky-300/70 hover:bg-blue-700"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
@@ -438,20 +393,6 @@ export default function VisionneuseMaquette3D({
                 ✕
               </button>
             </div>
-          )}
-          {dansApp && (
-            <button
-              type="button"
-              onClick={hologrammeDansChrome}
-              className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-2 ring-sky-300/70 hover:bg-blue-700"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 3 5 7v8l7 4 7-4V7l-7-4z" />
-                <path d="M5 7l7 4 7-4M12 11v8" />
-                <ellipse cx="12" cy="21" rx="8" ry="1.6" />
-              </svg>
-              {t("maquette_ar")}
-            </button>
           )}
           {metre !== null && (
             <div className="absolute bottom-16 left-1/2 flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl bg-slate-900/90 px-4 py-2 text-white ring-1 ring-yellow-300/60">

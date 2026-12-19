@@ -121,7 +121,7 @@ function creerCadreHologramme(largeur: number, hauteur: number): THREE.LineSegme
 }
 
 // Etiquette dessinee sur un canvas : « VERS » + nom de la piece (ou un simple texte).
-function creerEtiquette(titre: string, sousTitre: string, fond: string, encre = "#ffffff"): THREE.Sprite {
+export function creerEtiquette(titre: string, sousTitre: string, fond: string, encre = "#ffffff"): THREE.Sprite {
   const canvas = document.createElement("canvas");
   canvas.width = 640;
   canvas.height = 256;
