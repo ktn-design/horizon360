@@ -11,6 +11,8 @@
 // - bouton Quitter sous la maquette ;
 // - bouton lateral (« grip ») maintenu : saisir la maquette pour la deplacer ;
 // - joystick : gauche/droite pour tourner, haut/bas pour agrandir/reduire.
+// Un agent peut aussi piloter la maquette a distance (lib/pilotageMaquette.ts) : elle suit
+// alors ses gestes ; le visiteur reprend la main des qu'il la touche.
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -19,6 +21,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { creerEtiquette } from "./visiteVR";
 
 import type { Traduire } from "./marqueurs360";
+import type { PiloteHologramme } from "./pilotageMaquette";
 
 const TAILLE_DEPART = 0.6; // plus grande dimension de la maquette a l'ouverture (m)
 const TAILLE_MIN = 0.1;
@@ -35,7 +38,7 @@ export async function hologrammeCasqueDisponible(): Promise<boolean> {
 }
 
 // Doit etre appelee depuis un clic. Se termine quand le visiteur quitte l'hologramme.
-export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<void> {
+export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: PiloteHologramme): Promise<void> {
   if (!navigator.xr) throw new Error("WebXR indisponible");
   // Demandee en premier, tant que le clic est « frais ». Repere « local » : origine = tete
   // du visiteur a l'ouverture (pas besoin de connaitre le sol).
@@ -110,6 +113,29 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
   const rotation = new THREE.Quaternion();
   function tourner(axe: THREE.Vector3, angle: number) {
     pivot.quaternion.premultiply(rotation.setFromAxisAngle(axe, angle));
+    piloteActif = false; // le visiteur reprend la main
+  }
+
+  // Pilotage par l'agent : orientation et taille visees, rejointes en douceur.
+  let piloteActif = false;
+  let numeroPilote = pilote?.numero ?? 0;
+  const orientationCible = new THREE.Quaternion();
+  let tailleCible = TAILLE_DEPART;
+  const axeX = new THREE.Vector3(1, 0, 0);
+  const qY = new THREE.Quaternion();
+  const qX = new THREE.Quaternion();
+  function suivrePilote() {
+    if (!pilote?.etat || pilote.numero === numeroPilote) return;
+    numeroPilote = pilote.numero;
+    const { theta, phi, zoom: z } = pilote.etat;
+    // Vue de l'agent depuis (theta, phi) = maquette tournee de -theta, puis basculee vers le
+    // visiteur de (PI/2 - phi) : il la voit sous le meme angle que l'agent.
+    qY.setFromAxisAngle(axeY, -theta);
+    qX.setFromAxisAngle(axeX, Math.PI / 2 - phi);
+    orientationCible.copy(qX).multiply(qY);
+    tailleCible = Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, TAILLE_DEPART * z));
+    piloteActif = true;
+    toucheParVisiteur = true;
   }
 
   function appliquerTaille() {
@@ -123,6 +149,7 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
     plateau.scale.setScalar(rayon);
   }
   function changerTaille(facteur: number) {
+    piloteActif = false;
     taille = Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, taille * facteur));
     appliquerTaille();
   }
@@ -264,6 +291,12 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
       }
       if (Math.abs(y) > 0.3) changerTaille(1 - y * dt * 0.9);
     }
+    suivrePilote();
+    if (piloteActif) {
+      pivot.quaternion.slerp(orientationCible, Math.min(1, dt * 8));
+      taille += (tailleCible - taille) * Math.min(1, dt * 8);
+      appliquerTaille();
+    }
     // Tant que le visiteur n'y a pas touche : la maquette tourne doucement sur elle-meme.
     if (!toucheParVisiteur) tourner(axeY, dt * 0.15);
 
@@ -272,6 +305,7 @@ export async function lancerHologrammeCasque(url: string, t: Traduire): Promise<
       // Deux mains : l'ecart entre elles regle la taille (pas de rotation pendant ce temps).
       const ecart = zoom.manette.position.distanceTo(rotationPointeur.manette.position);
       taille = Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, zoom.taille * (ecart / zoom.ecart)));
+      piloteActif = false;
       appliquerTaille();
       Object.assign(rotationPointeur, viseeDe(rotationPointeur.manette));
     } else if (rotationPointeur.manette) {

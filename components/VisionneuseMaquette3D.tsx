@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { distance3D, formaterMetres, milieu3D } from "@/lib/metre";
+import { useAuth } from "@/lib/AuthContext";
+import { chargerMonProfilAdmin } from "@/lib/sessionAdmin";
+import { nouveauCodePilotage, presenterMaquette, suivreAgent, type EtatPilotage, type PiloteHologramme } from "@/lib/pilotageMaquette";
 
 export interface RepereVisible {
   id: string;
@@ -137,11 +140,102 @@ export default function VisionneuseMaquette3D({
     setArMessage(null);
     try {
       const { lancerHologrammeCasque } = await import("@/lib/hologrammeCasque");
-      await lancerHologrammeCasque(url, t);
+      await lancerHologrammeCasque(url, t, suivi ? piloteRef.current : undefined);
     } catch {
       setArMessage(t("maquette_ar_echec"));
     }
   }
+
+  // --- Pilotage de l'hologramme par un agent (administrateur connecte) -------------------
+  // L'agent tourne/zoome la maquette ici ; le client, dans son casque, la voit bouger pareil.
+  const { user } = useAuth();
+  const [estAdmin, setEstAdmin] = useState(false);
+  useEffect(() => {
+    if (!user || etat !== "prete") return;
+    let actif = true;
+    chargerMonProfilAdmin()
+      .then((p) => actif && setEstAdmin(!!p && p.actif))
+      .catch(() => {});
+    return () => {
+      actif = false;
+    };
+  }, [user, etat]);
+  const [presentation, setPresentation] = useState<{ code: string; clients: number } | null>(null);
+  const presentationRef = useRef<{ envoyer: (e: EtatPilotage) => void; arreter: () => void } | null>(null);
+  const rayonDepart = useRef(1);
+  const dernierEnvoi = useRef(0);
+  const envoiDiffere = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function etatAgent(): EtatPilotage | null {
+    const el = viewer.current as unknown as { getCameraOrbit?: () => { theta: number; phi: number; radius: number } } | null;
+    const o = el?.getCameraOrbit?.();
+    if (!o) return null;
+    return { theta: o.theta, phi: o.phi, zoom: rayonDepart.current / Math.max(0.001, o.radius) };
+  }
+  // Envoi limite a ~12 par seconde (le dernier mouvement part toujours).
+  const envoyerVueAgent = useCallback(() => {
+    const p = presentationRef.current;
+    if (!p) return;
+    const maintenant = Date.now();
+    if (envoiDiffere.current) clearTimeout(envoiDiffere.current);
+    const envoyer = () => {
+      dernierEnvoi.current = Date.now();
+      const e = etatAgent();
+      if (e) p.envoyer(e);
+    };
+    if (maintenant - dernierEnvoi.current > 80) envoyer();
+    else envoiDiffere.current = setTimeout(envoyer, 80);
+  }, []);
+
+  function commencerPresentation() {
+    const el = viewer.current;
+    if (!el) return;
+    el.autoRotate = false;
+    const orbite = (el as unknown as { getCameraOrbit?: () => { radius: number } }).getCameraOrbit?.();
+    rayonDepart.current = orbite?.radius || 1;
+    const code = nouveauCodePilotage();
+    presentationRef.current = presenterMaquette(url, code, {
+      onClients: (n) => setPresentation((p) => (p ? { ...p, clients: n } : p)),
+      onArrivee: () => setTimeout(envoyerVueAgent, 300),
+    });
+    setPresentation({ code, clients: 0 });
+  }
+  function arreterPresentation() {
+    presentationRef.current?.arreter();
+    presentationRef.current = null;
+    setPresentation(null);
+  }
+
+  // Cote client (casque) : suivre un agent avec son code.
+  const piloteRef = useRef<PiloteHologramme>({ etat: null, numero: 0 });
+  const [suivi, setSuivi] = useState<{ code: string; agent: boolean } | null>(null);
+  const [saisieCode, setSaisieCode] = useState<string | null>(null);
+  const quitterSuiviRef = useRef<(() => void) | null>(null);
+  function rejoindreAgent() {
+    const code = (saisieCode || "").replace(/\D/g, "");
+    if (code.length !== 4) return;
+    quitterSuiviRef.current?.();
+    piloteRef.current = { etat: null, numero: 0 };
+    quitterSuiviRef.current = suivreAgent(url, code, piloteRef.current, {
+      onAgent: (present) => setSuivi((s) => (s ? { ...s, agent: present } : s)),
+    });
+    setSuivi({ code, agent: false });
+    setSaisieCode(null);
+  }
+  function quitterAgent() {
+    quitterSuiviRef.current?.();
+    quitterSuiviRef.current = null;
+    setSuivi(null);
+  }
+  // Fermeture de la page : on quitte les canaux.
+  useEffect(
+    () => () => {
+      presentationRef.current?.arreter();
+      quitterSuiviRef.current?.();
+    },
+    []
+  );
+
   const metreRef = useRef(metre);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -214,6 +308,7 @@ export default function VisionneuseMaquette3D({
     // Clic (et non glissement pour tourner) sur la maquette : position de la surface touchee.
     el.addEventListener("pointerdown", (e) => (debutAppui.current = { x: e.clientX, y: e.clientY }));
     el.addEventListener("camera-change", dessinerTraits);
+    el.addEventListener("camera-change", envoyerVueAgent);
     el.addEventListener("click", (e) => {
       if (Math.hypot(e.clientX - debutAppui.current.x, e.clientY - debutAppui.current.y) > 6) return;
       const point = el.positionAndNormalFromPoint(e.clientX, e.clientY);
@@ -225,7 +320,7 @@ export default function VisionneuseMaquette3D({
       }
       onClicMaquetteRef.current?.(point.position.toString(), point.normal.toString());
     });
-  }, [dessinerTraits]);
+  }, [dessinerTraits, envoyerVueAgent]);
 
   function basculerMetre() {
     const el = viewer.current;
@@ -372,6 +467,68 @@ export default function VisionneuseMaquette3D({
             </svg>
             {t("maquette_holo")}
           </button>
+          {estAdmin && !casque && !onClicMaquette && (
+            presentation ? (
+              <div className="absolute left-4 top-12 max-w-[calc(100%-2rem)] rounded-xl bg-slate-900/95 px-4 py-3 text-white shadow-lg ring-1 ring-sky-400/60 sm:max-w-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-sky-300">{t("maquette_presenter_code")}</p>
+                <p className="font-mono text-3xl font-bold tracking-[0.3em] text-white">{presentation.code}</p>
+                <p className="mt-1 text-xs text-slate-200">{presentation.clients > 0 ? t("maquette_presenter_connecte") : t("maquette_presenter_attente")}</p>
+                <button type="button" onClick={arreterPresentation} className="mt-2 rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-700">
+                  {t("maquette_presenter_arreter")}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={commencerPresentation}
+                className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-black/60 px-3 py-2 text-sm font-semibold text-white shadow-lg hover:bg-black/75"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-3l-3-3-3 3H6a3 3 0 0 1-3-3z" />
+                  <circle cx="8.5" cy="10.5" r="1.5" />
+                  <circle cx="15.5" cy="10.5" r="1.5" />
+                </svg>
+                {t("maquette_presenter")}
+              </button>
+            )
+          )}
+          {casque && (
+            <div className="absolute bottom-16 left-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-2">
+              {suivi ? (
+                <span className="flex items-center gap-2 rounded-lg bg-slate-900/90 px-3 py-2 text-sm font-semibold text-white ring-1 ring-sky-400/60">
+                  {suivi.agent ? t("maquette_suivre_connecte") : t("maquette_suivre_attente")}
+                  <button type="button" onClick={quitterAgent} aria-label="✕" className="rounded-full bg-white/15 px-2 text-white hover:bg-white/30">
+                    ✕
+                  </button>
+                </span>
+              ) : saisieCode !== null ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    rejoindreAgent();
+                  }}
+                  className="flex items-center gap-2 rounded-lg bg-slate-900/90 px-3 py-2 ring-1 ring-sky-400/60"
+                >
+                  <input
+                    autoFocus
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={saisieCode}
+                    onChange={(e) => setSaisieCode(e.target.value.replace(/\D/g, ""))}
+                    placeholder={t("maquette_suivre_code")}
+                    className="w-32 rounded bg-white px-2 py-1 font-mono text-lg tracking-widest text-slate-900"
+                  />
+                  <button type="submit" className="rounded bg-sky-500 px-3 py-1 text-sm font-semibold text-slate-900 hover:bg-sky-400">
+                    {t("maquette_suivre_ok")}
+                  </button>
+                </form>
+              ) : (
+                <button type="button" onClick={() => setSaisieCode("")} className="rounded-lg bg-black/60 px-3 py-2 text-sm font-semibold text-white hover:bg-black/75">
+                  {t("maquette_suivre")}
+                </button>
+              )}
+            </div>
+          )}
           {casque && (
             <button
               type="button"
