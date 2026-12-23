@@ -22,6 +22,8 @@ import { creerEtiquette } from "./visiteVR";
 
 import type { Traduire } from "./marqueurs360";
 import type { PiloteHologramme } from "./pilotageMaquette";
+import { placesAutourDeLaTable, type GroupeHolo } from "./groupeHologramme";
+import type { VoixGroupe } from "./voixGroupe";
 
 const TAILLE_DEPART = 0.6; // plus grande dimension de la maquette a l'ouverture (m)
 const TAILLE_MIN = 0.1;
@@ -38,7 +40,14 @@ export async function hologrammeCasqueDisponible(): Promise<boolean> {
 }
 
 // Doit etre appelee depuis un clic. Se termine quand le visiteur quitte l'hologramme.
-export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: PiloteHologramme): Promise<void> {
+// groupe : visite groupee (lib/groupeHologramme.ts) ; voix : micro du groupe (lib/voixGroupe.ts).
+export async function lancerHologrammeCasque(
+  url: string,
+  t: Traduire,
+  pilote?: PiloteHologramme,
+  groupe?: GroupeHolo,
+  voix?: VoixGroupe
+): Promise<void> {
   if (!navigator.xr) throw new Error("WebXR indisponible");
   // Demandee en premier, tant que le clic est « frais ». Repere « local » : origine = tete
   // du visiteur a l'ouverture (pas besoin de connaitre le sol).
@@ -80,6 +89,37 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
   socle.add(plateau);
   const pivot = new THREE.Group(); // tourne et change d'echelle
   socle.add(pivot);
+  // Boussole autour de l'anneau (N, E, S, O) : elle tourne avec la maquette, donc « le cote
+  // est » designe toujours le meme cote du batiment, pour chaque participant d'un groupe.
+  const boussole = new THREE.Group();
+  socle.add(boussole);
+  const lettresBoussole: THREE.Sprite[] = (
+    [
+      ["maquette_boussole_n", 0, -1, "rgba(2,132,199,0.95)"],
+      ["maquette_boussole_e", 1, 0, "rgba(2,6,23,0.8)"],
+      ["maquette_boussole_s", 0, 1, "rgba(2,6,23,0.8)"],
+      ["maquette_boussole_o", -1, 0, "rgba(2,6,23,0.8)"],
+    ] as const
+  ).map(([cle, x, z, fond]) => {
+    const lettre = creerEtiquette(t(cle), "", fond, "#e0f2fe");
+    lettre.userData.direction = new THREE.Vector3(x, 0.02, z);
+    boussole.add(lettre);
+    return lettre;
+  });
+  const devantMaquette = new THREE.Vector3();
+  function majBoussole() {
+    // Cap de la maquette : son « avant » ramene a l'horizontale.
+    devantMaquette.set(0, 0, -1).applyQuaternion(pivot.quaternion);
+    if (devantMaquette.x * devantMaquette.x + devantMaquette.z * devantMaquette.z > 0.01) {
+      boussole.rotation.y = Math.atan2(-devantMaquette.x, -devantMaquette.z);
+    }
+    const r = Math.max(0.12, taille * 0.6) * 1.12;
+    const l = Math.min(0.12, Math.max(0.05, r * 0.18));
+    for (const lettre of lettresBoussole) {
+      lettre.position.copy(lettre.userData.direction).multiplyScalar(r).setY(0.02);
+      lettre.scale.set(l, l * 0.4, 1);
+    }
+  }
 
   // Messages et boutons, sous la maquette.
   let message: THREE.Sprite | null = creerEtiquette(t("maquette_casque_chargement"), "", "rgba(2,6,23,0.85)", "#7dd3fc");
@@ -96,14 +136,33 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
   const boutonQuitter = creerEtiquette(t("visite_vr_quitter"), "", "rgba(220,38,38,0.85)");
   boutonQuitter.userData.action = "quitter";
   const boutons = [boutonDepart, boutonQuitter];
-  boutons.forEach((b, i) => {
-    b.position.set(i === 0 ? -0.16 : 0.16, 0, 0);
+  // Visite groupee avec la voix : bouton pour couper / rouvrir son micro.
+  function creerBoutonMicro() {
+    const ouvert = voix?.micro() ?? false;
+    const b = creerEtiquette(t(ouvert ? "maquette_casque_micro_on" : "maquette_casque_micro_off"), "", ouvert ? "rgba(22,163,74,0.9)" : "rgba(71,85,105,0.9)");
+    b.userData.action = "micro";
+    return b;
+  }
+  if (voix) boutons.splice(1, 0, creerBoutonMicro());
+  function preparerBouton(b: THREE.Sprite, i: number) {
+    b.position.set((i - (boutons.length - 1) / 2) * 0.32, 0, 0);
     b.scale.set(0.26, 0.104, 1);
     b.userData.largeur = 0.26;
     b.material.depthTest = false;
     b.renderOrder = 10;
     barre.add(b);
-  });
+  }
+  boutons.forEach(preparerBouton);
+  function majBoutonMicro() {
+    const i = boutons.findIndex((b) => b.userData.action === "micro");
+    if (i < 0) return;
+    const ancien = boutons[i];
+    barre.remove(ancien);
+    ancien.material.map?.dispose();
+    ancien.material.dispose();
+    boutons[i] = creerBoutonMicro();
+    preparerBouton(boutons[i], i);
+  }
   let barrePlacee = false;
   const devantBarre = new THREE.Vector3();
   const cibleBarre = new THREE.Vector3();
@@ -124,7 +183,8 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
   let taille = TAILLE_DEPART; // plus grande dimension actuelle (m)
   let dimensionFichier = 1; // plus grande dimension dans le fichier
   let melangeur: THREE.AnimationMixer | null = null;
-  let toucheParVisiteur = false;
+  let toucheParVisiteur = !!groupe; // en groupe : pas de rotation automatique (tous synchronises)
+  let derniereManip = -1e9; // dernier geste du visiteur sur la maquette (partage au groupe)
   let hauteurFichier = 1;
   let rayonFichier = 1; // demi-diagonale : sphere qui contient la maquette
   // Zone invisible autour de la maquette : c'est elle que le rayon « attrape » pour tourner.
@@ -138,6 +198,7 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
   function tourner(axe: THREE.Vector3, angle: number) {
     pivot.quaternion.premultiply(rotation.setFromAxisAngle(axe, angle));
     piloteActif = false; // le visiteur reprend la main
+    if (toucheParVisiteur) derniereManip = performance.now();
   }
 
   // Pilotage par l'agent : orientation et taille visees, rejointes en douceur.
@@ -175,6 +236,7 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
   function changerTaille(facteur: number) {
     piloteActif = false;
     taille = Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, taille * facteur));
+    derniereManip = performance.now();
     appliquerTaille();
   }
 
@@ -194,6 +256,7 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
     devant.normalize();
     socle.position.copy(tete.position).addScaledVector(devant, 1.2);
     socle.position.y = tete.position.y - 0.55;
+    derniereManip = performance.now();
     appliquerTaille();
   }
 
@@ -296,6 +359,10 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
       const action = objetVise(manette)?.userData.action;
       if (action === "quitter") session.end();
       else if (action === "depart") revenirAuDepart();
+      else if (action === "micro" && voix) {
+        voix.basculerMicro();
+        majBoutonMicro();
+      }
     });
     manette.addEventListener("squeezestart", () => {
       saisie.manette = manette;
@@ -313,6 +380,178 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
     raycaster.setFromXRController(manette);
     raycaster.camera = renderer.xr.getCamera();
     return raycaster.intersectObjects(boutons, false)[0]?.object || null;
+  }
+
+  // --- Visite groupee : la table partagee ---------------------------------------------------
+  // Repere de la table : commun a tous. Chaque casque a une place (un angle) autour de la table ;
+  // on passe de son propre socle a la table en tournant de cet angle autour de l'axe vertical.
+  const qPlace = new THREE.Quaternion();
+  const qInverse = new THREE.Quaternion();
+  const qTemp = new THREE.Quaternion();
+  const vTemp = new THREE.Vector3();
+  const vDir = new THREE.Vector3();
+  const avant = new THREE.Vector3(0, 0, -1);
+  let maPlace = 0;
+  let dernierEnvoiMaquette = 0;
+  let maquetteAEnvoyer = false;
+  let numeroMaquette = -1;
+  let dernierEnvoiPose = 0;
+  let dernierePose: number[] | null = null;
+  const cibleOrientation = new THREE.Quaternion();
+  let cibleTaille = TAILLE_DEPART;
+  let cibleConnue = false;
+
+  interface Avatar {
+    objet: THREE.Group;
+    tete: THREE.Group;
+    etiquette: THREE.Sprite;
+    mains: THREE.Group[];
+    nom: string;
+  }
+  const avatars = new Map<string, Avatar>();
+  const matTete = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55 });
+  const matVisiere = new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.85 });
+  const matMain = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.75 });
+  const matRayon = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 });
+  const geoTete = new THREE.SphereGeometry(0.09, 20, 14);
+  const geoVisiere = new THREE.BoxGeometry(0.15, 0.055, 0.05);
+  const geoMain = new THREE.SphereGeometry(0.025, 12, 8);
+  const geoRayon = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1.2)]);
+
+  function nomDe(id: string) {
+    return groupe?.membres.find((m) => m.id === id)?.nom || "";
+  }
+  function creerAvatar(id: string): Avatar {
+    const objet = new THREE.Group();
+    const tete = new THREE.Group();
+    tete.add(new THREE.Mesh(geoTete, matTete));
+    const visiere = new THREE.Mesh(geoVisiere, matVisiere);
+    visiere.position.set(0, 0.005, -0.07);
+    tete.add(visiere);
+    objet.add(tete);
+    const nom = nomDe(id);
+    const etiquette = creerEtiquette(nom || "...", "", "rgba(2,6,23,0.8)", "#e0f2fe");
+    etiquette.scale.set(0.28, 0.112, 1);
+    objet.add(etiquette);
+    const mains = [0, 1].map(() => {
+      const main = new THREE.Group();
+      main.add(new THREE.Mesh(geoMain, matMain));
+      main.add(new THREE.Line(geoRayon, matRayon));
+      main.visible = false;
+      objet.add(main);
+      return main;
+    });
+    scene.add(objet);
+    const avatar = { objet, tete, etiquette, mains, nom };
+    avatars.set(id, avatar);
+    return avatar;
+  }
+  function retirerAvatar(id: string) {
+    const a = avatars.get(id);
+    if (!a) return;
+    scene.remove(a.objet);
+    a.etiquette.material.map?.dispose();
+    a.etiquette.material.dispose();
+    avatars.delete(id);
+  }
+  // Point du repere de la table -> point de la piece du visiteur (et l'inverse).
+  function tableVersMonde(x: number, y: number, z: number, cible: THREE.Vector3) {
+    return socle.localToWorld(cible.set(x, y, z).applyQuaternion(qInverse));
+  }
+  function mondeVersTable(point: THREE.Vector3, cible: THREE.Vector3) {
+    return socle.worldToLocal(cible.copy(point)).applyQuaternion(qPlace);
+  }
+
+  function synchroniserGroupe(dt: number) {
+    if (!groupe) return;
+    const maintenant = performance.now();
+    maPlace = placesAutourDeLaTable(groupe.membres).get(groupe.monId) ?? 0;
+    qPlace.setFromAxisAngle(axeY, maPlace);
+    qInverse.copy(qPlace).invert();
+
+    // 1. La maquette : si je la manipule, je partage ; sinon je suis le groupe.
+    const manipule = maintenant - derniereManip < 200;
+    if (manipule) {
+      maquetteAEnvoyer = true;
+      cibleConnue = false;
+    }
+    if (maquetteAEnvoyer && maintenant - dernierEnvoiMaquette > 100) {
+      dernierEnvoiMaquette = maintenant;
+      maquetteAEnvoyer = manipule; // le dernier etat part toujours, juste apres le geste
+      qTemp.copy(qPlace).multiply(pivot.quaternion);
+      groupe.envoyerMaquette([qTemp.x, qTemp.y, qTemp.z, qTemp.w], taille);
+      numeroMaquette = -1;
+    }
+    if (!manipule && !maquetteAEnvoyer) {
+      // Personne n'y a encore touche : la meme orientation (celle de la table) pour tous.
+      const etat = groupe.maquette ?? { q: [0, 0, 0, 1], taille: TAILLE_DEPART, numero: 0 };
+      if (etat.numero !== numeroMaquette || !cibleConnue) {
+        numeroMaquette = etat.numero;
+        const [x, y, z, w] = etat.q;
+        cibleOrientation.set(x, y, z, w).normalize();
+        cibleTaille = Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, etat.taille));
+        cibleConnue = true;
+      }
+      // Orientation commune vue depuis ma place.
+      qTemp.copy(qInverse).multiply(cibleOrientation);
+      pivot.quaternion.slerp(qTemp, Math.min(1, dt * 8));
+      if (Math.abs(taille - cibleTaille) > 1e-4) {
+        taille += (cibleTaille - taille) * Math.min(1, dt * 8);
+        appliquerTaille();
+      }
+    }
+
+    // 2. Ma position (tete et mains), 5 fois par seconde au plus, seulement si elle change.
+    if (maintenant - dernierEnvoiPose > 200) {
+      const tete = renderer.xr.getCamera();
+      const p = mondeVersTable(tete.getWorldPosition(vTemp), vTemp);
+      tete.getWorldQuaternion(qTemp);
+      qTemp.premultiply(qPlace);
+      const pose = [p.x, p.y, p.z, qTemp.x, qTemp.y, qTemp.z, qTemp.w];
+      const mains: number[][] = [];
+      for (const m of manettes) {
+        if (!m.visible) continue;
+        const pm = mondeVersTable(m.getWorldPosition(vTemp), vTemp);
+        const d = vDir.copy(avant).applyQuaternion(m.getWorldQuaternion(qTemp)).applyQuaternion(qPlace);
+        mains.push([pm.x, pm.y, pm.z, d.x, d.y, d.z]);
+      }
+      const ecart = dernierePose ? Math.max(...pose.map((v, i) => Math.abs(v - dernierePose![i]))) : 1;
+      if (ecart > 0.01 || mains.length > 0 || maintenant - dernierEnvoiPose > 1500) {
+        dernierEnvoiPose = maintenant;
+        dernierePose = pose;
+        groupe.envoyerPose(pose, mains);
+      }
+    }
+
+    // 3. Les autres participants, a leur place autour de la table.
+    for (const [id, pose] of groupe.poses) {
+      if (id === groupe.monId) continue;
+      if (maintenant - pose.recu > 5000) {
+        retirerAvatar(id);
+        continue;
+      }
+      const a = avatars.get(id) || creerAvatar(id);
+      const nom = nomDe(id);
+      if (nom && nom !== a.nom) {
+        retirerAvatar(id);
+        continue; // recree a l'image suivante avec le bon nom
+      }
+      const lissage = Math.min(1, dt * 8);
+      const [x, y, z, qx, qy, qz, qw] = pose.tete;
+      a.tete.position.lerp(tableVersMonde(x, y, z, vTemp), a.objet.userData.place ? lissage : 1);
+      a.tete.quaternion.slerp(qTemp.set(qx, qy, qz, qw).premultiply(qInverse), a.objet.userData.place ? lissage : 1);
+      a.objet.userData.place = true;
+      a.etiquette.position.copy(a.tete.position).add(vDir.set(0, 0.2, 0));
+      a.mains.forEach((main, i) => {
+        const m = pose.mains[i];
+        main.visible = !!m;
+        if (!m) return;
+        main.position.lerp(tableVersMonde(m[0], m[1], m[2], vTemp), lissage);
+        const d = vDir.set(m[3], m[4], m[5]).applyQuaternion(qInverse).normalize();
+        main.quaternion.slerp(qTemp.setFromUnitVectors(avant, d), lissage);
+      });
+    }
+    for (const id of [...avatars.keys()]) if (!groupe.poses.has(id)) retirerAvatar(id);
   }
 
   const blanc = new THREE.Color(0xffffff);
@@ -352,6 +591,7 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
       const ecart = zoom.manette.position.distanceTo(rotationPointeur.manette.position);
       taille = Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, zoom.taille * (ecart / zoom.ecart)));
       piloteActif = false;
+      derniereManip = performance.now();
       appliquerTaille();
       Object.assign(rotationPointeur, viseeDe(rotationPointeur.manette));
     } else if (rotationPointeur.manette) {
@@ -368,6 +608,8 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
     }
 
     if (saisie.manette) socle.position.copy(saisie.manette.position).add(saisie.decalage);
+    if (groupe) synchroniserGroupe(dt);
+    majBoussole();
 
     // Rayon : bleu vif quand il vise la maquette (on peut la tourner).
     for (const m of manettes) {
@@ -391,6 +633,8 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
   await new Promise<void>((resolve) => session.addEventListener("end", () => resolve(), { once: true }));
 
   renderer.setAnimationLoop(null);
+  for (const id of [...avatars.keys()]) retirerAvatar(id);
+  [matTete, matVisiere, matMain, matRayon, geoTete, geoVisiere, geoMain, geoRayon].forEach((x) => x.dispose());
   scene.traverse((objet) => {
     const maillage = objet as THREE.Mesh;
     maillage.geometry?.dispose();

@@ -5,6 +5,9 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { distance3D, formaterMetres, milieu3D } from "@/lib/metre";
 import { useAuth } from "@/lib/AuthContext";
 import { chargerMonProfilAdmin } from "@/lib/sessionAdmin";
+import PanneauGroupeHologramme from "./PanneauGroupeHologramme";
+import { codeGroupeDepuisAdresse, type GroupeHolo } from "@/lib/groupeHologramme";
+import type { VoixGroupe } from "@/lib/voixGroupe";
 import { nouveauCodePilotage, presenterMaquette, suivreAgent, type EtatPilotage, type PiloteHologramme } from "@/lib/pilotageMaquette";
 
 export interface RepereVisible {
@@ -141,6 +144,16 @@ export default function VisionneuseMaquette3D({
     try {
       const { lancerHologrammeCasque } = await import("@/lib/hologrammeCasque");
       await lancerHologrammeCasque(url, t, suivi ? piloteRef.current : undefined);
+    } catch {
+      setArMessage(t("maquette_ar_echec"));
+    }
+  }
+  // Visite groupee : hologramme partage avec les autres casques du groupe.
+  async function entrerHologrammeGroupe(groupe: GroupeHolo, voix?: VoixGroupe) {
+    setArMessage(null);
+    try {
+      const { lancerHologrammeCasque } = await import("@/lib/hologrammeCasque");
+      await lancerHologrammeCasque(url, t, undefined, groupe, voix);
     } catch {
       setArMessage(t("maquette_ar_echec"));
     }
@@ -285,9 +298,10 @@ export default function VisionneuseMaquette3D({
   }
 
   useEffect(() => {
+    // Lien d'invitation a une visite groupee : la maquette s'ouvre d'elle-meme.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (ouverteDirectement) ouvrir();
-  }, [ouverteDirectement]);
+    if (ouverteDirectement || codeGroupeDepuisAdresse(url)) ouvrir();
+  }, [ouverteDirectement, url]);
 
   // Appartement choisi (dans la liste) : la camera se tourne vers son repere.
   useEffect(() => {
@@ -540,9 +554,13 @@ export default function VisionneuseMaquette3D({
                 <path d="M5 7l7 4 7-4M12 11v8" />
                 <ellipse cx="12" cy="21" rx="8" ry="1.6" />
               </svg>
-              {t("maquette_ar")}
+              <span className="flex flex-col items-start leading-tight">
+                <span className="text-[11px] font-medium text-sky-100">{t("maquette_ar_seul")}</span>
+                {t("maquette_ar")}
+              </span>
             </button>
           )}
+          {!onClicMaquette && <PanneauGroupeHologramme url={url} casque={casque} onEntrer={entrerHologrammeGroupe} />}
           {arMessage && (
             <div className="absolute inset-x-4 bottom-16 flex items-start gap-3 rounded-xl bg-slate-900/95 px-4 py-3 text-sm text-white ring-1 ring-sky-400/60">
               <p className="flex-1 text-white">{arMessage}</p>

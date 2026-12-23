@@ -28,10 +28,15 @@ export function nouveauCodePilotage(): string {
 
 // Le canal depend de la maquette ET du code : un code ne relie que les personnes qui
 // regardent la meme maquette.
-function nomCanal(url: string, code: string) {
+// Empreinte courte de l'adresse de la maquette (aussi utilisee par la visite groupee).
+export function empreinteMaquette(url: string) {
   let h = 5381;
   for (let i = 0; i < url.length; i++) h = ((h * 33) ^ url.charCodeAt(i)) >>> 0;
-  return "maquette-pilote-" + h.toString(36) + "-" + code;
+  return h.toString(36);
+}
+
+function nomCanal(url: string, code: string) {
+  return "maquette-pilote-" + empreinteMaquette(url) + "-" + code;
 }
 
 type Role = { role: "agent" | "client" };

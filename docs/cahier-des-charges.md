@@ -174,6 +174,14 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Commandes : gâchette maintenue sur la maquette pour la tourner dans tous les sens, deux gâchettes pour zoomer (écarter ou rapprocher les mains), bouton latéral pour la déplacer.
 - « Effet hologramme » à l'écran (fond transparent, grille bleue) sur tous les appareils.
 - Pilotage par un agent : « Présenter dans un casque » (administrateurs) donne un code à 4 chiffres ; le client tape ce code dans son casque (« Suivre un agent ») et son hologramme suit les gestes de l'agent (`lib/pilotageMaquette.ts`).
+- Gâchette n'importe où (même quand la maquette est très agrandie), taille maximale 8 m, boutons « Taille de départ » et « Quitter » toujours devant le visiteur.
+- Boussole N / E / S / O autour de l'anneau, qui tourne avec la maquette.
+
+### 22. Visite groupée en hologramme (Fait)
+- Bouton « Visite groupée » sur la maquette (séparé de la « Visite individuelle ») : créer un groupe (code à 6 caractères, lien, WhatsApp) ou le rejoindre ; 8 personnes au plus (`components/PanneauGroupeHologramme.tsx`, `lib/groupeHologramme.ts`).
+- Autour d'une table virtuelle : chaque casque a sa place, voit les autres (tête, mains, rayon, nom) et la maquette bouge pour tout le monde quand quelqu'un la tourne ou la zoome.
+- Voix dans le site jusqu'à 5 personnes (WebRTC direct, `lib/voixGroupe.ts`), bouton micro dans le casque ; au-delà, un appel WhatsApp à côté.
+- Idée suivante proposée : bouton du guide « Tous de mon côté » / « Chacun sa place ».
 
 ## Reste à faire (au 23 décembre 2026)
 - Rappel la veille d'une réservation (tâche programmée Vercel Cron).
