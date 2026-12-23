@@ -168,3 +168,17 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 ### 20. Régie publicitaire et statistiques (Fait : migration 20261218_statistiques_visites360.sql)
 - Hologrammes et fiches objets avec le nom de l'annonceur et un bouton « Acheter » ou « Voir l'offre ».
 - Statistiques des visites : pièces les plus vues, clics sur les objets, les hologrammes et les vidéos, par bien et par annonceur, pour les partenaires.
+
+### 21. Hologramme de la maquette 3D dans le casque (Fait)
+- Bouton « Hologramme dans ma pièce » (casque Meta Quest uniquement, pas sur les téléphones) : réalité mixte, la maquette flotte devant le visiteur, à environ 60 cm, sur un anneau bleu (`lib/hologrammeCasque.ts`).
+- Commandes : gâchette maintenue sur la maquette pour la tourner dans tous les sens, deux gâchettes pour zoomer (écarter ou rapprocher les mains), bouton latéral pour la déplacer.
+- « Effet hologramme » à l'écran (fond transparent, grille bleue) sur tous les appareils.
+- Pilotage par un agent : « Présenter dans un casque » (administrateurs) donne un code à 4 chiffres ; le client tape ce code dans son casque (« Suivre un agent ») et son hologramme suit les gestes de l'agent (`lib/pilotageMaquette.ts`).
+
+## Reste à faire (au 23 décembre 2026)
+- Rappel la veille d'une réservation (tâche programmée Vercel Cron).
+- Notifications natives dans l'application Android (Firebase).
+- Mètre dans le casque, à l'intérieur d'un projet 3D.
+- Publication de l'application : Play Store (clé de signature, empreintes SHA-1 dans Google Cloud), puis iPhone.
+- Paiement en ligne et section Hôtels : réactivés quand un paiement sera disponible en RDC (Equity BCDC).
+- Boîte mail contact@hrz360.com : enregistrements MX (Zoho) à ajouter chez Namecheap.
