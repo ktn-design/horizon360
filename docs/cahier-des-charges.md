@@ -181,7 +181,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Bouton « Visite groupée » sur la maquette (séparé de la « Visite individuelle ») : créer un groupe (code à 6 caractères, lien, WhatsApp) ou le rejoindre ; 8 personnes au plus (`components/PanneauGroupeHologramme.tsx`, `lib/groupeHologramme.ts`).
 - Autour d'une table virtuelle : chaque casque a sa place, voit les autres (tête, mains, rayon, nom) et la maquette bouge pour tout le monde quand quelqu'un la tourne ou la zoome.
 - Voix dans le site jusqu'à 5 personnes (WebRTC direct, `lib/voixGroupe.ts`), bouton micro dans le casque ; au-delà, un appel WhatsApp à côté.
-- Idée suivante proposée : bouton du guide « Tous de mon côté » / « Chacun sa place ».
+- Prochaine mise à jour : bouton du guide « Tous de mon côté » / « Chacun sa place » ; personnalisation des avatars (style homme, femme ou neutre, couleur, initiales sur la tête).
 
 ## Reste à faire (au 23 décembre 2026)
 - Rappel la veille d'une réservation (tâche programmée Vercel Cron).
