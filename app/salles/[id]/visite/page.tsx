@@ -1,5 +1,6 @@
 "use client";
 
+import EcranChargement from "@/components/EcranChargement";
 import { use, useEffect, useState } from "react";
 import { getSalleParId } from "@/lib/store";
 import { notFound } from "next/navigation";
@@ -28,7 +29,7 @@ export default function VisiteSallePage({ params }: { params: Promise<{ id: stri
   }, [id]);
 
   if (charge && !salle) return notFound();
-  if (!charge || !salle || !panoramaActuel) return <main className="flex h-screen items-center justify-center bg-black text-white">Chargement...</main>;
+  if (!charge || !salle || !panoramaActuel) return <EcranChargement />;
 
   const panoramas = salle.panoramas || [];
   const panoramaActif = panoramas.find((p) => p.url === panoramaActuel);

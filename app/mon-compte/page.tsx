@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/AuthContext";
@@ -522,7 +523,7 @@ function CarteFavori({ favori, libelleType, indisponible }: { favori: FavoriAffi
       </div>
       <div className="p-4">
         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{libelleType}</span>
-        <p className="mt-2 font-semibold">{favori.titre}</p>
+        <p className="mt-2 font-semibold"><Traduit texte={favori.titre} /></p>
         {favori.lieu && <p className="text-sm text-slate-500">{favori.lieu}</p>}
       </div>
     </Link>

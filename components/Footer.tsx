@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getParametres } from "@/lib/store";
@@ -27,11 +28,11 @@ export default function Footer() {
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 sm:grid-cols-3">
         <div>
           <h3 className="mb-3 text-lg font-bold">{parametres.nomSite}</h3>
-          <p className="text-sm">{parametres.texteAPropos}</p>
+          <p className="text-sm"><Traduit texte={parametres.texteAPropos} /></p>
         </div>
 
         <div>
-          <h3 className="mb-3 text-lg font-bold">Contact</h3>
+          <h3 className="mb-3 text-lg font-bold">{t("footer_contact")}</h3>
           <p className="text-sm">{parametres.adresse}</p>
           <p className="text-sm">{parametres.email}</p>
           <p className="text-sm">{parametres.telephone}</p>
@@ -39,18 +40,18 @@ export default function Footer() {
         </div>
 
         <div>
-          <h3 className="mb-3 text-lg font-bold">Liens</h3>
+          <h3 className="mb-3 text-lg font-bold">{t("footer_liens")}</h3>
           <div className="flex flex-col gap-2 text-sm">
-            <Link href="/maisons" className="opacity-90 hover:underline hover:opacity-100">Maisons</Link>
+            <Link href="/maisons" className="opacity-90 hover:underline hover:opacity-100">{t("accueil_maisons")}</Link>
             {hotelsVisibles && <Link href="/hotels" className="opacity-90 hover:underline hover:opacity-100">{t("accueil_hotels")}</Link>}
-            <Link href="/salles" className="opacity-90 hover:underline hover:opacity-100">Salles</Link>
-            <Link href="/recherche" className="opacity-90 hover:underline hover:opacity-100">Recherche</Link>
-            <Link href="/contact" className="opacity-90 hover:underline hover:opacity-100">Nous contacter</Link>
+            <Link href="/salles" className="opacity-90 hover:underline hover:opacity-100">{t("accueil_salles")}</Link>
+            <Link href="/recherche" className="opacity-90 hover:underline hover:opacity-100">{t("nav_recherche")}</Link>
+            <Link href="/contact" className="opacity-90 hover:underline hover:opacity-100">{t("footer_nous_contacter")}</Link>
           </div>
         </div>
       </div>
 
-      <p className="mt-8 text-center text-xs opacity-70">© {new Date().getFullYear()} {parametres.nomSite}. Tous droits reserves.</p>
+      <p className="mt-8 text-center text-xs opacity-70">© {new Date().getFullYear()} {parametres.nomSite}. {t("footer_droits")}</p>
     </footer>
   );
 }

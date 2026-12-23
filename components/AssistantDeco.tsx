@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 interface AssistantDecoProps {
   contexte: string;
@@ -11,13 +12,43 @@ interface Message {
   texte: string;
 }
 
-const questionsSuggerees = [
-  "Comment disposer les meubles dans cette piece ?",
-  "Quelle couleur de peinture irait bien ici ?",
-  "Quel style de decoration conviendrait ?",
-];
+// Textes en francais et en anglais (langue choisie sur le site).
+const TEXTES = {
+  fr: {
+    questions: [
+      "Comment disposer les meubles dans cette pièce ?",
+      "Quelle couleur de peinture irait bien ici ?",
+      "Quel style de décoration conviendrait ?",
+    ],
+    bouton: "Conseil déco IA",
+    titre: "Conseiller déco IA",
+    fermer: "Fermer",
+    intro: "Posez une question sur l'aménagement ou la décoration de ce bien.",
+    reflexion: "Réflexion en cours...",
+    placeholder: "Votre question...",
+    envoyer: "Envoyer",
+    erreur: "Une erreur est survenue, réessayez.",
+  },
+  en: {
+    questions: [
+      "How should I arrange the furniture in this room?",
+      "What paint colour would look good here?",
+      "Which decoration style would suit it?",
+    ],
+    bouton: "AI decor advice",
+    titre: "AI decor adviser",
+    fermer: "Close",
+    intro: "Ask a question about the layout or decoration of this property.",
+    reflexion: "Thinking...",
+    placeholder: "Your question...",
+    envoyer: "Send",
+    erreur: "Something went wrong, please try again.",
+  },
+};
 
 export default function AssistantDeco({ contexte }: AssistantDecoProps) {
+  const { langue } = useLanguage();
+  const T = TEXTES[langue === "en" ? "en" : "fr"];
   const [ouvert, setOuvert] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
@@ -34,12 +65,12 @@ export default function AssistantDeco({ contexte }: AssistantDecoProps) {
       const res = await fetch("/api/conseil-ia", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: texteQuestion, contexte }),
+        body: JSON.stringify({ question: texteQuestion, contexte, langue }),
       });
       const data = await res.json();
       setMessages((prev) => [...prev, { role: "assistant", texte: data.reponse }]);
     } catch (err) {
-      setMessages((prev) => [...prev, { role: "assistant", texte: "Une erreur est survenue, reessaie." }]);
+      setMessages((prev) => [...prev, { role: "assistant", texte: T.erreur }]);
     }
 
     setEnCours(false);
@@ -70,7 +101,7 @@ export default function AssistantDeco({ contexte }: AssistantDecoProps) {
           boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
         }}
       >
-        Conseil deco IA
+        {T.bouton}
       </button>
     );
   }
@@ -93,17 +124,17 @@ export default function AssistantDeco({ contexte }: AssistantDecoProps) {
       }}
     >
       <div style={{ background: "#7c3aed", padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ color: "white", fontWeight: 600, fontSize: "14px" }}>Conseiller deco IA</span>
-        <button onClick={() => setOuvert(false)} style={{ background: "none", border: "none", color: "white", cursor: "pointer", fontSize: "16px" }}>X</button>
+        <span style={{ color: "white", fontWeight: 600, fontSize: "14px" }}>{T.titre}</span>
+        <button onClick={() => setOuvert(false)} aria-label={T.fermer} style={{ background: "none", border: "none", color: "white", cursor: "pointer", fontSize: "16px" }}>X</button>
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", padding: "12px", display: "flex", flexDirection: "column", gap: "8px" }}>
         {messages.length === 0 && (
           <div>
             <p style={{ color: "#94a3b8", fontSize: "13px", marginBottom: "10px" }}>
-              Pose une question sur l'amenagement ou la deco de cette piece.
+              {T.intro}
             </p>
-            {questionsSuggerees.map((q, i) => (
+            {T.questions.map((q, i) => (
               <button
                 key={i}
                 onClick={() => envoyerQuestion(q)}
@@ -144,19 +175,20 @@ export default function AssistantDeco({ contexte }: AssistantDecoProps) {
           </div>
         ))}
 
-        {enCours && <p style={{ color: "#94a3b8", fontSize: "12px" }}>Reflexion en cours...</p>}
+        {enCours && <p style={{ color: "#94a3b8", fontSize: "12px" }}>{T.reflexion}</p>}
       </div>
 
       <form onSubmit={handleSubmit} style={{ display: "flex", borderTop: "1px solid #334155", padding: "8px" }}>
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ta question..."
+          placeholder={T.placeholder}
           style={{ flex: 1, background: "#0f172a", border: "none", borderRadius: "8px", padding: "8px 10px", color: "white", fontSize: "13px" }}
         />
         <button
           type="submit"
           disabled={enCours}
+          aria-label={T.envoyer}
           style={{ marginLeft: "8px", background: "#7c3aed", border: "none", borderRadius: "8px", padding: "8px 12px", color: "white", fontSize: "13px", cursor: "pointer" }}
         >
           →

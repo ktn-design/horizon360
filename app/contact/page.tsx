@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import FondDefilant from "@/components/FondDefilant";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -87,7 +88,7 @@ export default function ContactPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="max-w-md space-y-4">
-          {bien?.titre && <p className="rounded-lg bg-white shadow-sm ring-1 ring-slate-200 px-4 py-3 text-sm text-slate-600">{bien.titre}</p>}
+          {bien?.titre && <p className="rounded-lg bg-white shadow-sm ring-1 ring-slate-200 px-4 py-3 text-sm text-slate-600"><Traduit texte={bien.titre} /></p>}
           {user && <p className="rounded-lg border border-blue-500/40 bg-blue-500/10 px-4 py-3 text-sm text-blue-800">{t("ec_contact_connecte")}</p>}
 
           {!user && (

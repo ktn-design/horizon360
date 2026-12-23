@@ -1,5 +1,7 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
+import { nomPays } from "@/lib/libelles";
 import FondDefilant from "@/components/FondDefilant";
 import { useState } from "react";
 import Link from "next/link";
@@ -10,7 +12,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { useHotelsVisibles } from "@/components/ReglagesSite";
 
 export default function RecherchePage() {
-  const { t } = useLanguage();
+  const { t, langue } = useLanguage();
   const hotelsVisibles = useHotelsVisibles();
   const [pays, setPays] = useState("");
   const [province, setProvince] = useState("");
@@ -78,8 +80,8 @@ export default function RecherchePage() {
           <div className="mb-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {resultatsMaisons.map((maison) => (
               <Link key={maison.id} href={"/maisons/" + maison.id} className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 hover:bg-slate-100 text-slate-900">
-                <h3 className="mb-1 font-semibold">{maison.titre}</h3>
-                <p className="text-sm text-slate-600">{maison.localisation.ville}, {maison.localisation.province}, {maison.localisation.pays}</p>
+                <h3 className="mb-1 font-semibold"><Traduit texte={maison.titre} /></h3>
+                <p className="text-sm text-slate-600">{maison.localisation.ville}, {maison.localisation.province}, {nomPays(maison.localisation.pays, langue)}</p>
                 <p className="mt-2 font-bold text-emerald-600">{maison.prix.toLocaleString("fr-CA")} $</p>
               </Link>
             ))}
@@ -91,8 +93,8 @@ export default function RecherchePage() {
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {resultatsHotels.map((hotel) => (
                   <Link key={hotel.id} href={"/hotels/" + hotel.id} className="rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-5 hover:bg-slate-100 text-slate-900">
-                    <h3 className="mb-1 font-semibold">{hotel.titre}</h3>
-                    <p className="text-sm text-slate-600">{hotel.localisation.ville}, {hotel.localisation.province}, {hotel.localisation.pays}</p>
+                    <h3 className="mb-1 font-semibold"><Traduit texte={hotel.titre} /></h3>
+                    <p className="text-sm text-slate-600">{hotel.localisation.ville}, {hotel.localisation.province}, {nomPays(hotel.localisation.pays, langue)}</p>
                     <p className="mt-2 text-sm font-semibold text-blue-600">{t("hotels_voir_chambres")} →</p>
                   </Link>
                 ))}

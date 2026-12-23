@@ -93,7 +93,7 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   function demarrer() {
     if (!dialogue) return;
     const { code, guide } = dialogue;
-    const nomFinal = nom.trim().slice(0, 40) || (guide ? t("ensemble_guide_nom") : "Invité");
+    const nomFinal = nom.trim().slice(0, 40) || (guide ? t("ensemble_guide_nom") : t("ensemble_invite_nom"));
     memoriserNom(nom.trim());
     const s = rejoindreEnsemble(
       code,

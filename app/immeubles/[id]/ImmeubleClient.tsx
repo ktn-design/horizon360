@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import FondDefilant from "@/components/FondDefilant";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -67,7 +68,7 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
           </div>
         </header>
 
-        {immeuble.description && <p className="mb-10 max-w-4xl text-lg leading-relaxed text-slate-600">{immeuble.description}</p>}
+        {immeuble.description && <p className="mb-10 max-w-4xl text-lg leading-relaxed text-slate-600"><Traduit texte={immeuble.description} /></p>}
 
         {immeuble.maquette3dUrl && (
           <section className="mb-12">
@@ -108,7 +109,7 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
                         {i === 0 && <span className="mr-2 rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">{t("chantier_derniere")}</span>}
                         {new Date(etape.date + "T12:00:00").toLocaleDateString(langue === "en" ? "en-GB" : "fr-FR", { dateStyle: "long" })}
                       </p>
-                      <h3 className="mt-1 text-lg font-semibold text-slate-900">{etape.titre}</h3>
+                      <h3 className="mt-1 text-lg font-semibold text-slate-900"><Traduit texte={etape.titre} /></h3>
                       {etape.avancement !== undefined && (
                         <div className="mt-2 flex items-center gap-3">
                           <div className="h-2.5 max-w-xs flex-1 overflow-hidden rounded-full bg-slate-100">
@@ -119,7 +120,7 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
                           </span>
                         </div>
                       )}
-                      {etape.commentaire && <p className="mt-2 whitespace-pre-line text-slate-600">{etape.commentaire}</p>}
+                      {etape.commentaire && <p className="mt-2 whitespace-pre-line text-slate-600"><Traduit texte={etape.commentaire} /></p>}
                       {etape.panoramas.length > 0 && (
                         <Link
                           href={"/immeubles/" + immeuble.id + "/chantier/" + etape.id}
@@ -174,7 +175,7 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
                   </div>
                 </div>
                 <div className="p-5">
-                  <h3 className="text-lg font-semibold">{appart.titre}</h3>
+                  <h3 className="text-lg font-semibold"><Traduit texte={appart.titre} /></h3>
                   <p className="mt-1 text-lg font-bold text-emerald-600">
                     {appart.prix.toLocaleString("fr-CA")} $
                     {appart.transaction === "location" && " " + t("fiche_mois")}

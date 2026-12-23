@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import FondDefilant from "@/components/FondDefilant";
 import { useState } from "react";
 import Link from "next/link";
@@ -196,7 +197,7 @@ export default function MaisonsClient({ maisons, parametres }: { maisons: Maison
               )}
             </div>
             <div className="p-5">
-              <h2 className="mb-2 text-xl font-semibold">{maison.titre}</h2>
+              <h2 className="mb-2 text-xl font-semibold"><Traduit texte={maison.titre} /></h2>
               <p className="mb-1 text-slate-600">
                 {maison.localisation.ville}, {maison.localisation.province}
               </p>

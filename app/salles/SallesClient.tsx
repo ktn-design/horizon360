@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import FondDefilant from "@/components/FondDefilant";
 import { useState } from "react";
 import Link from "next/link";
@@ -200,7 +201,7 @@ export default function SallesClient({ salles, parametres }: { salles: Salle[]; 
                 )}
               </div>
             )}
-            <h2 className="mb-2 text-xl font-semibold">{salle.titre}</h2>
+            <h2 className="mb-2 text-xl font-semibold"><Traduit texte={salle.titre} /></h2>
             <p className="mb-1 text-slate-600">
               {salle.localisation.ville}, {salle.localisation.province}
             </p>

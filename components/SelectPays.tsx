@@ -1,6 +1,8 @@
 "use client";
 
 import { listePays } from "@/data/pays";
+import { useLanguage } from "@/lib/LanguageContext";
+import { nomPays } from "@/lib/libelles";
 
 interface SelectPaysProps {
   value: string;
@@ -9,6 +11,7 @@ interface SelectPaysProps {
 }
 
 export default function SelectPays({ value, onChange, className }: SelectPaysProps) {
+  const { t, langue } = useLanguage();
   return (
     <select
       value={value}
@@ -16,10 +19,12 @@ export default function SelectPays({ value, onChange, className }: SelectPaysPro
       className={className || "input"}
       style={{ backgroundColor: "#334155", color: "#ffffff" }}
     >
-      <option value="" style={{ backgroundColor: "#334155", color: "#ffffff" }}>Tous les pays</option>
+      <option value="" style={{ backgroundColor: "#334155", color: "#ffffff" }}>
+        {t("tous_les_pays")}
+      </option>
       {listePays.map((pays) => (
         <option key={pays} value={pays} style={{ backgroundColor: "#334155", color: "#ffffff" }}>
-          {pays}
+          {nomPays(pays, langue)}
         </option>
       ))}
     </select>

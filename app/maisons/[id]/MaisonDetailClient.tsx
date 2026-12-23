@@ -1,5 +1,7 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
+import { libelleStatut, nomPays } from "@/lib/libelles";
 import CarteBien from "@/components/CarteBien";
 import GaleriePhotos from "@/components/GaleriePhotos";
 import FondDefilant from "@/components/FondDefilant";
@@ -40,12 +42,12 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
           {maison.maquette3dUrl && <VisionneuseMaquette3D url={maison.maquette3dUrl} titre={maison.titre} />}
 
           <div className="mt-8 flex flex-wrap items-start justify-between gap-3">
-            <h1 className="text-3xl font-bold">{maison.titre}</h1>
+            <h1 className="text-3xl font-bold"><Traduit texte={maison.titre} /></h1>
             <BoutonFavori typeBien="maison" bienId={maison.id} />
           </div>
           <p className="mt-1 text-slate-600">
             {maison.localisation.quartier ? maison.localisation.quartier + ", " : ""}
-            {maison.localisation.ville}, {maison.localisation.province}, {maison.localisation.pays}
+            {maison.localisation.ville}, {maison.localisation.province}, {nomPays(maison.localisation.pays, langue)}
           </p>
 
           <p className="mt-4 text-2xl font-bold text-emerald-600">
@@ -54,7 +56,7 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
             {maison.transaction === "location_courte_duree" && " " + t("fiche_nuit")}
           </p>
 
-          <p className="mt-6 leading-relaxed text-slate-600">{maison.description}</p>
+          <p className="mt-6 leading-relaxed text-slate-600"><Traduit texte={maison.description} /></p>
 
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Caracteristique label={t("fiche_chambres")} valeur={maison.chambres} />
@@ -74,7 +76,7 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
 
         <div className="h-fit rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
           <p className="mb-1 text-sm text-slate-500">{t("fiche_statut")}</p>
-          <p className="mb-5 font-semibold capitalize">{maison.statut}</p>
+          <p className="mb-5 font-semibold capitalize">{libelleStatut(maison.statut, t)}</p>
 
           <a href={"https://wa.me/" + maison.contact.whatsapp} target="_blank" className="mb-3 block w-full rounded-lg bg-green-600 py-3 text-center font-semibold hover:bg-green-700 text-white">
             {t("fiche_whatsapp")}

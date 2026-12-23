@@ -8,6 +8,15 @@ export function estAppMobile(): boolean {
 
 // Adresse de retour vers l'application apres la connexion Google (declaree dans
 // mobile/android/app/src/main/AndroidManifest.xml et dans Supabase > Auth > Redirect URLs).
+// Langue choisie sur le site (memorisee par LanguageContext), pour les messages ci-dessous.
+function enAnglais(): boolean {
+  try {
+    return localStorage.getItem("horizon_langue") === "en";
+  } catch {
+    return false;
+  }
+}
+
 export const URL_RETOUR_APP = "com.hrz360.app://auth";
 
 // Identifiant client Web Google (le meme que dans Supabase > Auth > Google). Public : il
@@ -49,7 +58,11 @@ export async function connexionGoogleApp() {
     const message = err instanceof Error ? err.message : String(err);
     const code = (err as { code?: string })?.code;
     if (code === "USER_CANCELLED" || /cancel/i.test(message)) return;
-    if (confirm("La connexion Google rapide n'a pas abouti (" + message + ").\n\nContinuer avec la page de connexion Google ?")) {
+    if (confirm(
+        enAnglais()
+          ? "Quick Google sign-in did not work (" + message + ").\n\nContinue with the Google sign-in page?"
+          : "La connexion Google rapide n'a pas abouti (" + message + ").\n\nContinuer avec la page de connexion Google ?"
+      )) {
       await connexionGoogleNavigateur();
     }
   }
@@ -63,7 +76,7 @@ async function connexionGoogleNavigateur() {
     options: { redirectTo: URL_RETOUR_APP, skipBrowserRedirect: true },
   });
   if (error || !data.url) {
-    alert("Connexion Google impossible : " + (error?.message || "reessayez."));
+    alert((enAnglais() ? "Google sign-in failed: " : "Connexion Google impossible : ") + (error?.message || (enAnglais() ? "please try again." : "réessayez.")));
     return;
   }
   const { Browser } = await import("@capacitor/browser");
@@ -85,9 +98,9 @@ export async function ecouterRetourConnexionApp(): Promise<() => void> {
     const refresh_token = params.get("refresh_token");
     if (access_token && refresh_token) {
       const { error } = await supabase.auth.setSession({ access_token, refresh_token });
-      if (error) alert("Connexion Google impossible : " + error.message);
+      if (error) alert((enAnglais() ? "Google sign-in failed: " : "Connexion Google impossible : ") + error.message);
     } else if (params.get("error")) {
-      alert("Connexion Google annulee ou refusee : " + (params.get("error_description") || params.get("error")));
+      alert((enAnglais() ? "Google sign-in cancelled or refused: " : "Connexion Google annulée ou refusée : ") + (params.get("error_description") || params.get("error")));
     }
   });
 

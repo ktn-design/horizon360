@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "./Traduit";
 import { useEffect, useRef, useState } from "react";
 import type { Marker } from "@photo-sphere-viewer/markers-plugin";
 import { Viewer } from "@photo-sphere-viewer/core";
@@ -646,7 +647,7 @@ export default function VisiteVirtuelle({
                 aria-pressed={variante === v.id}
                 className={"h360-variante" + (variante === v.id ? " h360-variante-active" : "")}
               >
-                {v.nom}
+                <Traduit texte={v.nom} />
               </button>
             ))}
           </div>
@@ -719,7 +720,7 @@ export default function VisiteVirtuelle({
         {pieceActuelle && (
           <div className="h360-piece-actuelle">
             <span className="h360-piece-actuelle-icone" dangerouslySetInnerHTML={{ __html: svg(iconePourPiece(pieceActuelle.nom)) }} />
-            <span>{pieceActuelle.nom}</span>
+            <span><Traduit texte={pieceActuelle.nom} /></span>
           </div>
         )}
       </div>
@@ -817,7 +818,7 @@ export default function VisiteVirtuelle({
               <div className="h360-lecteur" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={lecteur.repere.label || "Video"}>
                 <div className="h360-fenetre-entete">
                   <p className="h360-fiche-titre">
-                    {lecteur.repere.label}
+                    <Traduit texte={lecteur.repere.label} />
                     {videos.length > 1 && <span className="h360-lecteur-compteur"> {lecteur.index + 1} / {videos.length}</span>}
                   </p>
                   <button type="button" onClick={() => setLecteur(null)} className="h360-bouton-quitter">
@@ -858,7 +859,7 @@ export default function VisiteVirtuelle({
             <img src={fiche.imageUrl} alt={fiche.label} className="h360-fiche-photo" />
           )}
           <div className="h360-fiche-corps">
-            <p className="h360-fiche-titre">{fiche.label}</p>
+            <p className="h360-fiche-titre"><Traduit texte={fiche.label} /></p>
             {fiche.annonceur && (
               <p className="h360-fiche-annonceur">
                 <span className="h360-pub">{t("visite_publicite")}</span> {t("visite_propose_par")} <strong>{fiche.annonceur}</strong>
@@ -875,12 +876,12 @@ export default function VisiteVirtuelle({
                 {fiche.provenance && (
                   <div>
                     <dt>{t("visite_provenance")}</dt>
-                    <dd>{fiche.provenance}</dd>
+                    <dd><Traduit texte={fiche.provenance} /></dd>
                   </div>
                 )}
               </dl>
             )}
-            {fiche.description && <p className="h360-fiche-texte">{fiche.description}</p>}
+            {fiche.description && <p className="h360-fiche-texte"><Traduit texte={fiche.description} /></p>}
             {fiche.lienUrl && (
               <button
                 type="button"

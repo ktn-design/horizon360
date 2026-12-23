@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import FondDefilant from "@/components/FondDefilant";
 import Link from "next/link";
 import { Societe, Immeuble } from "@/types";
@@ -29,7 +30,7 @@ export default function SocieteClient({ societe, immeubles, nbAppartements }: So
           <LogoSociete nom={societe.nom} logoUrl={societe.logoUrl} taille="grand" />
           <div className="flex-1">
             <h1 className="text-3xl font-bold sm:text-4xl">{societe.nom}</h1>
-            {societe.description && <p className="mt-3 max-w-3xl leading-relaxed text-slate-600">{societe.description}</p>}
+            {societe.description && <p className="mt-3 max-w-3xl leading-relaxed text-slate-600"><Traduit texte={societe.description} /></p>}
             <div className="mt-5 flex flex-wrap justify-center gap-3 sm:justify-start">
               {societe.whatsapp && (
                 <a href={"https://wa.me/" + societe.whatsapp.replace(/\D/g, "")} target="_blank" rel="noopener" className="rounded-lg bg-green-600 px-5 py-2.5 font-semibold hover:bg-green-700 text-white">

@@ -21,6 +21,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Langue de la page (lecteurs d'ecran, traduction automatique du navigateur, correcteur).
+  useEffect(() => {
+    document.documentElement.lang = langue;
+  }, [langue]);
+
   function changerLangue(nouvelleLangue: Langue) {
     setLangue(nouvelleLangue);
     localStorage.setItem("horizon_langue", nouvelleLangue);

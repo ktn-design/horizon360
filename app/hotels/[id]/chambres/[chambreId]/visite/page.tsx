@@ -1,5 +1,6 @@
 "use client";
 
+import EcranChargement from "@/components/EcranChargement";
 import { use, useEffect, useState } from "react";
 import { getChambreParId, ChambreHotel } from "@/lib/store";
 import { notFound } from "next/navigation";
@@ -27,7 +28,7 @@ export default function VisiteChambrePage({ params }: { params: Promise<{ id: st
   }, [chambreId]);
 
   if (charge && !chambre) return notFound();
-  if (!charge || !chambre || !panoramaActuel) return <main className="flex h-screen items-center justify-center bg-black text-white">Chargement...</main>;
+  if (!charge || !chambre || !panoramaActuel) return <EcranChargement />;
 
   const panoramas = chambre.panoramas || [];
   const panoramaActif = panoramas.find((p) => p.url === panoramaActuel);

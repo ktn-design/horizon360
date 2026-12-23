@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import Link from "next/link";
 import { ParametresSite } from "@/types";
 import Diaporama from "@/components/Diaporama";
@@ -72,7 +73,7 @@ export default function AccueilClient({
             {parametres?.nomSite || "Horizon 360"}
           </h1>
           <p className="mb-12 text-center text-lg text-slate-300">
-            {parametres?.description || t("accueil_titre")}
+            {parametres?.description ? <Traduit texte={parametres.description} /> : t("accueil_titre")}
           </p>
 
           {/* Boutons de l'accueil : petit carreau dore « Immeubles et appartements » dans le

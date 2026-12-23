@@ -1,5 +1,7 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
+import { libelleStatut, nomPays } from "@/lib/libelles";
 import CarteBien from "@/components/CarteBien";
 import GaleriePhotos from "@/components/GaleriePhotos";
 import FondDefilant from "@/components/FondDefilant";
@@ -56,7 +58,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
           )}
 
           <div className="mt-8 flex flex-wrap items-start justify-between gap-3">
-            <h1 className="text-3xl font-bold">{hotel.titre}</h1>
+            <h1 className="text-3xl font-bold"><Traduit texte={hotel.titre} /></h1>
             <BoutonFavori typeBien="hotel" bienId={hotel.id} />
           </div>
           <p className="mt-1 text-amber-500">
@@ -64,10 +66,10 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
             {"-".repeat(5 - hotel.etoiles)}
           </p>
           <p className="mt-1 text-slate-600">
-            {hotel.localisation.ville}, {hotel.localisation.province}, {hotel.localisation.pays}
+            {hotel.localisation.ville}, {hotel.localisation.province}, {nomPays(hotel.localisation.pays, langue)}
           </p>
 
-          <p className="mt-6 leading-relaxed text-slate-600">{hotel.description}</p>
+          <p className="mt-6 leading-relaxed text-slate-600"><Traduit texte={hotel.description} /></p>
 
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {hotel.wifi && <Badge label={t("hotels_wifi")} />}
@@ -97,7 +99,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
                       )}
                     </div>
                     <div className="p-4">
-                      <h3 className="font-semibold">{chambre.nom}</h3>
+                      <h3 className="font-semibold"><Traduit texte={chambre.nom} /></h3>
                       <p className="text-sm text-slate-500">
                         {chambre.capacite} personnes - {chambre.sallesDeBain} salle{chambre.sallesDeBain > 1 ? "s" : ""} de bain
                       </p>
@@ -124,7 +126,7 @@ export default function HotelDetailPage({ params }: { params: Promise<{ id: stri
 
         <div className="h-fit rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
           <p className="mb-1 text-sm text-slate-500">{t("fiche_statut")}</p>
-          <p className="mb-5 font-semibold capitalize">{hotel.statut}</p>
+          <p className="mb-5 font-semibold capitalize">{libelleStatut(hotel.statut, t)}</p>
 
           <a href={"https://wa.me/" + hotel.contact.whatsapp} target="_blank" className="mb-3 block w-full rounded-lg bg-green-600 py-3 text-center font-semibold hover:bg-green-700 text-white">
             {t("fiche_whatsapp")}

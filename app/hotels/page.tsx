@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import FondDefilant from "@/components/FondDefilant";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -183,7 +184,7 @@ export default function HotelsPage() {
               )}
             </div>
             <div className="p-5">
-              <h2 className="mb-2 text-xl font-semibold">{hotel.titre}</h2>
+              <h2 className="mb-2 text-xl font-semibold"><Traduit texte={hotel.titre} /></h2>
               <p className="mb-1 text-slate-600">
                 {hotel.localisation.ville}, {hotel.localisation.province}
               </p>

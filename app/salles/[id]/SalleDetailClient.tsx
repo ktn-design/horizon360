@@ -1,5 +1,7 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
+import { libelleStatut, nomPays } from "@/lib/libelles";
 import CarteBien from "@/components/CarteBien";
 import GaleriePhotos from "@/components/GaleriePhotos";
 import FondDefilant from "@/components/FondDefilant";
@@ -52,19 +54,19 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
           {salle.maquette3dUrl && <VisionneuseMaquette3D url={salle.maquette3dUrl} titre={salle.titre} />}
 
           <div className="mt-8 flex flex-wrap items-start justify-between gap-3">
-            <h1 className="text-3xl font-bold">{salle.titre}</h1>
+            <h1 className="text-3xl font-bold"><Traduit texte={salle.titre} /></h1>
             <BoutonFavori typeBien="salle" bienId={salle.id} />
           </div>
           <p className="mt-1 text-slate-600">
             {salle.localisation.quartier ? salle.localisation.quartier + ", " : ""}
-            {salle.localisation.ville}, {salle.localisation.province}, {salle.localisation.pays}
+            {salle.localisation.ville}, {salle.localisation.province}, {nomPays(salle.localisation.pays, langue)}
           </p>
 
           <p className="mt-4 text-2xl font-bold text-emerald-600">
             {salle.prix.toLocaleString("fr-CA")} $
           </p>
 
-          <p className="mt-6 leading-relaxed text-slate-600">{salle.description}</p>
+          <p className="mt-6 leading-relaxed text-slate-600"><Traduit texte={salle.description} /></p>
 
           <h2 className="mt-8 mb-3 text-lg font-semibold">{t("fiche_evenements_acceptes")}</h2>
           <div className="flex flex-wrap gap-2">
@@ -104,7 +106,7 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
 
         <div className="h-fit rounded-xl bg-white shadow-sm ring-1 ring-slate-200 p-6 text-slate-900">
           <p className="mb-1 text-sm text-slate-500">{t("fiche_statut")}</p>
-          <p className="mb-5 font-semibold capitalize">{salle.statut}</p>
+          <p className="mb-5 font-semibold capitalize">{libelleStatut(salle.statut, t)}</p>
 
           <a href={"https://wa.me/" + salle.contact.whatsapp} target="_blank" className="mb-3 block w-full rounded-lg bg-green-600 py-3 text-center font-semibold hover:bg-green-700 text-white">
             {t("fiche_whatsapp")}

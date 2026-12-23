@@ -1,5 +1,6 @@
 "use client";
 
+import Traduit from "@/components/Traduit";
 import FondDefilant from "@/components/FondDefilant";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -141,9 +142,9 @@ export default function ChambresPage() {
               )}
             </div>
             <div className="p-5">
-              <h2 className="mb-1 text-lg font-semibold">{chambre.nom}</h2>
+              <h2 className="mb-1 text-lg font-semibold"><Traduit texte={chambre.nom} /></h2>
               <p className="mb-2 text-sm text-slate-500">
-                {hotel.titre} — {hotel.localisation.ville}
+                <Traduit texte={hotel.titre} /> — {hotel.localisation.ville}
               </p>
               <p className="text-sm text-slate-500">
                 {chambre.capacite} personnes

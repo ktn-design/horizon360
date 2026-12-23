@@ -80,7 +80,7 @@ export function EmblemeTheme() {
 
 function SapinAnime() {
   return (
-    <svg viewBox="0 0 40 48" className="sapin-anime inline-block h-8 w-7 align-middle" role="img" aria-label="Sapin de Noël">
+    <svg viewBox="0 0 40 48" className="sapin-anime inline-block h-8 w-7 align-middle" aria-hidden="true">
       <polygon points="20,2 22.4,7 28,7.4 23.6,10.8 25.2,16 20,13 14.8,16 16.4,10.8 12,7.4 17.6,7" fill="#facc15" />
       <polygon points="20,10 31,24 25,24 35,36 5,36 15,24 9,24" fill="#16a34a" stroke="#14532d" strokeWidth="1" />
       <rect x="17" y="36" width="6" height="8" rx="1" fill="#92400e" />
@@ -97,7 +97,7 @@ function SapinAnime() {
 // Drapeau de la RDC : fond bleu ciel, etoile jaune, bande rouge liseree de jaune.
 function DrapeauRDC() {
   return (
-    <svg viewBox="0 0 40 30" className="drapeau-anime inline-block h-6 w-8 align-middle drop-shadow" role="img" aria-label="Drapeau de la RDC">
+    <svg viewBox="0 0 40 30" className="drapeau-anime inline-block h-6 w-8 align-middle drop-shadow" aria-hidden="true">
       <rect width="40" height="30" rx="2" fill="#007fff" />
       <polygon points="0,30 0,24.5 33,0 40,0 40,5.5 7,30" fill="#f7d618" />
       <polygon points="0,30 0,27 36.5,0 40,0 40,3 3.5,30" fill="#ce1021" />
