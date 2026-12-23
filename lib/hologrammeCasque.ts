@@ -4,11 +4,11 @@
 // Reserve aux casques (choix du proprietaire : pas de camera ouverte sur les telephones).
 //
 // Commandes :
-// - viser la maquette avec le rayon, garder la gachette appuyee et bouger la main : elle tourne
+// - garder la gachette appuyee (n'importe ou, hors boutons) et bouger la main : elle tourne
 //   dans tous les sens (gauche/droite, haut/bas), comme avec le doigt sur un ecran ;
-// - viser la maquette avec les DEUX manettes, gachettes appuyees, puis ecarter ou rapprocher
+// - les DEUX gachettes appuyees, puis ecarter ou rapprocher
 //   les mains : elle s'agrandit ou se reduit (comme pincer une photo sur un telephone) ;
-// - bouton Quitter sous la maquette ;
+// - boutons « Taille de depart » et Quitter, toujours devant le visiteur ;
 // - bouton lateral (« grip ») maintenu : saisir la maquette pour la deplacer ;
 // - joystick : gauche/droite pour tourner, haut/bas pour agrandir/reduire.
 // Un agent peut aussi piloter la maquette a distance (lib/pilotageMaquette.ts) : elle suit
@@ -25,7 +25,7 @@ import type { PiloteHologramme } from "./pilotageMaquette";
 
 const TAILLE_DEPART = 0.6; // plus grande dimension de la maquette a l'ouverture (m)
 const TAILLE_MIN = 0.1;
-const TAILLE_MAX = 30;
+const TAILLE_MAX = 8; // au-dela, le visiteur se retrouve dans la maquette et ne la voit plus
 
 // Casque de realite virtuelle / mixte avec realite mixte disponible.
 export async function hologrammeCasqueDisponible(): Promise<boolean> {
@@ -87,15 +87,39 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
   message.scale.set(0.5, 0.2, 1);
   socle.add(message);
 
+  // Les boutons flottent devant le visiteur, un peu plus bas que ses yeux, et restent visibles
+  // par-dessus la maquette meme quand elle est tres agrandie.
+  const barre = new THREE.Group();
+  scene.add(barre);
+  const boutonDepart = creerEtiquette(t("maquette_casque_depart"), "", "rgba(2,132,199,0.9)");
+  boutonDepart.userData.action = "depart";
   const boutonQuitter = creerEtiquette(t("visite_vr_quitter"), "", "rgba(220,38,38,0.85)");
   boutonQuitter.userData.action = "quitter";
-  const boutons = [boutonQuitter];
-  boutons.forEach((b) => {
-    b.position.set(0, -0.3, 0.25);
+  const boutons = [boutonDepart, boutonQuitter];
+  boutons.forEach((b, i) => {
+    b.position.set(i === 0 ? -0.16 : 0.16, 0, 0);
     b.scale.set(0.26, 0.104, 1);
     b.userData.largeur = 0.26;
-    socle.add(b);
+    b.material.depthTest = false;
+    b.renderOrder = 10;
+    barre.add(b);
   });
+  let barrePlacee = false;
+  const devantBarre = new THREE.Vector3();
+  const cibleBarre = new THREE.Vector3();
+  function placerBarre(dt: number) {
+    const tete = renderer.xr.getCamera();
+    tete.getWorldDirection(devantBarre);
+    devantBarre.y = 0;
+    if (devantBarre.lengthSq() < 1e-4) return;
+    devantBarre.normalize();
+    cibleBarre.copy(tete.position).addScaledVector(devantBarre, 0.75);
+    cibleBarre.y -= 0.42;
+    // Suit le regard en douceur (sans trembler a chaque mouvement de tete).
+    barre.position.lerp(cibleBarre, barrePlacee ? Math.min(1, dt * 2) : 1);
+    barre.lookAt(tete.position.x, barre.position.y, tete.position.z);
+    barrePlacee = true;
+  }
 
   let taille = TAILLE_DEPART; // plus grande dimension actuelle (m)
   let dimensionFichier = 1; // plus grande dimension dans le fichier
@@ -106,7 +130,7 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
   // Zone invisible autour de la maquette : c'est elle que le rayon « attrape » pour tourner.
   const zone = new THREE.Mesh(
     new THREE.SphereGeometry(1, 16, 12),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false, side: THREE.DoubleSide })
   );
   socle.add(zone);
   const axeY = new THREE.Vector3(0, 1, 0);
@@ -151,6 +175,25 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
   function changerTaille(facteur: number) {
     piloteActif = false;
     taille = Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, taille * facteur));
+    appliquerTaille();
+  }
+
+  // Bouton « Taille de depart » : maquette remise comme a l'ouverture, devant le visiteur.
+  function revenirAuDepart() {
+    piloteActif = false;
+    rotationPointeur.manette = null;
+    zoom.manette = null;
+    saisie.manette = null;
+    taille = TAILLE_DEPART;
+    pivot.quaternion.identity();
+    const tete = renderer.xr.getCamera();
+    const devant = new THREE.Vector3();
+    tete.getWorldDirection(devant);
+    devant.y = 0;
+    if (devant.lengthSq() < 1e-4) devant.set(0, 0, -1);
+    devant.normalize();
+    socle.position.copy(tete.position).addScaledVector(devant, 1.2);
+    socle.position.y = tete.position.y - 0.55;
     appliquerTaille();
   }
 
@@ -234,7 +277,8 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
         zoom.taille = taille;
         return;
       }
-      if (!viseMaquette(manette)) return;
+      // Gachette n'importe ou (hors boutons) : on tient la maquette. Plus besoin de la viser :
+      // une fois tres agrandie, elle entoure le visiteur et ne se vise plus.
       rotationPointeur.manette = manette;
       Object.assign(rotationPointeur, viseeDe(manette));
       toucheParVisiteur = true;
@@ -251,6 +295,7 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
     manette.addEventListener("select", () => {
       const action = objetVise(manette)?.userData.action;
       if (action === "quitter") session.end();
+      else if (action === "depart") revenirAuDepart();
     });
     manette.addEventListener("squeezestart", () => {
       saisie.manette = manette;
@@ -292,6 +337,7 @@ export async function lancerHologrammeCasque(url: string, t: Traduire, pilote?: 
       if (Math.abs(y) > 0.3) changerTaille(1 - y * dt * 0.9);
     }
     suivrePilote();
+    placerBarre(dt);
     if (piloteActif) {
       pivot.quaternion.slerp(orientationCible, Math.min(1, dt * 8));
       taille += (tailleCible - taille) * Math.min(1, dt * 8);
