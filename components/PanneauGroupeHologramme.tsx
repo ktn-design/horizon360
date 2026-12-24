@@ -33,6 +33,8 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
   const [ouvert, setOuvert] = useState(false);
   const [nom, setNom] = useState("");
   const [codeSaisi, setCodeSaisi] = useState<string | null>(null);
+  // Code verifie (rejoindre) : on demande alors le nom.
+  const [codeValide, setCodeValide] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [membres, setMembres] = useState<MembreGroupe[]>([]);
   const [connecte, setConnecte] = useState(false);
@@ -48,7 +50,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setNom(nomMemorise());
     if (invitation) {
-      setCodeSaisi(invitation);
+      setCodeValide(invitation); // lien d'invitation : directement le formulaire du nom
       setOuvert(true);
     }
   }, [url]);
@@ -85,6 +87,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
     voixRef.current = creerVoix(connexion.groupe.monId, connexion.envoyerSignal);
     setCode(nouveau);
     setCodeSaisi(null);
+    setCodeValide(null);
   }
 
   function quitter() {
@@ -150,7 +153,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
           <circle cx="17" cy="9" r="2.5" />
           <path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 14.2c3 .1 6 1.8 6 4.8" />
         </svg>
-        {t("groupe_bouton")}
+        {code || peutCreer ? t("groupe_bouton") : t("groupe_rejoindre_bouton")}
         {code && " · " + membres.length}
       </button>
     );
@@ -166,51 +169,86 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
       </div>
 
       {!code ? (
-        <>
-          <p className="text-slate-200">{codeSaisi ? t("groupe_invitation") : t("groupe_explication")}</p>
-          {!peutCreer && !codeSaisi && <p className="mt-2 text-sky-100">{t("groupe_visiteur_note")}</p>}
-          <label className="mt-3 block">
-            <span className="text-xs font-semibold text-sky-200">{t("groupe_votre_nom")}</span>
-            <input
-              value={nom}
-              onChange={(e) => setNom(e.target.value)}
-              maxLength={40}
-              className="mt-1 w-full rounded bg-white px-2 py-1.5 text-slate-900"
-            />
-          </label>
-          {codeSaisi !== null ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (codeGroupeValide(codeSaisi)) connecter(codeSaisi);
-              }}
-              className="mt-3 flex items-end gap-2"
-            >
+        codeValide !== null ? (
+          // Etape 2 (rejoindre) : le code est bon, la personne ecrit son nom puis entre.
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (nom.trim()) connecter(codeValide);
+            }}
+          >
+            <p className="text-slate-200">{t("groupe_invitation")}</p>
+            <p className="mt-2 text-xs text-sky-200">
+              {t("groupe_code")} : <span className="font-mono font-bold tracking-widest text-white">{codeValide}</span>
+            </p>
+            <label className="mt-3 block">
+              <span className="text-xs font-semibold text-sky-200">{t("groupe_votre_nom")}</span>
+              <input
+                autoFocus
+                value={nom}
+                onChange={(e) => setNom(e.target.value)}
+                maxLength={40}
+                className="mt-1 w-full rounded bg-white px-2 py-1.5 text-slate-900"
+              />
+            </label>
+            <button type="submit" disabled={!nom.trim()} className="mt-3 w-full rounded-lg bg-sky-400 px-4 py-2 font-semibold text-slate-900 hover:bg-sky-300 disabled:opacity-50">
+              {t("groupe_entrer_visite")}
+            </button>
+            <button type="button" onClick={() => { setCodeValide(null); setCodeSaisi(""); }} className="mt-2 text-xs text-slate-300 underline hover:text-white">
+              {t("groupe_autre_code")}
+            </button>
+          </form>
+        ) : codeSaisi !== null || !peutCreer ? (
+          // Etape 1 (rejoindre) : le code donne par l'admin.
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (codeGroupeValide(codeSaisi || "")) {
+                setCodeValide(codeSaisi);
+                setCodeSaisi(null);
+              }
+            }}
+          >
+            <p className="text-slate-200">{t("groupe_code_aide")}</p>
+            <div className="mt-3 flex items-end gap-2">
               <label className="flex-1">
                 <span className="text-xs font-semibold text-sky-200">{t("groupe_code")}</span>
                 <input
-                  value={codeSaisi}
+                  autoFocus
+                  value={codeSaisi || ""}
                   onChange={(e) => setCodeSaisi(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
+                  placeholder="ABC123"
                   className="mt-1 w-full rounded bg-white px-2 py-1.5 font-mono text-lg tracking-widest text-slate-900"
                 />
               </label>
-              <button type="submit" disabled={!codeGroupeValide(codeSaisi)} className="rounded bg-sky-400 px-4 py-2 font-semibold text-slate-900 hover:bg-sky-300 disabled:opacity-50">
-                {t("groupe_ok")}
+              <button type="submit" disabled={!codeGroupeValide(codeSaisi || "")} className="rounded bg-sky-400 px-4 py-2 font-semibold text-slate-900 hover:bg-sky-300 disabled:opacity-50">
+                {t("groupe_continuer")}
               </button>
-            </form>
-          ) : (
+            </div>
+            {peutCreer && (
+              <button type="button" onClick={() => setCodeSaisi(null)} className="mt-2 text-xs text-slate-300 underline hover:text-white">
+                {t("groupe_creer")}
+              </button>
+            )}
+          </form>
+        ) : (
+          // Administrateur : creer le groupe (son nom, puis le lien a partager).
+          <>
+            <p className="text-slate-200">{t("groupe_explication")}</p>
+            <label className="mt-3 block">
+              <span className="text-xs font-semibold text-sky-200">{t("groupe_votre_nom")}</span>
+              <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={40} className="mt-1 w-full rounded bg-white px-2 py-1.5 text-slate-900" />
+            </label>
             <div className="mt-3 flex flex-wrap gap-2">
-              {peutCreer && (
-                <button type="button" onClick={() => connecter(nouveauCode())} className="rounded-lg bg-sky-400 px-3 py-2 font-semibold text-slate-900 hover:bg-sky-300">
-                  {t("groupe_creer")}
-                </button>
-              )}
+              <button type="button" onClick={() => connecter(nouveauCode())} className="rounded-lg bg-sky-400 px-3 py-2 font-semibold text-slate-900 hover:bg-sky-300">
+                {t("groupe_creer")}
+              </button>
               <button type="button" onClick={() => setCodeSaisi("")} className="rounded-lg bg-white/15 px-3 py-2 font-semibold text-white hover:bg-white/25">
                 {t("groupe_rejoindre")}
               </button>
             </div>
-          )}
-        </>
+          </>
+        )
       ) : (
         <>
           <p className="text-xs font-semibold uppercase tracking-wide text-sky-300">{t("groupe_code")}</p>
