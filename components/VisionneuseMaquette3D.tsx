@@ -5,6 +5,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { distance3D, formaterMetres, milieu3D } from "@/lib/metre";
 import { useAuth } from "@/lib/AuthContext";
 import { chargerMonProfilAdmin } from "@/lib/sessionAdmin";
+import { peutGuiderIci, type SectionAdmin } from "@/lib/permissions";
 import PanneauGroupeHologramme from "./PanneauGroupeHologramme";
 import { codeGroupeDepuisAdresse, type GroupeHolo } from "@/lib/groupeHologramme";
 import type { VoixGroupe } from "@/lib/voixGroupe";
@@ -37,6 +38,11 @@ interface VisionneuseMaquette3DProps {
   // Admin : clic sur la maquette pour poser un repere (position et orientation de la surface).
   onClicMaquette?: (position: string, normal: string) => void;
   hauteur?: string;
+  // Sections d'administration dont les admins secondaires peuvent guider ici (le principal : partout).
+  sectionsGuide?: SectionAdmin[];
+  // Apercu dans un formulaire de l'administration : sans presentation ni visite groupee
+  // (elles se font depuis le bouton « Faire visiter » du tableau de bord).
+  apercu?: boolean;
 }
 
 // Element <model-viewer> (Google) : seules les proprietes et methodes utilisees ici.
@@ -131,7 +137,11 @@ export default function VisionneuseMaquette3D({
   onClicMaquette,
   hauteur = "min(70vh, 560px)",
   visitesDuGroupe,
+  sectionsGuide,
+  apercu,
 }: VisionneuseMaquette3DProps) {
+  const sansVisites = !!onClicMaquette || !!apercu;
+  const sectionsGuideCle = (sectionsGuide || []).join(",");
   const { t } = useLanguage();
   const [etat, setEtat] = useState<"fermee" | "chargement" | "prete" | "erreur">("fermee");
   const [progression, setProgression] = useState(0);
@@ -189,12 +199,12 @@ export default function VisionneuseMaquette3D({
     if (!user || etat !== "prete") return;
     let actif = true;
     chargerMonProfilAdmin()
-      .then((p) => actif && setEstAdmin(!!p && p.actif))
+      .then((p) => actif && setEstAdmin(peutGuiderIci(p, sectionsGuideCle.split(",").filter(Boolean) as SectionAdmin[])))
       .catch(() => {});
     return () => {
       actif = false;
     };
-  }, [user, etat]);
+  }, [user, etat, sectionsGuideCle]);
   // replie : le code se range en petite etiquette des qu'un client est connecte (la maquette reste libre).
   const [presentation, setPresentation] = useState<{ code: string; clients: number; replie: boolean } | null>(null);
   const presentationRef = useRef<{ envoyer: (e: EtatPilotage) => void; envoyerFleche: (f: Omit<Fleche, "recu">) => void; arreter: () => void } | null>(null);
@@ -584,7 +594,7 @@ export default function VisionneuseMaquette3D({
             </svg>
             {t("maquette_holo")}
           </button>
-          {estAdmin && !casque && !onClicMaquette && (
+          {estAdmin && !casque && !sansVisites && (
             presentation && presentation.replie ? (
               <div className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-slate-900/90 px-3 py-2 text-sm text-white shadow-lg ring-1 ring-sky-400/60">
                 <button
@@ -686,7 +696,7 @@ export default function VisionneuseMaquette3D({
               </span>
             </button>
           )}
-          {!onClicMaquette && <PanneauGroupeHologramme url={url} casque={casque} peutCreer={estAdmin}
+          {!sansVisites && <PanneauGroupeHologramme url={url} casque={casque} peutCreer={estAdmin}
               visites={visitesDuGroupe}
               onEntrer={entrerHologrammeGroupe}
               onGroupe={(g) => activerFleches(g ? { tableau: g.fleches, envoyer: g.envoyerFleche, nom: g.monNom } : null)}

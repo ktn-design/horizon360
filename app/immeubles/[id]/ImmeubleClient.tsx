@@ -81,6 +81,7 @@ export default function ImmeubleClient({ immeuble, societe, appartements }: Imme
               hauteur="min(65vh, 600px)"
               reperes={reperesDisponibles}
               onClicRepere={ouvrirAppartement}
+              sectionsGuide={["maisons"]}
               visitesDuGroupe={appartements
                 .filter((a) => a.visiteVirtuelle)
                 .map((a) => ({ nom: a.titre, adresse: "/maisons/" + a.id + "/visite" }))}

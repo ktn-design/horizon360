@@ -19,7 +19,11 @@ export interface MembreGroupe {
   id: string;
   nom: string;
   casque: boolean;
+  // voix : le son est active (la personne ecoute) ; main : elle demande la parole ;
+  // admin : elle anime le groupe (choisit qui parle).
   voix: boolean;
+  main?: boolean;
+  admin?: boolean;
   depuis: number;
 }
 
@@ -50,6 +54,18 @@ export interface GroupeHolo {
   fleches: TableauFleches;
   envoyerFleche: (f: Omit<Fleche, "recu">) => void;
   monNom: string;
+  // Personnes a qui l'admin a donne la parole (null : pas encore de choix recu).
+  parole: string[] | null;
+}
+
+// Qui peut parler : l'admin (ou les admins) et les personnes a qui il a donne la parole,
+// 5 au plus en tout. Sans admin dans le groupe : les 5 premiers qui ont active le son.
+export function orateursDuGroupe(membres: MembreGroupe[], parole: string[] | null): Set<string> {
+  const admins = membres.filter((m) => m.admin).map((m) => m.id);
+  if (!admins.length) return new Set(membres.filter((m) => m.voix).slice(0, MAX_VOIX).map((m) => m.id));
+  const presents = new Set(membres.map((m) => m.id));
+  const choisis = (parole || []).filter((id) => presents.has(id) && !admins.includes(id));
+  return new Set([...admins, ...choisis].slice(0, MAX_VOIX));
 }
 
 export interface SignalVoix {
@@ -63,7 +79,9 @@ export interface ConnexionGroupe {
   groupe: GroupeHolo;
   // Admin : emmene tout le groupe dans la visite 360 (adresse de la visite accompagnee).
   envoyerVisite: (adresse: string) => void;
-  majPresence: (changement: Partial<Pick<MembreGroupe, "voix" | "nom">>) => void;
+  majPresence: (changement: Partial<Pick<MembreGroupe, "voix" | "nom" | "main">>) => void;
+  // Admin : liste des personnes qui ont la parole (envoyee a tout le groupe).
+  donnerParole: (ids: string[]) => void;
   envoyerSignal: (signal: Omit<SignalVoix, "de">) => void;
   quitter: () => void;
 }
@@ -113,17 +131,18 @@ const arrondi = (v: number) => Math.round(v * 1000) / 1000;
 export function rejoindreGroupe(
   url: string,
   code: string,
-  moi: { nom: string; casque: boolean },
+  moi: { nom: string; casque: boolean; admin?: boolean },
   rappels: {
     onMembres: (membres: MembreGroupe[]) => void;
     onSignal: (signal: SignalVoix) => void;
     onConnecte: () => void;
     onVisite: (adresse: string) => void;
+    onParole?: () => void;
   }
 ): ConnexionGroupe {
   const monId = crypto.randomUUID();
   const depuis = Date.now();
-  let presence: MembreGroupe = { id: monId, nom: moi.nom, casque: moi.casque, voix: false, depuis };
+  let presence: MembreGroupe = { id: monId, nom: moi.nom, casque: moi.casque, voix: false, main: false, admin: !!moi.admin, depuis };
   const canal: RealtimeChannel = supabase.channel("holo-groupe-" + empreinteMaquette(url) + "-" + code, {
     config: { broadcast: { self: false }, presence: { key: monId } },
   });
@@ -133,6 +152,7 @@ export function rejoindreGroupe(
     monId,
     fleches,
     monNom: moi.nom,
+    parole: null,
     envoyerFleche: (f) => {
       fleches.ajouter(f);
       canal.send({ type: "broadcast", event: "fleche", payload: f }).catch(() => {});
@@ -176,6 +196,14 @@ export function rejoindreGroupe(
       const adresse = typeof payload?.adresse === "string" ? payload.adresse : "";
       if (adresseVisiteValide(adresse)) rappels.onVisite(adresse);
     })
+    .on("broadcast", { event: "parole" }, ({ payload }) => {
+      // Seul un admin du groupe distribue la parole.
+      const de = typeof payload?.de === "string" ? payload.de : "";
+      if (!groupe.membres.some((m) => m.id === de && m.admin)) return;
+      const ids = Array.isArray(payload?.ids) ? payload.ids.filter((v: unknown): v is string => typeof v === "string").slice(0, MAX_VOIX) : [];
+      groupe.parole = ids;
+      rappels.onParole?.();
+    })
     .on("broadcast", { event: "signal" }, ({ payload }) => {
       const s = payload as SignalVoix;
       if (s?.a === monId && typeof s.de === "string") rappels.onSignal(s);
@@ -190,10 +218,11 @@ export function rejoindreGroupe(
       rappels.onMembres(groupe.membres);
     })
     .on("presence", { event: "join" }, () => {
-      // Le premier arrive renvoie l'etat de la maquette aux nouveaux venus.
+      // Le premier arrive renvoie l'etat de la maquette aux nouveaux venus ; l'admin, la parole.
       setTimeout(() => {
         const premier = groupe.membres.find((m) => m.casque);
         if (premier?.id === monId && groupe.maquette) groupe.envoyerMaquette(groupe.maquette.q, groupe.maquette.taille);
+        if (presence.admin) envoyerParole();
       }, 400);
     })
     .subscribe((statut) => {
@@ -203,8 +232,18 @@ export function rejoindreGroupe(
       }
     });
 
+  function envoyerParole() {
+    canal.send({ type: "broadcast", event: "parole", payload: { de: monId, ids: groupe.parole || [] } }).catch(() => {});
+  }
+
   return {
     groupe,
+    donnerParole: (ids) => {
+      if (!presence.admin) return;
+      groupe.parole = ids.slice(0, MAX_VOIX);
+      envoyerParole();
+      rappels.onParole?.();
+    },
     majPresence: (changement) => {
       presence = { ...presence, ...changement };
       canal.track(presence).catch(() => {});

@@ -43,6 +43,7 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
             <VisionneuseMaquette3D
               url={maison.maquette3dUrl}
               titre={maison.titre}
+              sectionsGuide={["maisons"]}
               visitesDuGroupe={maison.visiteVirtuelle ? [{ nom: maison.titre, adresse: "/maisons/" + maison.id + "/visite" }] : undefined}
             />
           )}

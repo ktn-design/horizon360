@@ -55,6 +55,7 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
             <VisionneuseMaquette3D
               url={salle.maquette3dUrl}
               titre={salle.titre}
+              sectionsGuide={["salles"]}
               visitesDuGroupe={salle.visiteVirtuelle ? [{ nom: salle.titre, adresse: "/salles/" + salle.id + "/visite" }] : undefined}
             />
           )}

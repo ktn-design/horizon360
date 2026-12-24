@@ -47,7 +47,7 @@ export default function EditeurMaquette3D({ url, onChange }: EditeurMaquette3DPr
         {"N'oubliez pas d'enregistrer la fiche apres l'envoi."}
       </p>
 
-      {url && <VisionneuseMaquette3D url={url} titre="Apercu de la maquette" ouverteDirectement />}
+      {url && <VisionneuseMaquette3D url={url} titre="Apercu de la maquette" ouverteDirectement apercu />}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <label className={(enCours ? "opacity-60 " : "cursor-pointer hover:bg-blue-700 ") + "rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold"}>

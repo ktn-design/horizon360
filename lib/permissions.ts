@@ -44,11 +44,21 @@ export function aPermission(profil: ProfilAdmin, section: SectionAdmin): boolean
   return profil.role === "principal" || profil.permissions.includes(section);
 }
 
+// Visites guidees, presentations de maquette et visites groupees : l'administrateur principal
+// les organise partout ; un administrateur secondaire seulement dans les sections qu'il gere
+// (ex. le gestionnaire des hotels pour les hotels et leurs chambres).
+export function peutGuiderIci(profil: ProfilAdmin | null, sections: SectionAdmin[]): boolean {
+  if (!profil || !profil.actif) return false;
+  return profil.role === "principal" || sections.some((s) => profil.permissions.includes(s));
+}
+
 // Section necessaire pour ouvrir une page /admin :
 // "tous" = n'importe quel admin actif ; "principal" = administrateur principal uniquement.
 export function sectionPourChemin(chemin: string): SectionAdmin | "tous" | "principal" {
   const p = chemin.replace(/\/+$/, "");
   if (p === "/admin/dashboard" || p === "/admin/mon-compte") return "tous";
+  // Page « Faire visiter » : la page elle-meme verifie la section du bien.
+  if (p.startsWith("/admin/visites/")) return "tous";
   if (/^\/admin\/hotels\/[^/]+\/chambres(\/|$)/.test(p)) return "chambres";
   if (p.startsWith("/admin/hotels")) return "hotels";
   if (p.startsWith("/admin/salles")) return "salles";

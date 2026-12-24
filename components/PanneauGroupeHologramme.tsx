@@ -14,6 +14,7 @@ import {
   codeGroupeDepuisAdresse,
   codeGroupeValide,
   lienGroupe,
+  orateursDuGroupe,
   rejoindreGroupe,
   type ConnexionGroupe,
   type GroupeHolo,
@@ -47,6 +48,11 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
   const [erreur, setErreur] = useState<string | null>(null);
   const [copie, setCopie] = useState(false);
   const [monId, setMonId] = useState<string | null>(null);
+  // Parole : liste choisie par l'admin, main levee, micro ouvert, micro refuse par le navigateur.
+  const [parole, setParole] = useState<string[] | null>(null);
+  const [mainLevee, setMainLevee] = useState(false);
+  const [micOuvert, setMicOuvert] = useState(true);
+  const [sansMicro, setSansMicro] = useState(false);
   const connexionRef = useRef<ConnexionGroupe | null>(null);
   const voixRef = useRef<VoixGroupe | null>(null);
 
@@ -75,7 +81,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
     connexionRef.current?.quitter();
     setErreur(null);
     setConnecte(false);
-    const connexion = rejoindreGroupe(url, nouveau, { nom: nomFinal, casque }, {
+    const connexion = rejoindreGroupe(url, nouveau, { nom: nomFinal, casque, admin: peutCreer }, {
       onMembres: (liste) => {
         setMembres(liste);
         voixRef.current?.majMembres(liste);
@@ -89,11 +95,25 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
       onSignal: (signal) => voixRef.current?.recevoir(signal),
       onConnecte: () => setConnecte(true),
       onVisite: (adresse) => partirVers(adresse),
+      onParole: () => {
+        setParole(connexion.groupe.parole ? [...connexion.groupe.parole] : null);
+        voixRef.current?.majMembres(connexion.groupe.membres);
+      },
     });
     connexionRef.current = connexion;
     setMonId(connexion.groupe.monId);
     onGroupe?.(connexion.groupe);
-    voixRef.current = creerVoix(connexion.groupe.monId, connexion.envoyerSignal);
+    voixRef.current = creerVoix(
+      connexion.groupe.monId,
+      connexion.envoyerSignal,
+      (id) => orateursDuGroupe(connexion.groupe.membres, connexion.groupe.parole).has(id),
+      (levee) => {
+        connexion.majPresence({ main: levee });
+        setMainLevee(levee);
+      }
+    );
+    setParole(null);
+    setMainLevee(false);
     setCode(nouveau);
     setCodeSaisi(null);
     setCodeValide(null);
@@ -132,6 +152,8 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
     setMembres([]);
     setConnecte(false);
     setVoixActive(false);
+    setMainLevee(false);
+    setSansMicro(false);
   }
 
   async function basculerVoix() {
@@ -145,17 +167,38 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
       setVoixActive(false);
       return;
     }
-    if (membres.filter((m) => m.voix && m.id !== connexion.groupe.monId).length >= MAX_VOIX) {
-      setErreur(t("groupe_voix_plein"));
+    // Tout le monde peut ecouter ; le micro sert seulement si l'admin donne la parole.
+    const { micro } = await voix.activer();
+    setSansMicro(!micro);
+    setMicOuvert(true);
+    connexion.majPresence({ voix: true });
+    setVoixActive(true);
+  }
+
+  const orateurs = orateursDuGroupe(membres, parole);
+  const jeSuisAdmin = peutCreer;
+  const jeParle = !!monId && orateurs.has(monId) && voixActive && !sansMicro;
+
+  // Admin : donner ou retirer la parole (5 personnes au plus, admin compris).
+  function basculerParole(id: string) {
+    const connexion = connexionRef.current;
+    if (!connexion) return;
+    setErreur(null);
+    const actuelle = parole || [];
+    if (actuelle.includes(id)) {
+      connexion.donnerParole(actuelle.filter((x) => x !== id));
       return;
     }
-    try {
-      await voix.activer();
-      connexion.majPresence({ voix: true });
-      setVoixActive(true);
-    } catch {
-      setErreur(t("groupe_voix_refus"));
+    if (orateurs.size >= MAX_VOIX) {
+      setErreur(t("groupe_parole_plein"));
+      return;
     }
+    connexion.donnerParole([...actuelle.filter((x) => membres.some((m) => m.id === x)), id]);
+  }
+
+  function basculerMonMicro() {
+    voixRef.current?.basculerMicro();
+    setMicOuvert((v) => !v);
   }
 
   async function copierLien() {
@@ -310,16 +353,24 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
           ) : (
             <ul className="mt-1 space-y-1">
               {membres.map((m) => (
-                <li key={m.id} className="flex items-center gap-2 text-white">
+                <li key={m.id} className="flex flex-wrap items-center gap-2 text-white">
+                  {jeSuisAdmin && !m.admin && (
+                    <button
+                      type="button"
+                      onClick={() => basculerParole(m.id)}
+                      aria-label={(orateurs.has(m.id) ? t("groupe_parole_retirer") : t("groupe_parole_donner")) + " " + m.nom}
+                      title={(orateurs.has(m.id) ? t("groupe_parole_retirer") : t("groupe_parole_donner")) + " " + m.nom}
+                      className={"rounded px-1.5 py-0.5 text-sm " + (orateurs.has(m.id) ? "bg-green-600 text-white hover:bg-green-700" : "bg-white/15 text-white opacity-70 hover:bg-white/25 hover:opacity-100")}
+                    >
+                      🎤
+                    </button>
+                  )}
                   <span className="font-semibold">{m.nom}</span>
                   {m.id === monId && <span className="text-xs text-slate-300">({t("groupe_vous")})</span>}
                   <span className="rounded bg-white/10 px-1.5 text-xs text-sky-100">{m.casque ? t("groupe_casque") : t("groupe_ecran")}</span>
-                  {m.voix && (
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#86efac" strokeWidth="2" strokeLinecap="round" aria-label="micro">
-                      <rect x="9" y="3" width="6" height="11" rx="3" />
-                      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-                    </svg>
-                  )}
+                  {orateurs.has(m.id) && <span className="rounded bg-green-600/30 px-1.5 text-xs text-green-100">🎤 {t("groupe_parole_oui")}</span>}
+                  {m.main && !orateurs.has(m.id) && <span className="rounded bg-amber-400 px-1.5 text-xs font-semibold text-slate-950">✋ {t("groupe_main_levee")}</span>}
+                  {!m.voix && <span className="text-xs text-slate-400">🔇</span>}
                 </li>
               ))}
             </ul>
@@ -334,8 +385,28 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
             >
               {voixActive ? t("groupe_voix_couper") : t("groupe_voix_activer")}
             </button>
+            {voixActive && jeParle && (
+              <button type="button" onClick={basculerMonMicro} className={"rounded-lg px-3 py-1.5 font-semibold " + (micOuvert ? "bg-white/15 text-white hover:bg-white/25" : "bg-amber-400 text-slate-950 hover:bg-amber-300")}>
+                {micOuvert ? t("groupe_micro_couper") : t("groupe_micro_ouvrir")}
+              </button>
+            )}
+            {voixActive && !jeParle && !sansMicro && (
+              <button
+                type="button"
+                onClick={() => voixRef.current?.leverMain(!mainLevee)}
+                className={"rounded-lg px-3 py-1.5 font-semibold " + (mainLevee ? "bg-amber-400 text-slate-950 hover:bg-amber-300" : "bg-white/15 text-white hover:bg-white/25")}
+              >
+                {mainLevee ? t("groupe_main_baisser") : t("groupe_main_lever")}
+              </button>
+            )}
           </div>
+          {voixActive && (
+            <p className="mt-1 text-xs font-semibold text-sky-100">
+              {sansMicro ? t("groupe_sans_micro") : jeParle ? t("groupe_vous_parlez") : t("groupe_ecoute_seule")}
+            </p>
+          )}
           <p className="mt-1 text-xs text-slate-300">{t("groupe_voix_note")}</p>
+          {jeSuisAdmin && <p className="mt-1 text-xs text-slate-300">{t("groupe_parole_admin")}</p>}
           <p className="mt-2 rounded bg-amber-400/15 px-2 py-1 text-xs text-amber-100">👆 {t("groupe_fleche_aide")}</p>
 
           {peutCreer && visites.length > 0 && (

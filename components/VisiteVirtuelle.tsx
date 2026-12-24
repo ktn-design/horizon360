@@ -22,6 +22,15 @@ import GuideIA, { BienGuide } from "./GuideIA";
 import { noterEvenement } from "@/lib/statsVisite";
 import { useAuth } from "@/lib/AuthContext";
 import { chargerMonProfilAdmin } from "@/lib/sessionAdmin";
+import { peutGuiderIci, type SectionAdmin } from "@/lib/permissions";
+
+// Qui peut guider cette visite, en plus de l'admin principal (chantier d'immeuble : section maisons).
+const SECTIONS_GUIDE: Record<string, SectionAdmin[]> = {
+  maison: ["maisons"],
+  hotel: ["hotels"],
+  chambre: ["hotels", "chambres"],
+  salle: ["salles"],
+};
 import type { EtatVue } from "@/lib/visiteEnsemble";
 import { HAUTEUR_CAMERA_DEFAUT, distanceSol, estAuSol, formaterMetres } from "@/lib/metre";
 import type { PositionVue } from "@/types";
@@ -116,7 +125,7 @@ export default function VisiteVirtuelle({
     if (!user) return;
     let actif = true;
     chargerMonProfilAdmin()
-      .then((p) => actif && setEstAdmin(!!p && p.actif))
+      .then((p) => actif && setEstAdmin(peutGuiderIci(p, SECTIONS_GUIDE[bienRef.current?.type || ""] || ["maisons"])))
       .catch(() => {});
     return () => {
       actif = false;
@@ -741,6 +750,7 @@ export default function VisiteVirtuelle({
               url={emplacement.maquetteUrl}
               titre={emplacement.nomImmeuble}
               ouverteDirectement
+              sectionsGuide={["maisons"]}
               reperes={[emplacement.repere]}
               repereActif={emplacement.repere.id}
               hauteur="min(70vh, 620px)"

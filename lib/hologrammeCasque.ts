@@ -153,11 +153,19 @@ export async function lancerHologrammeCasque(
   const boutonQuitter = creerEtiquette(t("visite_vr_quitter"), "", "rgba(220,38,38,0.85)");
   boutonQuitter.userData.action = "quitter";
   const boutons = [boutonDepart, boutonQuitter];
-  // Visite groupee avec la voix : bouton pour couper / rouvrir son micro.
+  // Visite groupee avec le son : ceux qui ont la parole coupent / rouvrent leur micro ;
+  // les autres levent la main pour la demander a l'admin.
+  const etatMicro = () => (!voix ? "" : voix.peutParler() ? (voix.micro() ? "on" : "off") : voix.mainLevee() ? "main" : "demander");
   function creerBoutonMicro() {
-    const ouvert = voix?.micro() ?? false;
-    const b = creerEtiquette(t(ouvert ? "maquette_casque_micro_on" : "maquette_casque_micro_off"), "", ouvert ? "rgba(22,163,74,0.9)" : "rgba(71,85,105,0.9)");
+    const etat = etatMicro();
+    const [texte, fond] =
+      etat === "on" ? [t("maquette_casque_micro_on"), "rgba(22,163,74,0.9)"]
+      : etat === "off" ? [t("maquette_casque_micro_off"), "rgba(71,85,105,0.9)"]
+      : etat === "main" ? [t("maquette_casque_main_levee"), "rgba(217,119,6,0.95)"]
+      : [t("maquette_casque_demander_parole"), "rgba(71,85,105,0.9)"];
+    const b = creerEtiquette(texte, "", fond);
     b.userData.action = "micro";
+    b.userData.etat = etat;
     return b;
   }
   if (voix) boutons.splice(1, 0, creerBoutonMicro());
@@ -201,6 +209,16 @@ export async function lancerHologrammeCasque(
     boutons[i] = creerBoutonMicro();
     preparerBouton(boutons[i], i);
   }
+  // La parole peut changer pendant la visite (choix de l'admin) : le bouton suit.
+  const suiviMicro = voix
+    ? setInterval(() => {
+        const b = boutons.find((x) => x.userData.action === "micro");
+        if (b && b.userData.etat !== etatMicro()) majBoutonMicro();
+      }, 500)
+    : null;
+  session.addEventListener("end", () => {
+    if (suiviMicro) clearInterval(suiviMicro);
+  });
   let barrePlacee = false;
   const devantBarre = new THREE.Vector3();
   const cibleBarre = new THREE.Vector3();
@@ -447,7 +465,8 @@ export async function lancerHologrammeCasque(
       }
       else if (action === "depart") revenirAuDepart();
       else if (action === "micro" && voix) {
-        voix.basculerMicro();
+        if (voix.peutParler()) voix.basculerMicro();
+        else voix.leverMain(!voix.mainLevee());
         majBoutonMicro();
       }
     });
