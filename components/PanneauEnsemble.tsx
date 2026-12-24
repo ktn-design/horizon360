@@ -23,6 +23,9 @@ import {
   appareilsMemorises,
   diffuserCamera,
   listerAppareils,
+  QUALITES,
+  type ChoixAppareils,
+  type QualiteVideo,
   memoriserAppareils,
   memoriserPlaces,
   ouvrirCamera,
@@ -110,7 +113,7 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   const [placeOk, setPlaceOk] = useState(false);
   // Choix de la camera et du micro (camera du presentateur branchee a l'ordinateur...).
   const [appareils, setAppareils] = useState<{ cameras: Appareil[]; micros: Appareil[] }>({ cameras: [], micros: [] });
-  const [choixAppareils, setChoixAppareils] = useState<{ camera?: string; micro?: string }>({});
+  const [choixAppareils, setChoixAppareils] = useState<ChoixAppareils>({});
   // Mode de la visite, positions des invites (guide), questions a voix haute.
   const modeRef = useRef<ModeVisite>("verrou");
   const positionsRef = useRef(new Map<string, PositionInvite>());
@@ -214,15 +217,17 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
     setCameraErreur(false);
     try {
       const choix = appareilsMemorises();
-      const flux = await ouvrirCamera(choix.camera, choix.micro);
+      const qualite: QualiteVideo = choix.qualite || 720;
+      const flux = await ouvrirCamera(choix.camera, choix.micro, qualite);
       setChoixAppareils({
         camera: flux.getVideoTracks()[0]?.getSettings().deviceId,
         micro: flux.getAudioTracks()[0]?.getSettings().deviceId,
+        qualite,
       });
       listerAppareils().then(setAppareils).catch(() => {});
       placesRef.current = placesMemorisees();
       fluxGuideRef.current = flux;
-      const diffusion = diffuserCamera(flux, s.envoyerSignalCamera);
+      const diffusion = diffuserCamera(flux, s.envoyerSignalCamera, QUALITES[qualite].debit);
       diffusionRef.current = diffusion;
       setCameraActive(true);
       s.envoyerCamera({ actif: true, places: placesRef.current });
@@ -234,8 +239,8 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   }
 
   // Guide : autre camera ou autre micro -> la video repart avec eux.
-  async function changerAppareil(type: "camera" | "micro", id: string) {
-    const choix = { ...choixAppareils, [type]: id };
+  async function changerAppareil(type: "camera" | "micro" | "qualite", valeur: string) {
+    const choix: ChoixAppareils = type === "qualite" ? { ...choixAppareils, qualite: Number(valeur) as QualiteVideo } : { ...choixAppareils, [type]: valeur };
     memoriserAppareils(choix);
     setChoixAppareils(choix);
     if (diffusionRef.current) {
@@ -561,6 +566,18 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
                       </button>
                     )}
                   </div>
+                  {cameraActive && (
+                    <div className="h360-ens-appareils">
+                      <label>
+                        <span>{t("ensemble_video_qualite")}</span>
+                        <select value={String(choixAppareils.qualite || 720)} onChange={(e) => changerAppareil("qualite", e.target.value)}>
+                          <option value="480">{t("ensemble_video_q480")}</option>
+                          <option value="720">{t("ensemble_video_q720")}</option>
+                          <option value="1080">{t("ensemble_video_q1080")}</option>
+                        </select>
+                      </label>
+                    </div>
+                  )}
                   {cameraActive && (appareils.cameras.length > 1 || appareils.micros.length > 1) && (
                     <div className="h360-ens-appareils">
                       <label>

@@ -75,8 +75,8 @@ export function creerDetourage(video: HTMLVideoElement): Detourage {
   function dessiner() {
     if (!actif) return;
     if (video.readyState >= 2 && video.videoWidth > 0) {
-      // Image de taille raisonnable : 480 pixels de haut suffisent pour une silhouette.
-      const h = Math.min(480, video.videoHeight);
+      // Pleine qualite de la video recue (480p, 720p ou 1080p, choisie par le guide).
+      const h = Math.min(1920, video.videoHeight); // telephone tenu droit : 1920 de haut en 1080p
       const w = Math.round((h * video.videoWidth) / video.videoHeight);
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;

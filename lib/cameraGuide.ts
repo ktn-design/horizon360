@@ -13,17 +13,27 @@ type Envoyer = (signal: Omit<SignalCamera, "de">) => void;
 
 // Camera du guide : celle choisie (camera du presentateur branchee a l'ordinateur, boitier
 // de capture...) ou, a defaut, la camera avant (telephone tenu droit).
-export async function ouvrirCamera(cameraId?: string, microId?: string): Promise<MediaStream> {
+// Qualite choisie par le guide selon sa connexion : 480p (connexion faible), 720p (HD),
+// 1080p (Full HD). Debit maximal envoye a CHAQUE invite.
+export type QualiteVideo = 480 | 720 | 1080;
+export const QUALITES: Record<QualiteVideo, { debit: number }> = {
+  480: { debit: 1_000_000 },
+  720: { debit: 1_800_000 },
+  1080: { debit: 3_000_000 },
+};
+
+export async function ouvrirCamera(cameraId?: string, microId?: string, qualite: QualiteVideo = 720): Promise<MediaStream> {
   const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
   if (microId) audio.deviceId = { exact: microId };
+  const long = Math.round((qualite * 16) / 9);
   const video: MediaTrackConstraints = cameraId
-    ? { deviceId: { exact: cameraId }, height: { ideal: 1080 }, frameRate: { ideal: 24, max: 30 } }
-    : { facingMode: "user", width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } };
+    ? { deviceId: { exact: cameraId }, width: { ideal: long }, height: { ideal: qualite }, frameRate: { ideal: 25, max: 30 } }
+    : { facingMode: "user", width: { ideal: qualite }, height: { ideal: long }, frameRate: { ideal: 25, max: 30 } };
   try {
     return await navigator.mediaDevices.getUserMedia({ video, audio });
   } catch (e) {
     // Appareil choisi debranche : on reprend ceux par defaut.
-    if (cameraId || microId) return ouvrirCamera();
+    if (cameraId || microId) return ouvrirCamera(undefined, undefined, qualite);
     throw e;
   }
 }
@@ -42,15 +52,24 @@ export async function listerAppareils(): Promise<{ cameras: Appareil[]; micros: 
 }
 
 const CLE_APPAREILS = "h360-appareils-guide";
-export function appareilsMemorises(): { camera?: string; micro?: string } {
+export interface ChoixAppareils {
+  camera?: string;
+  micro?: string;
+  qualite?: QualiteVideo;
+}
+export function appareilsMemorises(): ChoixAppareils {
   try {
     const o = JSON.parse(localStorage.getItem(CLE_APPAREILS) || "{}");
-    return { camera: typeof o.camera === "string" ? o.camera : undefined, micro: typeof o.micro === "string" ? o.micro : undefined };
+    return {
+      camera: typeof o.camera === "string" ? o.camera : undefined,
+      micro: typeof o.micro === "string" ? o.micro : undefined,
+      qualite: o.qualite === 480 || o.qualite === 720 || o.qualite === 1080 ? o.qualite : undefined,
+    };
   } catch {
     return {};
   }
 }
-export function memoriserAppareils(choix: { camera?: string; micro?: string }) {
+export function memoriserAppareils(choix: ChoixAppareils) {
   try {
     localStorage.setItem(CLE_APPAREILS, JSON.stringify(choix));
   } catch {
@@ -74,7 +93,7 @@ async function appliquerSignal(pc: RTCPeerConnection, attente: RTCIceCandidateIn
 }
 
 // Guide : une liaison par invite present.
-export function diffuserCamera(flux: MediaStream, envoyer: Envoyer) {
+export function diffuserCamera(flux: MediaStream, envoyer: Envoyer, debitMax?: number) {
   const liaisons = new Map<string, { pc: RTCPeerConnection; attente: RTCIceCandidateInit[] }>();
 
   function fermer(id: string) {
@@ -98,6 +117,17 @@ export function diffuserCamera(flux: MediaStream, envoyer: Envoyer) {
     const offre = await pc.createOffer();
     await pc.setLocalDescription(offre);
     envoyer({ a: id, sdp: { type: offre.type, sdp: offre.sdp || "" } });
+    // Qualite : on autorise le debit de la qualite choisie (le navigateur baisse seul si la
+    // connexion faiblit, en gardant le son en priorite).
+    if (debitMax) {
+      for (const emetteur of pc.getSenders()) {
+        if (emetteur.track?.kind !== "video") continue;
+        const p = emetteur.getParameters();
+        if (!p.encodings?.length) p.encodings = [{}];
+        p.encodings[0].maxBitrate = debitMax;
+        emetteur.setParameters(p).catch(() => {});
+      }
+    }
   }
 
   return {
