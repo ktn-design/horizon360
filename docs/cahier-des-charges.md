@@ -192,6 +192,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Plus tard : grande audience (service vidéo payant : LiveKit ou Cloudflare), chaîne Horizon 360 en direct sur YouTube, détourage sans fond vert, places du guide enregistrées dans la base.
 
 ## Reste à faire (au 23 décembre 2026)
+- Prochaine mise à jour (décidé le 24/12) : page « Nos visites » (FR/EN) avec 3 niveaux — Gratuit (visite 360 libre, maquette 3D), Accompagné (présentation de maquette, visite 360 accompagnée), Premium (visite groupée en hologramme, visite en direct avec présentateur) — et formulaire « Réserver une visite guidée » (type, date, heure) reçu dans l'admin ; prix à fixer par le propriétaire (ou « Sur demande »).
 - Rappel la veille d'une réservation (tâche programmée Vercel Cron).
 - Notifications natives dans l'application Android (Firebase).
 - Mètre dans le casque, à l'intérieur d'un projet 3D.
