@@ -10,6 +10,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { empreinteMaquette } from "./pilotageMaquette";
+import { creerTableauFleches, lireFleche, type Fleche, type TableauFleches } from "./flechesMaquette";
 
 export const MAX_GROUPE = 8;
 export const MAX_VOIX = 5;
@@ -45,6 +46,10 @@ export interface GroupeHolo {
   maquette: EtatMaquetteGroupe | null;
   envoyerPose: (tete: number[], mains: number[][]) => void;
   envoyerMaquette: (q: number[], taille: number) => void;
+  // Fleches posees sur la maquette par les participants.
+  fleches: TableauFleches;
+  envoyerFleche: (f: Omit<Fleche, "recu">) => void;
+  monNom: string;
 }
 
 export interface SignalVoix {
@@ -123,8 +128,15 @@ export function rejoindreGroupe(
     config: { broadcast: { self: false }, presence: { key: monId } },
   });
 
+  const fleches = creerTableauFleches();
   const groupe: GroupeHolo = {
     monId,
+    fleches,
+    monNom: moi.nom,
+    envoyerFleche: (f) => {
+      fleches.ajouter(f);
+      canal.send({ type: "broadcast", event: "fleche", payload: f }).catch(() => {});
+    },
     membres: [presence],
     poses: new Map(),
     maquette: null,
@@ -155,6 +167,10 @@ export function rejoindreGroupe(
       const taille = payload?.taille;
       if (!q || typeof taille !== "number" || !Number.isFinite(taille) || taille <= 0) return;
       groupe.maquette = { q, taille, par: String(payload?.id || ""), numero: (groupe.maquette?.numero ?? 0) + 1 };
+    })
+    .on("broadcast", { event: "fleche" }, ({ payload }) => {
+      const f = lireFleche(payload);
+      if (f) fleches.ajouter(f);
     })
     .on("broadcast", { event: "visite" }, ({ payload }) => {
       const adresse = typeof payload?.adresse === "string" ? payload.adresse : "";

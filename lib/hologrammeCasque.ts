@@ -24,6 +24,7 @@ import type { Traduire } from "./marqueurs360";
 import type { PiloteHologramme } from "./pilotageMaquette";
 import { placesAutourDeLaTable, type GroupeHolo } from "./groupeHologramme";
 import type { VoixGroupe } from "./voixGroupe";
+import { DUREE_FLECHE, nouvelleFleche, type Fleche } from "./flechesMaquette";
 
 const TAILLE_DEPART = 0.6; // plus grande dimension de la maquette a l'ouverture (m)
 const TAILLE_MIN = 0.1;
@@ -414,8 +415,16 @@ export async function lancerHologrammeCasque(
       rotationPointeur.manette = manette;
       Object.assign(rotationPointeur, viseeDe(manette));
       toucheParVisiteur = true;
+      // Petite pression rapide sans bouger = poser une fleche (voir « selectend »).
+      manette.userData.appui = { debut: performance.now(), ...viseeDe(manette) };
     });
     manette.addEventListener("selectend", () => {
+      const appui = manette.userData.appui as { debut: number; lacet: number; tangage: number } | undefined;
+      manette.userData.appui = undefined;
+      if (appui && !zoom.manette && rotationPointeur.manette === manette && performance.now() - appui.debut < 280) {
+        const v = viseeDe(manette);
+        if (Math.abs(v.lacet - appui.lacet) < 0.05 && Math.abs(v.tangage - appui.tangage) < 0.05) poserFleche(manette);
+      }
       if (zoom.manette === manette) zoom.manette = null;
       else if (rotationPointeur.manette === manette) {
         // La main qui tenait la maquette la lache : l'autre (si elle zoomait) prend le relais.
@@ -458,6 +467,72 @@ export async function lancerHologrammeCasque(
     raycaster.setFromXRController(manette);
     raycaster.camera = renderer.xr.getCamera();
     return raycaster.intersectObjects(boutons, false)[0]?.object || null;
+  }
+
+  // --- Fleches : montrer un endroit de la maquette (balcon, appartement...) a tout le monde ---
+  const tableauFleches = groupe?.fleches || pilote?.fleches;
+  const envoyerFleche = groupe?.envoyerFleche || pilote?.envoyerFleche;
+  const monNomFleche = groupe?.monNom || t("maquette_fleche_client");
+  const versLocal = new THREE.Matrix4();
+  function poserFleche(manette: THREE.XRTargetRaySpace) {
+    if (!modeleCharge || !envoyerFleche) return;
+    raycaster.setFromXRController(manette);
+    const touche = raycaster.intersectObject(modeleCharge, true).find((h) => h.face);
+    if (!touche || !touche.face) return;
+    const p = modeleCharge.worldToLocal(touche.point.clone());
+    versLocal.copy(modeleCharge.matrixWorld).invert();
+    const n = touche.face.normal.clone().transformDirection(touche.object.matrixWorld).transformDirection(versLocal);
+    envoyerFleche(nouvelleFleche([p.x, p.y, p.z], [n.x, n.y, n.z], monNomFleche));
+  }
+  const geoCone = new THREE.ConeGeometry(0.018, 0.05, 16);
+  const geoAnneauFleche = new THREE.RingGeometry(0.014, 0.022, 32);
+  const matFleche = new THREE.MeshBasicMaterial({ color: 0xfbbf24, depthTest: false, transparent: true });
+  const matAnneauFleche = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.9 });
+  interface ObjetFleche {
+    cone: THREE.Mesh;
+    anneau: THREE.Mesh;
+    etiquette: THREE.Sprite;
+  }
+  const objetsFleches = new Map<string, ObjetFleche>();
+  const axeHaut = new THREE.Vector3(0, 1, 0);
+  const vPointFleche = new THREE.Vector3();
+  const vNormaleFleche = new THREE.Vector3();
+  function retirerFleche(id: string) {
+    const o = objetsFleches.get(id);
+    if (!o) return;
+    scene.remove(o.cone, o.anneau, o.etiquette);
+    o.etiquette.material.map?.dispose();
+    o.etiquette.material.dispose();
+    objetsFleches.delete(id);
+  }
+  function majFleches() {
+    const liste: Fleche[] = tableauFleches?.liste() || [];
+    const maintenant = performance.now();
+    for (const id of [...objetsFleches.keys()]) if (!liste.some((f) => f.id === id && maintenant - f.recu < DUREE_FLECHE)) retirerFleche(id);
+    if (!modeleCharge) return;
+    for (const f of liste) {
+      if (maintenant - f.recu >= DUREE_FLECHE) continue;
+      let o = objetsFleches.get(f.id);
+      if (!o) {
+        const etiquette = creerEtiquette(f.nom || "👆", "", "rgba(120,53,15,0.9)", "#fef3c7");
+        etiquette.scale.set(0.2, 0.08, 1);
+        etiquette.material.depthTest = false;
+        o = { cone: new THREE.Mesh(geoCone, matFleche), anneau: new THREE.Mesh(geoAnneauFleche, matAnneauFleche), etiquette };
+        o.cone.renderOrder = o.anneau.renderOrder = etiquette.renderOrder = 11;
+        scene.add(o.cone, o.anneau, etiquette);
+        objetsFleches.set(f.id, o);
+      }
+      modeleCharge.localToWorld(vPointFleche.set(f.p[0], f.p[1], f.p[2]));
+      vNormaleFleche.set(f.n[0], f.n[1], f.n[2]).transformDirection(modeleCharge.matrixWorld).normalize();
+      // La fleche flotte au-dessus du point et pointe vers lui, en sautillant.
+      const saut = 0.045 + Math.sin(maintenant / 180) * 0.012;
+      o.cone.position.copy(vPointFleche).addScaledVector(vNormaleFleche, saut);
+      o.cone.quaternion.setFromUnitVectors(axeHaut, vNormaleFleche.clone().negate());
+      o.anneau.position.copy(vPointFleche).addScaledVector(vNormaleFleche, 0.002);
+      o.anneau.lookAt(vPointFleche.clone().add(vNormaleFleche));
+      o.anneau.scale.setScalar(1 + ((maintenant / 900) % 1) * 0.8);
+      o.etiquette.position.copy(vPointFleche).addScaledVector(vNormaleFleche, saut + 0.07);
+    }
   }
 
   // --- Visite groupee : la table partagee ---------------------------------------------------
@@ -689,6 +764,7 @@ export async function lancerHologrammeCasque(
     if (saisie.manette) socle.position.copy(saisie.manette.position).add(saisie.decalage);
     if (groupe) synchroniserGroupe(dt);
     majBoussole();
+    if (tableauFleches) majFleches();
 
     // Rayon : bleu vif quand il vise la maquette (on peut la tourner).
     for (const m of manettes) {
@@ -713,6 +789,8 @@ export async function lancerHologrammeCasque(
 
   renderer.setAnimationLoop(null);
   for (const id of [...avatars.keys()]) retirerAvatar(id);
+  for (const id of [...objetsFleches.keys()]) retirerFleche(id);
+  [geoCone, geoAnneauFleche, matFleche, matAnneauFleche].forEach((x) => x.dispose());
   [matTete, matVisiere, matMain, matRayon, geoTete, geoVisiere, geoMain, geoRayon].forEach((x) => x.dispose());
   scene.traverse((objet) => {
     const maillage = objet as THREE.Mesh;

@@ -8,6 +8,7 @@ import { chargerMonProfilAdmin } from "@/lib/sessionAdmin";
 import PanneauGroupeHologramme from "./PanneauGroupeHologramme";
 import { codeGroupeDepuisAdresse, type GroupeHolo } from "@/lib/groupeHologramme";
 import type { VoixGroupe } from "@/lib/voixGroupe";
+import { creerTableauFleches, nouvelleFleche, type Fleche, type TableauFleches } from "@/lib/flechesMaquette";
 import { nouveauCodePilotage, presenterMaquette, suivreAgent, type EtatPilotage, type PiloteHologramme } from "@/lib/pilotageMaquette";
 
 export interface RepereVisible {
@@ -42,7 +43,10 @@ interface VisionneuseMaquette3DProps {
 type ElementModelViewer = HTMLElement & {
   autoRotate: boolean;
   cameraTarget: string;
-  positionAndNormalFromPoint: (x: number, y: number) => { position: { toString(): string }; normal: { toString(): string } } | null;
+  positionAndNormalFromPoint: (
+    x: number,
+    y: number
+  ) => { position: { x: number; y: number; z: number; toString(): string }; normal: { x: number; y: number; z: number; toString(): string } } | null;
   queryHotspot: (nom: string) => { canvasPosition: { x: number; y: number }; facingCamera: boolean } | null;
 };
 
@@ -62,6 +66,16 @@ declare module "react" {
 }
 
 const STYLES_REPERES = `
+.fleche3d {
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+  transform: translateY(-100%); animation: fleche3d-saut .8s ease-in-out infinite alternate;
+}
+.fleche3d-nom {
+  padding: 2px 8px; border-radius: 999px; background: rgba(120, 53, 15, .92); color: #fef3c7;
+  font: 700 12px system-ui, sans-serif; white-space: nowrap;
+}
+.fleche3d-pointe { color: #fbbf24; font-size: 26px; line-height: 1; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+@keyframes fleche3d-saut { from { margin-top: -6px; } to { margin-top: 0; } }
 .repere3d {
   display: flex; align-items: center; gap: 6px;
   padding: 5px 12px 5px 6px; border-radius: 999px;
@@ -183,7 +197,22 @@ export default function VisionneuseMaquette3D({
   }, [user, etat]);
   // replie : le code se range en petite etiquette des qu'un client est connecte (la maquette reste libre).
   const [presentation, setPresentation] = useState<{ code: string; clients: number; replie: boolean } | null>(null);
-  const presentationRef = useRef<{ envoyer: (e: EtatPilotage) => void; arreter: () => void } | null>(null);
+  const presentationRef = useRef<{ envoyer: (e: EtatPilotage) => void; envoyerFleche: (f: Omit<Fleche, "recu">) => void; arreter: () => void } | null>(null);
+
+  // Fleches : pendant une visite guidee ou groupee, un clic sur la maquette montre un endroit
+  // a tout le monde (une seule fleche a la fois, 20 s).
+  const flechesRef = useRef<{ tableau: TableauFleches; envoyer: (f: Omit<Fleche, "recu">) => void; nom: string } | null>(null);
+  const desabonnerFleches = useRef<(() => void) | null>(null);
+  const [fleches, setFleches] = useState<Fleche[]>([]);
+  const [flechesActives, setFlechesActives] = useState(false);
+  function activerFleches(ctx: { tableau: TableauFleches; envoyer: (f: Omit<Fleche, "recu">) => void; nom: string } | null) {
+    desabonnerFleches.current?.();
+    desabonnerFleches.current = null;
+    flechesRef.current = ctx;
+    setFlechesActives(!!ctx);
+    setFleches(ctx ? ctx.tableau.liste() : []);
+    if (ctx) desabonnerFleches.current = ctx.tableau.abonner(() => setFleches([...ctx.tableau.liste()]));
+  }
   const rayonDepart = useRef(1);
   const champDepart = useRef(45);
   const dernierEnvoi = useRef(0);
@@ -227,17 +256,26 @@ export default function VisionneuseMaquette3D({
     rayonDepart.current = orbite?.radius || 1;
     champDepart.current = (el as unknown as { getFieldOfView?: () => number }).getFieldOfView?.() || 45;
     const code = nouveauCodePilotage();
-    presentationRef.current = presenterMaquette(url, code, {
-      // Premier client connecte : le code se range tout seul.
-      onClients: (n) => setPresentation((p) => (p ? { ...p, clients: n, replie: p.replie || (n > 0 && p.clients === 0) } : p)),
-      onArrivee: () => setTimeout(envoyerVueAgent, 300),
-    });
+    const tableauPresentation = creerTableauFleches();
+    presentationRef.current = presenterMaquette(
+      url,
+      code,
+      {
+        // Premier client connecte : le code se range tout seul.
+        onClients: (n) => setPresentation((p) => (p ? { ...p, clients: n, replie: p.replie || (n > 0 && p.clients === 0) } : p)),
+        onArrivee: () => setTimeout(envoyerVueAgent, 300),
+      },
+      tableauPresentation
+    );
     setPresentation({ code, clients: 0, replie: false });
+    const p = presentationRef.current;
+    activerFleches({ tableau: tableauPresentation, envoyer: (f) => p.envoyerFleche(f), nom: t("ensemble_guide_nom") });
   }
   function arreterPresentation() {
     presentationRef.current?.arreter();
     presentationRef.current = null;
     setPresentation(null);
+    activerFleches(null);
   }
 
   // Cote client (casque) : suivre un agent avec son code.
@@ -249,7 +287,9 @@ export default function VisionneuseMaquette3D({
     const code = (saisieCode || "").replace(/\D/g, "");
     if (code.length !== 4) return;
     quitterSuiviRef.current?.();
-    piloteRef.current = { etat: null, numero: 0 };
+    piloteRef.current = { etat: null, numero: 0, fleches: creerTableauFleches() };
+    const pilote = piloteRef.current;
+    activerFleches({ tableau: pilote.fleches!, envoyer: (f) => pilote.envoyerFleche?.(f), nom: t("maquette_fleche_client") });
     quitterSuiviRef.current = suivreAgent(url, code, piloteRef.current, {
       onAgent: (present) => setSuivi((s) => (s && !s.termine ? { ...s, agent: present } : s)),
       onFin: () => {
@@ -267,6 +307,7 @@ export default function VisionneuseMaquette3D({
     quitterSuiviRef.current?.();
     quitterSuiviRef.current = null;
     setSuivi(null);
+    activerFleches(null);
   }
   // Fermeture de la page : on quitte les canaux.
   useEffect(
@@ -374,6 +415,12 @@ export default function VisionneuseMaquette3D({
         setMetre((m) => (m === null ? m : [...m, position]));
         return;
       }
+      const ctx = flechesRef.current;
+      if (ctx && !onClicMaquetteRef.current) {
+        const { position: p, normal: n } = point;
+        ctx.envoyer(nouvelleFleche([p.x, p.y, p.z], [n.x, n.y, n.z], ctx.nom));
+        return;
+      }
       onClicMaquetteRef.current?.(point.position.toString(), point.normal.toString());
     });
   }, [dessinerTraits, envoyerVueAgent]);
@@ -443,6 +490,18 @@ export default function VisionneuseMaquette3D({
             filter: holo ? "drop-shadow(0 0 10px rgba(56, 189, 248, .75)) saturate(.75) brightness(1.08)" : undefined,
             cursor: onClicMaquette || metre !== null ? "crosshair" : undefined }}
         >
+          {fleches.map((f) => (
+            <div
+              key={f.id}
+              slot={"hotspot-fleche-" + f.id}
+              data-position={f.p.map((v) => v + "m").join(" ")}
+              data-normal={f.n.map((v) => v + "m").join(" ")}
+              className="fleche3d"
+            >
+              {f.nom && <span className="fleche3d-nom">{f.nom}</span>}
+              <span className="fleche3d-pointe" aria-hidden="true">▼</span>
+            </div>
+          ))}
           {reperes.map((r) => (
             <button
               key={r.id}
@@ -627,7 +686,11 @@ export default function VisionneuseMaquette3D({
               </span>
             </button>
           )}
-          {!onClicMaquette && <PanneauGroupeHologramme url={url} casque={casque} peutCreer={estAdmin} visites={visitesDuGroupe} onEntrer={entrerHologrammeGroupe} />}
+          {!onClicMaquette && <PanneauGroupeHologramme url={url} casque={casque} peutCreer={estAdmin}
+              visites={visitesDuGroupe}
+              onEntrer={entrerHologrammeGroupe}
+              onGroupe={(g) => activerFleches(g ? { tableau: g.fleches, envoyer: g.envoyerFleche, nom: g.monNom } : null)}
+            />}
           {arMessage && (
             <div className="absolute inset-x-4 bottom-16 flex items-start gap-3 rounded-xl bg-slate-900/95 px-4 py-3 text-sm text-white ring-1 ring-sky-400/60">
               <p className="flex-1 text-white">{arMessage}</p>
@@ -651,7 +714,7 @@ export default function VisionneuseMaquette3D({
               </button>
             </div>
           )}
-          <p className="pointer-events-none absolute left-4 top-3 rounded bg-black/40 px-2 py-1 text-xs text-slate-200">{t("maquette_aide")}</p>
+          <p className="pointer-events-none absolute left-4 top-3 rounded bg-black/40 px-2 py-1 text-xs text-slate-200">{flechesActives ? t("maquette_fleche_aide") : t("maquette_aide")}</p>
           <button
             type="button"
             onClick={pleinEcran}

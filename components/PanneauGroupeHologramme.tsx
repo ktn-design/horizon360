@@ -29,9 +29,11 @@ interface Props {
   // Visites 360 ou l'admin peut emmener le groupe (le bien, ou les appartements d'un immeuble).
   visites?: VisiteDuGroupe[];
   onEntrer: (groupe: GroupeHolo, voix?: VoixGroupe) => void;
+  // Groupe rejoint (ou quitte) : la maquette a l'ecran affiche et envoie les fleches du groupe.
+  onGroupe?: (groupe: GroupeHolo | null) => void;
 }
 
-export default function PanneauGroupeHologramme({ url, casque, peutCreer, visites = [], onEntrer }: Props) {
+export default function PanneauGroupeHologramme({ url, casque, peutCreer, visites = [], onEntrer, onGroupe }: Props) {
   const { t } = useLanguage();
   const [ouvert, setOuvert] = useState(false);
   const [nom, setNom] = useState("");
@@ -90,6 +92,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
     });
     connexionRef.current = connexion;
     setMonId(connexion.groupe.monId);
+    onGroupe?.(connexion.groupe);
     voixRef.current = creerVoix(connexion.groupe.monId, connexion.envoyerSignal);
     setCode(nouveau);
     setCodeSaisi(null);
@@ -124,6 +127,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
     voixRef.current = null;
     connexionRef.current?.quitter();
     connexionRef.current = null;
+    onGroupe?.(null);
     setCode(null);
     setMembres([]);
     setConnecte(false);
@@ -332,6 +336,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, visite
             </button>
           </div>
           <p className="mt-1 text-xs text-slate-300">{t("groupe_voix_note")}</p>
+          <p className="mt-2 rounded bg-amber-400/15 px-2 py-1 text-xs text-amber-100">👆 {t("groupe_fleche_aide")}</p>
 
           {peutCreer && visites.length > 0 && (
             <div className="mt-4 rounded-lg bg-white/10 p-3">

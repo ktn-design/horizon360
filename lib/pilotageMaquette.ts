@@ -6,6 +6,7 @@
 // rien n'est enregistre. Le client rejoint l'agent avec un code a 4 chiffres.
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { lireFleche, type Fleche, type TableauFleches } from "./flechesMaquette";
 
 // Point de vue de l'agent (camera de model-viewer) : angle horizontal (theta), angle depuis
 // le dessus (phi, PI/2 = a l'horizontale), zoom (1 = vue de depart, 2 = deux fois plus pres).
@@ -24,6 +25,9 @@ export interface PiloteHologramme {
   numero: number;
   // L'agent a termine la visite guidee.
   fin?: boolean;
+  // Fleches posees par l'agent ou par le client, et envoi d'une fleche du client.
+  fleches?: TableauFleches;
+  envoyerFleche?: (f: Omit<Fleche, "recu">) => void;
 }
 
 export function nouveauCodePilotage(): string {
@@ -55,12 +59,17 @@ function roles(canal: RealtimeChannel): Role[] {
 export function presenterMaquette(
   url: string,
   code: string,
-  rappels: { onClients: (nombre: number) => void; onArrivee: () => void }
-): { envoyer: (etat: EtatPilotage) => void; arreter: () => void } {
+  rappels: { onClients: (nombre: number) => void; onArrivee: () => void },
+  fleches?: TableauFleches
+): { envoyer: (etat: EtatPilotage) => void; envoyerFleche: (f: Omit<Fleche, "recu">) => void; arreter: () => void } {
   const canal = supabase.channel(nomCanal(url, code), {
     config: { broadcast: { self: false }, presence: { key: crypto.randomUUID() } },
   });
   canal
+    .on("broadcast", { event: "fleche" }, ({ payload }) => {
+      const f = lireFleche(payload);
+      if (f) fleches?.ajouter(f);
+    })
     .on("presence", { event: "sync" }, () => rappels.onClients(roles(canal).filter((r) => r.role === "client").length))
     .on("presence", { event: "join" }, () => rappels.onArrivee())
     .subscribe((statut) => {
@@ -69,6 +78,10 @@ export function presenterMaquette(
   return {
     envoyer: (etat) => {
       canal.send({ type: "broadcast", event: "vue", payload: etat }).catch(() => {});
+    },
+    envoyerFleche: (f) => {
+      fleches?.ajouter(f);
+      canal.send({ type: "broadcast", event: "fleche", payload: f }).catch(() => {});
     },
     arreter: () => {
       // Le client est prevenu que la visite guidee est terminee.
@@ -101,6 +114,10 @@ export function suivreAgent(
       pilote.etat = { theta: e.theta, phi: e.phi, zoom: e.zoom, cible };
       pilote.numero++;
     })
+    .on("broadcast", { event: "fleche" }, ({ payload }) => {
+      const f = lireFleche(payload);
+      if (f) pilote.fleches?.ajouter(f);
+    })
     .on("broadcast", { event: "fin" }, () => {
       pilote.fin = true;
       rappels.onFin();
@@ -109,6 +126,10 @@ export function suivreAgent(
     .subscribe((statut) => {
       if (statut === "SUBSCRIBED") canal.track({ role: "client" }).catch(() => {});
     });
+  pilote.envoyerFleche = (f) => {
+    pilote.fleches?.ajouter(f);
+    canal.send({ type: "broadcast", event: "fleche", payload: f }).catch(() => {});
+  };
   return () => {
     canal.untrack().catch(() => {});
     supabase.removeChannel(canal).catch(() => {});
