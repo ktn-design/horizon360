@@ -123,6 +123,10 @@ export interface Maison {
   // Position GPS (carte de la fiche). undefined : colonne pas encore creee (migration 20261212_gps.sql).
   latitude?: number | null;
   longitude?: number | null;
+  // Gele : invisible sur le site public (migration 20261224_gel_maisons.sql).
+  gele?: boolean;
+  geleLe?: string | null;
+  gelePar?: string | null;
   contact: {
     whatsapp: string;
     telephone: string;

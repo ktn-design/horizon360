@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getMaisons, getHotels, getSalles } from "@/lib/store";
+import { getMaisons, getHotels, getSalles, gelerMaison } from "@/lib/store";
 import { Maison, Hotel, Salle } from "@/types";
 import { useProfilAdmin } from "@/components/GardeAdmin";
 import { aPermission } from "@/lib/permissions";
@@ -55,6 +55,21 @@ export default function DashboardPage() {
     compterDemandesEnAttente().then(setDemandesEnAttente);
     supabase.auth.mfa.listFactors().then(({ data }) => setSansDoubleAuth(!!data && !data.totp.some((f) => f.status === "verified")));
   }, [estPrincipal]);
+
+  // Gel : le bien disparait du site public (ex. appartement deja loue) ; degel par le principal.
+  async function basculerGel(maison: Maison) {
+    const geler = !maison.gele;
+    const question = geler
+      ? "Geler « " + maison.titre + " » ? Il ne sera plus visible sur le site." + (estPrincipal ? "" : " Seul l'administrateur principal pourra le dégeler.")
+      : "Dégeler « " + maison.titre + " » ? Il sera de nouveau visible sur le site.";
+    if (!confirm(question)) return;
+    try {
+      await gelerMaison(maison.id, geler);
+      setMaisons(await getMaisons());
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Erreur");
+    }
+  }
 
   if (!pret) return <main className="min-h-screen page-theme px-4 py-10">Chargement...</main>;
 
@@ -153,10 +168,26 @@ export default function DashboardPage() {
             {maisons.map((maison) => (
               <div key={maison.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4 last:border-none">
                 <div>
-                  <p className="font-semibold">{maison.titre}</p>
-                  <p className="text-sm text-slate-500">{maison.localisation.ville} - {maison.prix.toLocaleString("fr-CA")} dollars - {maison.statut}</p>
+                  <p className="font-semibold">
+                    {maison.titre}
+                    {maison.gele && <span className="ml-2 rounded bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">Gelé · invisible sur le site</span>}
+                  </p>
+                  <p className="text-sm text-slate-500">
+                    {maison.immeubleId ? "Appartement - " : ""}
+                    {maison.localisation.ville} - {maison.prix.toLocaleString("fr-CA")} dollars - {maison.statut}
+                    {maison.gele && maison.gelePar ? " - gelé par " + maison.gelePar : ""}
+                  </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {!maison.gele ? (
+                    <button type="button" onClick={() => basculerGel(maison)} className="rounded-lg bg-sky-100 px-3 py-2 text-sm text-sky-900 hover:bg-sky-200">
+                      Geler
+                    </button>
+                  ) : estPrincipal ? (
+                    <button type="button" onClick={() => basculerGel(maison)} className="rounded-lg bg-sky-600 px-3 py-2 text-sm text-white hover:bg-sky-700">
+                      Dégeler
+                    </button>
+                  ) : null}
                   <Link href={"/admin/maisons/" + maison.id} className="rounded-lg bg-slate-100 px-3 py-2 text-sm hover:bg-slate-300">
                     Modifier
                   </Link>

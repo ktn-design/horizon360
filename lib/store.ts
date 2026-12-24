@@ -117,8 +117,24 @@ function dbVersMaison(d: any): Maison {
     maquette3dUrl: d.maquette_3d_url ?? undefined,
     equipements: Array.isArray(d.equipements) ? d.equipements : undefined,
     ...lireGps(d),
+    gele: d.gele === true,
+    geleLe: d.gele_le ?? null,
+    gelePar: d.gele_par ?? null,
     contact: { whatsapp: d.whatsapp, telephone: d.telephone },
   };
+}
+
+// Geler (cacher du site public) ou degeler une maison / un appartement.
+// Le degel est reserve a l'administrateur principal (regle de la base).
+export async function gelerMaison(id: string, gele: boolean) {
+  const { data, error } = await supabase.from("maisons").update({ gele }).eq("id", id).select("id");
+  if (error && /gele/.test(error.message) && /column|colonne|schema cache/i.test(error.message)) {
+    throw new Error("Exécutez d'abord la migration 20261224_gel_maisons.sql dans Supabase (SQL Editor).");
+  }
+  if (error && /DEGEL_PRINCIPAL/.test(error.message)) throw new Error("Seul l'administrateur principal peut dégeler ce bien.");
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) throw new Error("Action refusée : votre compte n'a pas la permission de modifier ce bien.");
+  rafraichirSitePublic();
 }
 
 export async function getMaisons(): Promise<Maison[]> {
