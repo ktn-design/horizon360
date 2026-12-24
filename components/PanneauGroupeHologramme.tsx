@@ -23,10 +23,12 @@ import { creerVoix, type VoixGroupe } from "@/lib/voixGroupe";
 interface Props {
   url: string;
   casque: boolean;
+  // Seuls les administrateurs creent un groupe ; les visiteurs le rejoignent (lien ou code).
+  peutCreer: boolean;
   onEntrer: (groupe: GroupeHolo, voix?: VoixGroupe) => void;
 }
 
-export default function PanneauGroupeHologramme({ url, casque, onEntrer }: Props) {
+export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntrer }: Props) {
   const { t } = useLanguage();
   const [ouvert, setOuvert] = useState(false);
   const [nom, setNom] = useState("");
@@ -166,6 +168,7 @@ export default function PanneauGroupeHologramme({ url, casque, onEntrer }: Props
       {!code ? (
         <>
           <p className="text-slate-200">{codeSaisi ? t("groupe_invitation") : t("groupe_explication")}</p>
+          {!peutCreer && !codeSaisi && <p className="mt-2 text-sky-100">{t("groupe_visiteur_note")}</p>}
           <label className="mt-3 block">
             <span className="text-xs font-semibold text-sky-200">{t("groupe_votre_nom")}</span>
             <input
@@ -197,9 +200,11 @@ export default function PanneauGroupeHologramme({ url, casque, onEntrer }: Props
             </form>
           ) : (
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => connecter(nouveauCode())} className="rounded-lg bg-sky-400 px-3 py-2 font-semibold text-slate-900 hover:bg-sky-300">
-                {t("groupe_creer")}
-              </button>
+              {peutCreer && (
+                <button type="button" onClick={() => connecter(nouveauCode())} className="rounded-lg bg-sky-400 px-3 py-2 font-semibold text-slate-900 hover:bg-sky-300">
+                  {t("groupe_creer")}
+                </button>
+              )}
               <button type="button" onClick={() => setCodeSaisi("")} className="rounded-lg bg-white/15 px-3 py-2 font-semibold text-white hover:bg-white/25">
                 {t("groupe_rejoindre")}
               </button>

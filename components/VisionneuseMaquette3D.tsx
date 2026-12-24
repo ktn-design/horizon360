@@ -560,7 +560,7 @@ export default function VisionneuseMaquette3D({
               </span>
             </button>
           )}
-          {!onClicMaquette && <PanneauGroupeHologramme url={url} casque={casque} onEntrer={entrerHologrammeGroupe} />}
+          {!onClicMaquette && <PanneauGroupeHologramme url={url} casque={casque} peutCreer={estAdmin} onEntrer={entrerHologrammeGroupe} />}
           {arMessage && (
             <div className="absolute inset-x-4 bottom-16 flex items-start gap-3 rounded-xl bg-slate-900/95 px-4 py-3 text-sm text-white ring-1 ring-sky-400/60">
               <p className="flex-1 text-white">{arMessage}</p>
