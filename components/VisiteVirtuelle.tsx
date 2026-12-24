@@ -32,7 +32,7 @@ const SECTIONS_GUIDE: Record<string, SectionAdmin[]> = {
   chambre: ["hotels", "chambres"],
   salle: ["salles"],
 };
-import type { EtatVue } from "@/lib/visiteEnsemble";
+import { DUREE_FLECHE_360, type EtatVue, type Fleche360, type ModeVisite, type PositionInvite } from "@/lib/visiteEnsemble";
 import { HAUTEUR_CAMERA_DEFAUT, distanceSol, estAuSol, formaterMetres } from "@/lib/metre";
 import type { PositionVue } from "@/types";
 import { STYLES_REPERES, construireMarqueurs, marqueursMetre, estMedia, iconePourPiece, idRepere, ouvrirLien, svg, typeRepere } from "@/lib/marqueurs360";
@@ -157,7 +157,7 @@ export default function VisiteVirtuelle({
   const [vrPossible, setVrPossible] = useState(false);
   const [enVR, setEnVR] = useState(false);
   // Casque ouvert pendant une visite accompagnee : emmene le casque dans la piece du guide.
-  const piloteVRRef = useRef<((url: string, nomGuide?: string, regard?: { yaw: number; pitch: number }) => void) | null>(null);
+  const piloteVRRef = useRef<((url: string, nomGuide?: string, regard?: { yaw: number; pitch: number } | null) => void) | null>(null);
 
   // --- Video du guide en direct (fond vert efface) ---
   // Il se tient a sa place dans chaque piece (marqueur dans la photo 360) ; sans place choisie
@@ -165,6 +165,7 @@ export default function VisiteVirtuelle({
   const [videoGuide, setVideoGuide] = useState<VideoGuide | null>(null);
   const [sonGuideBloque, setSonGuideBloque] = useState(false);
   const [guideEnBulle, setGuideEnBulle] = useState(false);
+  const [guideAilleurs, setGuideAilleurs] = useState<string | null>(null);
   const videoGuideRef = useRef<VideoGuide | null>(null);
   const silhouetteRef = useRef<{ video: HTMLVideoElement; detourage: Detourage; conteneur: HTMLDivElement } | null>(null);
   const bulleGuideRef = useRef<HTMLDivElement>(null);
@@ -222,7 +223,11 @@ export default function VisiteVirtuelle({
       if (!viewer || !s || !info) return;
       const markers = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
       const proportion = s.detourage.proportion() || 9 / 16;
-      const place = info.places[urlAfficheeRef.current];
+      // Invite qui n'est pas dans la piece du guide : le guide reste dans la bulle (il explique ailleurs).
+      const urlGuide = derniereVueGuideRef.current?.url;
+      const ailleurs = !info.moi && !!urlGuide && urlGuide !== urlAfficheeRef.current;
+      setGuideAilleurs(ailleurs ? panoramasRef.current.find((p) => p.url === urlGuide)?.nom || "" : null);
+      const place = ailleurs ? undefined : info.places[urlAfficheeRef.current];
       let existe = false;
       try {
         existe = !!markers.getMarker("h360-guide-video");
@@ -258,6 +263,169 @@ export default function VisiteVirtuelle({
     }, 330);
     return () => clearInterval(minuterie);
   }, [fluxGuide]);
+
+  // --- Visite accompagnee : mode (verrouillee / libre), fleche du guide, clients suivis ---
+  // Verrouillee (par defaut) : tout le monde reste dans la piece du guide, meme dans un casque.
+  const [modeVisite, setModeVisite] = useState<ModeVisite>("verrou");
+  const modeVisiteRef = useRef<ModeVisite>("verrou");
+  const [enSession, setEnSession] = useState<{ guide: boolean } | null>(null);
+  const flecheRef = useRef<Fleche360 | null>(null);
+  const [montrer, setMontrer] = useState(false);
+  const montrerRef = useRef(false);
+  const [clients, setClients] = useState<PositionInvite[]>([]);
+  const [regardsHors, setRegardsHors] = useState<{ id: string; nom: string; cote: number }[]>([]);
+  const [messageVerrou, setMessageVerrou] = useState(false);
+  const enVRRef = useRef(false);
+  const urlVRRef = useRef("");
+  const marqueursRegardRef = useRef(new Set<string>());
+
+  const inviteVerrouille = () => !!ensembleRef.current && !ensembleRef.current.guide && modeVisiteRef.current === "verrou";
+  function signalerVerrou() {
+    setMessageVerrou(true);
+    setTimeout(() => setMessageVerrou(false), 2500);
+  }
+
+  function recevoirMode(mode: ModeVisite) {
+    modeVisiteRef.current = mode;
+    setModeVisite(mode);
+    // Verrouillee : l'invite revient tout de suite dans la piece du guide.
+    if (mode === "verrou" && ensembleRef.current && !ensembleRef.current.guide && derniereVueGuideRef.current) {
+      recevoirVueGuideRef.current(derniereVueGuideRef.current);
+    }
+  }
+
+  function recevoirRassembler(url: string) {
+    if (!panoramasRef.current.some((p) => p.url === url)) return;
+    setSuivreGuide(true);
+    suivreGuideRef.current = true;
+    const vue = derniereVueGuideRef.current;
+    if (enVRRef.current) piloteVRRef.current?.(url, undefined, vue && vue.url === url ? { yaw: vue.yaw, pitch: vue.pitch } : null);
+    else if (url !== urlAfficheeRef.current) onChangerPanoramaRef.current(url);
+    else appliquerVueGuideRef.current(vue);
+  }
+
+  function recevoirFleche(f: Fleche360) {
+    flecheRef.current = f;
+  }
+
+  // Invite : sa piece et son regard partent vers le guide.
+  function envoyerMaPosition() {
+    const lien = ensembleRef.current;
+    const viewer = viewerRef.current;
+    if (!lien || lien.guide || enVRRef.current || !viewer) return;
+    const p = viewer.getPosition();
+    lien.envoyerPosition({ url: urlAfficheeRef.current, yaw: p.yaw, pitch: p.pitch, casque: false });
+  }
+  const envoyerMaPositionRef = useRef(envoyerMaPosition);
+  useEffect(() => {
+    envoyerMaPositionRef.current = envoyerMaPosition;
+  });
+  useEffect(() => {
+    if (!enSession || enSession.guide) return;
+    const minuterie = setInterval(() => envoyerMaPositionRef.current(), 2000);
+    return () => clearInterval(minuterie);
+  }, [enSession]);
+  useEffect(() => {
+    if (enSession && !enSession.guide) setTimeout(() => envoyerMaPositionRef.current(), 800);
+  }, [panoramaUrl, enSession]);
+
+  // Fleche (tout le monde) et regard des clients (guide), 3 fois par seconde.
+  useEffect(() => {
+    if (!enSession) return;
+    const marqueursRegard = marqueursRegardRef.current;
+    const minuterie = setInterval(() => {
+      const viewer = viewerRef.current;
+      if (!viewer) return;
+      const markers = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
+      const existe = (id: string) => {
+        try {
+          return !!markers.getMarker(id);
+        } catch {
+          return false;
+        }
+      };
+      const ici = urlAfficheeRef.current;
+      // Fleche du guide : 20 s, dans sa piece.
+      const f = flecheRef.current;
+      const flecheVisible = !!f && f.url === ici && Date.now() - f.recu < DUREE_FLECHE_360;
+      if (!flecheVisible && existe("h360-fleche360")) markers.removeMarker("h360-fleche360");
+      if (flecheVisible && f) {
+        const html = '<div class="h360-fleche360"><span class="h360-fleche360-nom"></span><span class="h360-fleche360-pointe">▼</span></div>';
+        if (!existe("h360-fleche360") || markers.getMarker("h360-fleche360").data !== f.id) {
+          if (existe("h360-fleche360")) markers.removeMarker("h360-fleche360");
+          markers.addMarker({ id: "h360-fleche360", html, position: { yaw: f.yaw, pitch: f.pitch }, anchor: "bottom center", data: f.id, zIndex: 6 });
+          const nom = markers.getMarker("h360-fleche360").domElement?.querySelector(".h360-fleche360-nom");
+          if (nom) nom.textContent = f.nom;
+        }
+      }
+      if (!enSession.guide) return;
+      // Guide : ou sont les clients, et ou regardent-ils.
+      const liste = (ensembleRef.current?.positions() || []).filter((p) => Date.now() - p.recu < 10000);
+      setClients((avant) => (JSON.stringify(avant.map((c) => [c.id, c.url, c.question, c.casque])) === JSON.stringify(liste.map((c) => [c.id, c.url, c.question, c.casque])) ? avant : liste));
+      const vus = new Set<string>();
+      const hors: { id: string; nom: string; cote: number }[] = [];
+      const vue = viewer.getPosition();
+      const demiChamp = (((viewer.state.hFov || 90) * Math.PI) / 180) / 2;
+      for (const c of liste) {
+        if (c.url !== ici) continue;
+        const id = "h360-regard-" + c.id;
+        vus.add(id);
+        if (!existe(id)) {
+          markers.addMarker({ id, html: '<div class="h360-regard-client"><span class="h360-regard-rond"></span><span class="h360-regard-nom"></span></div>', position: { yaw: c.yaw, pitch: c.pitch }, anchor: "center center", zIndex: 6 });
+          const nom = markers.getMarker(id).domElement?.querySelector(".h360-regard-nom");
+          if (nom) nom.textContent = c.nom;
+          marqueursRegard.add(id);
+        } else {
+          markers.updateMarker({ id, position: { yaw: c.yaw, pitch: c.pitch } });
+        }
+        let ecart = c.yaw - vue.yaw;
+        while (ecart > Math.PI) ecart -= 2 * Math.PI;
+        while (ecart < -Math.PI) ecart += 2 * Math.PI;
+        if (Math.abs(ecart) > demiChamp) hors.push({ id: c.id, nom: c.nom, cote: ecart < 0 ? -1 : 1 });
+      }
+      for (const id of [...marqueursRegard]) {
+        if (!vus.has(id)) {
+          if (existe(id)) markers.removeMarker(id);
+          marqueursRegard.delete(id);
+        }
+      }
+      setRegardsHors((avant) => (JSON.stringify(avant) === JSON.stringify(hors) ? avant : hors));
+    }, 330);
+    return () => {
+      clearInterval(minuterie);
+      const markers = viewerRef.current?.getPlugin(MarkersPlugin) as MarkersPlugin | undefined;
+      for (const id of ["h360-fleche360", ...marqueursRegard]) {
+        try {
+          markers?.removeMarker(id);
+        } catch {
+          // deja retire
+        }
+      }
+      marqueursRegard.clear();
+      setClients([]);
+      setRegardsHors([]);
+    };
+  }, [enSession]);
+
+  // Guide : voir exactement ce que voit un client.
+  function voirCommeClient(c: PositionInvite) {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    if (c.url !== urlAfficheeRef.current) {
+      onChangerPanoramaRef.current(c.url);
+      setTimeout(() => {
+        const p = ensembleRef.current?.positions().find((x) => x.id === c.id) || c;
+        viewerRef.current?.animate({ yaw: p.yaw, pitch: p.pitch, speed: 400 });
+      }, 1600);
+      return;
+    }
+    viewer.animate({ yaw: c.yaw, pitch: c.pitch, speed: 400 });
+  }
+
+  function basculerMontrer() {
+    montrerRef.current = !montrerRef.current;
+    setMontrer(montrerRef.current);
+  }
 
   function entendreGuide() {
     const s = silhouetteRef.current;
@@ -303,12 +471,16 @@ export default function VisiteVirtuelle({
   // Invite : applique la vue du guide (piece, variante, direction, zoom).
   function appliquerVueGuide(etat: EtatVue | null) {
     const viewer = viewerRef.current;
-    if (!viewer || !etat || !suivreGuideRef.current) return;
+    if (!viewer || !etat || enVRRef.current) return;
+    // Verrouillee : la piece suit toujours le guide (le regard, lui, peut rester libre).
+    const verrou = modeVisiteRef.current === "verrou";
+    if (!suivreGuideRef.current && !verrou) return;
     if (etat.url !== urlAfficheeRef.current) {
       // La rotation sera appliquee une fois la nouvelle piece chargee.
       if (panoramasRef.current.some((p) => p.url === etat.url)) onChangerPanoramaRef.current(etat.url);
       return;
     }
+    if (!suivreGuideRef.current) return;
     if (etat.variante !== varianteRef.current) setVarianteRef.current(etat.variante);
     viewer.animate({ yaw: etat.yaw, pitch: etat.pitch, zoom: etat.zoom, speed: 250 });
   }
@@ -319,13 +491,29 @@ export default function VisiteVirtuelle({
 
   function recevoirVueGuide(etat: EtatVue, nomGuide?: string) {
     derniereVueGuideRef.current = etat;
-    // Dans le casque, on suit toujours la piece du guide (le regard, lui, reste libre).
-    piloteVRRef.current?.(etat.url, nomGuide, { yaw: etat.yaw, pitch: etat.pitch });
+    // Casque : visite verrouillee -> on suit la piece du guide ; libre -> le client reste ou il est
+    // (le cercle du regard du guide n'apparait que dans la meme piece).
+    const urlCasque = modeVisiteRef.current === "verrou" ? etat.url : urlVRRef.current || etat.url;
+    piloteVRRef.current?.(urlCasque, nomGuide, urlCasque === etat.url ? { yaw: etat.yaw, pitch: etat.pitch } : null);
     appliquerVueGuide(etat);
   }
+  const inviteVerrouilleRef = useRef(inviteVerrouille);
+  const signalerVerrouRef = useRef(signalerVerrou);
+  useEffect(() => {
+    inviteVerrouilleRef.current = inviteVerrouille;
+    signalerVerrouRef.current = signalerVerrou;
+  });
+  const recevoirVueGuideRef = useRef(recevoirVueGuide);
+  useEffect(() => {
+    recevoirVueGuideRef.current = recevoirVueGuide;
+  });
 
   function changerSessionEnsemble(lien: LienEnsemble | null) {
     ensembleRef.current = lien;
+    setEnSession(lien ? { guide: lien.guide } : null);
+    flecheRef.current = null;
+    montrerRef.current = false;
+    setMontrer(false);
     if (lien) noterEvenement(bien, "ensemble");
     setSuivreGuide(true);
     derniereVueGuideRef.current = null;
@@ -363,16 +551,37 @@ export default function VisiteVirtuelle({
     if (!moduleVRRef.current || enVR) return;
     noterEvenement(bien, "vr");
     setEnVR(true);
+    enVRRef.current = true;
     try {
       const { lancerVisiteVR } = await moduleVRRef.current;
+      const urlDepartVR =
+        ensembleRef.current && !ensembleRef.current.guide && panoramasRef.current.some((p) => p.url === derniereVueGuideRef.current?.url)
+          ? derniereVueGuideRef.current!.url
+          : urlAfficheeRef.current;
+      urlVRRef.current = urlDepartVR;
+      const invite = !!ensembleRef.current && !ensembleRef.current.guide;
       await lancerVisiteVR({
         panoramas: panoramasRef.current,
         // Invite d'une visite accompagnee : on entre dans la piece ou se trouve le guide.
-        urlDepart:
-          ensembleRef.current && !ensembleRef.current.guide && panoramasRef.current.some((p) => p.url === derniereVueGuideRef.current?.url)
-            ? derniereVueGuideRef.current!.url
-            : urlAfficheeRef.current,
-        onChangementPiece: (url) => onChangerPanoramaRef.current(url),
+        urlDepart: urlDepartVR,
+        onChangementPiece: (url) => {
+          urlVRRef.current = url;
+          onChangerPanoramaRef.current(url);
+        },
+        // Visite verrouillee : l'invite ne change pas de piece lui-meme.
+        verrou: () => inviteVerrouille(),
+        // Invite : sa piece et son regard partent vers le guide.
+        onRegard: (url, yaw, pitch) => {
+          const lien = ensembleRef.current;
+          if (lien && !lien.guide) lien.envoyerPosition({ url, yaw, pitch, casque: true });
+        },
+        fleche: () => {
+          const f = flecheRef.current;
+          return f && Date.now() - f.recu < DUREE_FLECHE_360 ? f : null;
+        },
+        question: invite
+          ? { basculer: () => ensembleRef.current?.basculerQuestion(), actif: () => !!ensembleRef.current?.questionActive() }
+          : undefined,
         t: tRef.current,
         masquerMedias: optionsRef.current.masquerMedias,
         // Visite accompagnee (invite) : le casque suit les changements de piece du guide.
@@ -384,6 +593,9 @@ export default function VisiteVirtuelle({
           const s = silhouetteRef.current;
           const info = videoGuideRef.current;
           if (!s || !info) return null;
+          // Le client n'est pas dans la piece du guide : on ne le montre pas ici.
+          const urlGuide = derniereVueGuideRef.current?.url;
+          if (!info.moi && urlGuide && urlGuide !== url) return null;
           const place = info.places[url];
           return { video: s.video, yaw: place === undefined ? null : place, nom: info.nom };
         },
@@ -391,6 +603,7 @@ export default function VisiteVirtuelle({
     } catch (err) {
       alert(tRef.current("visite_vr_erreur") + (err instanceof Error ? err.message : String(err)));
     }
+    enVRRef.current = false;
     setEnVR(false);
   }
 
@@ -450,6 +663,22 @@ export default function VisiteVirtuelle({
     }
     viewer.addEventListener("position-updated", signalerVue);
     viewer.addEventListener("zoom-updated", signalerVue);
+    // Invite : son regard part vers le guide (3 fois par seconde au plus).
+    let positionPrevue: ReturnType<typeof setTimeout> | null = null;
+    viewer.addEventListener("position-updated", () => {
+      if (positionPrevue || !ensembleRef.current || ensembleRef.current.guide) return;
+      positionPrevue = setTimeout(() => {
+        positionPrevue = null;
+        envoyerMaPositionRef.current();
+      }, 330);
+    });
+    // Guide : « Montrer un endroit », puis un toucher sur la photo pose la fleche.
+    viewer.addEventListener("click", (e) => {
+      if (!montrerRef.current || e.data.rightclick || !ensembleRef.current?.guide) return;
+      ensembleRef.current.envoyerFleche({ url: urlAfficheeRef.current, yaw: e.data.yaw, pitch: e.data.pitch });
+      montrerRef.current = false;
+      setMontrer(false);
+    });
 
     const markersPlugin = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
     // Bouton ✕ d'une video ou d'un hologramme : on le repere des que le doigt se pose, avant le
@@ -506,10 +735,18 @@ export default function VisiteVirtuelle({
       if (hotspot.annonceur) noterEvenement(bienRef.current, "clic_pub", details);
       switch (typeRepere(hotspot)) {
         case "piece":
+          if (inviteVerrouilleRef.current()) {
+            signalerVerrouRef.current();
+            break;
+          }
           if (hotspot.panoramaCible) onChangerPanoramaRef.current(hotspot.panoramaCible);
           break;
         case "deplacement":
           if (!hotspot.panoramaCible) break;
+          if (inviteVerrouilleRef.current()) {
+            signalerVerrouRef.current();
+            break;
+          }
           // On « marche » vers la fleche (zoom dans sa direction), puis la photo prise au point B apparait.
           avanceeRef.current = true;
           viewer
@@ -886,18 +1123,84 @@ export default function VisiteVirtuelle({
         onSuivre={suivreDeNouveau}
         peutGuider={peutGuider}
         onVideoGuide={setVideoGuide}
+        onMode={recevoirMode}
+        onRassembler={recevoirRassembler}
+        onFleche={recevoirFleche}
       />
+
+      {messageVerrou && <p className="h360-ens-verrou">🔒 {t("ensemble_verrou_message")}</p>}
+      {enSession && !enSession.guide && modeVisite === "verrou" && <p className="h360-ens-mode-invite">🔒 {t("ensemble_mode_invite_verrou")}</p>}
+
+      {enSession?.guide && (
+        <div className="h360-guide-barre">
+          <div className="h360-guide-actions">
+            <button type="button" onClick={() => ensembleRef.current?.rassembler(urlAfficheeRef.current)} className="h360-guide-action">
+              {t("ensemble_rassembler")}
+            </button>
+            <button
+              type="button"
+              onClick={() => ensembleRef.current?.changerMode(modeVisite === "verrou" ? "libre" : "verrou")}
+              className={"h360-guide-action" + (modeVisite === "verrou" ? " h360-guide-action-verrou" : "")}
+            >
+              {modeVisite === "verrou" ? t("ensemble_mode_verrou") : t("ensemble_mode_libre")}
+            </button>
+            <button type="button" onClick={basculerMontrer} className={"h360-guide-action" + (montrer ? " h360-guide-action-actif" : "")}>
+              {montrer ? t("ensemble_montrer_actif") : t("ensemble_montrer")}
+            </button>
+          </div>
+          {clients.length > 0 && (
+            <div className="h360-guide-clients">
+              {clients.map((c) => (
+                <button key={c.id} type="button" onClick={() => voirCommeClient(c)} className={"h360-guide-client" + (c.question ? " h360-guide-client-question" : "")} title={t("ensemble_voir_client") + " " + c.nom}>
+                  {c.casque ? "🥽" : "📱"} {c.nom}
+                  {c.question ? " 🎙" : ""} · {panoramas.find((p) => p.url === c.url)?.nom || "?"} 👁
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="h360-guide-pieces">
+            {panoramas.map((p) => {
+              const ici = clients.filter((c) => c.url === p.url);
+              return (
+                <button
+                  key={p.url}
+                  type="button"
+                  onClick={() => p.url !== panoramaUrl && onChangerPanoramaRef.current(p.url)}
+                  className={"h360-guide-piece" + (p.url === panoramaUrl ? " h360-guide-piece-moi" : "") + (ici.length ? " h360-guide-piece-clients" : "")}
+                >
+                  <span className="h360-guide-piece-nom">{p.nom}</span>
+                  {ici.length > 0 && <span className="h360-guide-piece-qui">{ici.map((c) => c.nom).join(", ")}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {enSession?.guide &&
+        regardsHors.map((r, i) => (
+          <p key={r.id} className={"h360-regard-hors " + (r.cote < 0 ? "h360-regard-hors-gauche" : "h360-regard-hors-droite")} style={{ top: "calc(40% + " + i * 34 + "px)" }}>
+            {r.cote < 0 ? "◀ " : ""}
+            {r.nom} {t("ensemble_regarde_par_la")}
+            {r.cote > 0 ? " ▶" : ""}
+          </p>
+        ))}
 
       {videoGuide && (
         <div
           ref={bulleGuideRef}
-          className="h360-guide-bulle"
+          className={"h360-guide-bulle" + (enSession?.guide ? " h360-guide-bulle-haut" : "")}
           style={{ display: guideEnBulle ? "block" : "none" }}
           aria-label={videoGuide.moi ? t("ensemble_video_vous") : t("ensemble_video_guide")}
         />
       )}
       {videoGuide && guideEnBulle && (
-        <p className="h360-guide-bulle-nom">{videoGuide.moi ? t("ensemble_video_vous") : videoGuide.nom || t("ensemble_video_guide")}</p>
+        <p className={"h360-guide-bulle-nom" + (enSession?.guide ? " h360-guide-bulle-nom-haut" : "")}>
+          {videoGuide.moi
+            ? t("ensemble_video_vous")
+            : guideAilleurs !== null
+              ? (videoGuide.nom || t("ensemble_video_guide")) + " · " + t("ensemble_guide_ailleurs") + " " + guideAilleurs
+              : videoGuide.nom || t("ensemble_video_guide")}
+        </p>
       )}
       {videoGuide && sonGuideBloque && (
         <button type="button" onClick={entendreGuide} className="h360-guide-son">
@@ -1065,6 +1368,51 @@ export default function VisiteVirtuelle({
 }
 
 const STYLES = `
+.h360-guide-barre {
+  position: absolute; left: 8px; right: 8px; bottom: calc(52px + env(safe-area-inset-bottom)); z-index: 25;
+  display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+}
+.h360-guide-barre > * { pointer-events: auto; }
+.h360-guide-actions, .h360-guide-clients, .h360-guide-pieces { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.h360-guide-action, .h360-guide-client {
+  flex: none; padding: 7px 12px; border-radius: 999px; background: rgba(15, 23, 42, .88); color: #fff;
+  border: 1px solid rgba(255, 255, 255, .2); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.h360-guide-action:hover, .h360-guide-client:hover { background: rgba(30, 41, 59, .95); }
+.h360-guide-action-verrou { background: #fde047; color: #0f172a; border-color: #fde047; }
+.h360-guide-action-verrou:hover { background: #facc15; }
+.h360-guide-action-actif { background: #f59e0b; color: #0f172a; border-color: #f59e0b; }
+.h360-guide-client { font-weight: 600; font-size: 12px; }
+.h360-guide-client-question { background: #dc2626; border-color: #fecaca; }
+.h360-guide-piece {
+  flex: none; min-width: 96px; max-width: 160px; padding: 8px 10px; border-radius: 10px; text-align: left;
+  background: rgba(15, 23, 42, .82); color: #fff; border: 2px solid rgba(255, 255, 255, .18); cursor: pointer;
+}
+.h360-guide-piece-moi { border-color: #fff; background: rgba(30, 64, 175, .9); }
+.h360-guide-piece-clients { border-color: #ef4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, .45); }
+.h360-guide-piece-nom { display: block; font-size: 13px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h360-guide-piece-qui { display: block; margin-top: 2px; font-size: 11px; color: #fecaca; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h360-regard-client { display: flex; align-items: center; gap: 4px; pointer-events: none; }
+.h360-regard-rond { width: 26px; height: 26px; border-radius: 999px; border: 3px solid #ef4444; box-shadow: 0 0 0 3px rgba(255, 255, 255, .6); }
+.h360-regard-nom { padding: 1px 8px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.h360-regard-hors {
+  position: absolute; z-index: 25; padding: 6px 12px; border-radius: 999px; background: #ef4444; color: #fff;
+  font-size: 13px; font-weight: 700; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+.h360-regard-hors-gauche { left: 10px; }
+.h360-regard-hors-droite { right: 10px; }
+.h360-fleche360 { display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: h360-rebond 0.9s ease-in-out infinite; }
+.h360-fleche360-nom { padding: 2px 10px; border-radius: 999px; background: #f59e0b; color: #0f172a; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.h360-fleche360-pointe { font-size: 34px; line-height: 1; color: #f59e0b; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+@keyframes h360-rebond { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.h360-ens-verrou, .h360-ens-mode-invite {
+  position: absolute; left: 50%; transform: translateX(-50%); z-index: 27; padding: 8px 16px; border-radius: 999px;
+  background: rgba(15, 23, 42, .92); color: #fde047; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none;
+}
+.h360-ens-verrou { top: 45%; }
+.h360-ens-mode-invite { bottom: calc(56px + env(safe-area-inset-bottom)); font-size: 12px; background: rgba(15, 23, 42, .75); }
+.h360-guide-bulle-haut { bottom: calc(210px + env(safe-area-inset-bottom)); }
+.h360-guide-bulle-nom-haut { bottom: calc(186px + env(safe-area-inset-bottom)); }
 .h360-guide-bulle {
   position: absolute; left: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 24;
   height: min(34vh, 300px); aspect-ratio: 9 / 16; pointer-events: none;

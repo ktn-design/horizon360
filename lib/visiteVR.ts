@@ -43,7 +43,16 @@ interface OptionsVisiteVR {
   // Visite accompagnee : recoit la fonction qui emmene le casque dans une piece choisie par le
   // guide (seulement la piece : la direction du regard reste libre, sinon mal au coeur).
   // Rappelee avec null a la sortie du casque.
-  pilote?: (allerA: ((url: string, nomGuide?: string, regard?: { yaw: number; pitch: number }) => void) | null) => void;
+  // regard null : le guide est dans une autre piece (pas de cercle « le guide regarde ici »).
+  pilote?: (allerA: ((url: string, nomGuide?: string, regard?: { yaw: number; pitch: number } | null) => void) | null) => void;
+  // Visite verrouillee par le guide : on ne change pas de piece soi-meme.
+  verrou?: () => boolean;
+  // Piece et direction du regard du visiteur (3 fois par seconde au plus), pour le guide.
+  onRegard?: (url: string, yaw: number, pitch: number) => void;
+  // Fleche posee par le guide (une a la fois).
+  fleche?: () => { id: string; url: string; yaw: number; pitch: number; nom: string } | null;
+  // Invite : poser une question a voix haute au guide.
+  question?: { basculer: () => void; actif: () => boolean };
   // Video du guide en direct (fond vert efface) : sa video et sa place dans la piece (yaw), ou
   // null s'il n'a pas choisi de place ici (il se tient alors a cote de l'endroit qu'il regarde).
   videoGuide?: (url: string) => { video: HTMLVideoElement; yaw: number | null; nom?: string } | null;
@@ -185,7 +194,7 @@ export async function vrDisponible(): Promise<boolean> {
 
 // Ouvre la visite dans le casque. Doit etre appelee depuis un clic (exigence des navigateurs).
 // La promesse se termine quand le visiteur quitte la VR.
-export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, t, masquerMedias, pilote, videoGuide }: OptionsVisiteVR): Promise<void> {
+export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, t, masquerMedias, pilote, videoGuide, verrou, onRegard, fleche, question }: OptionsVisiteVR): Promise<void> {
   if (!navigator.xr) throw new Error("Realite virtuelle non disponible sur cet appareil.");
   // Demandee en premier, tant que le clic du visiteur est encore « frais ».
   const session = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor", "hand-tracking"] });
@@ -229,7 +238,22 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
   const boutonVariante = creerEtiquette("", "", "rgba(255,255,255,0.9)", "#0f172a");
   boutonVariante.userData.action = "variante";
   boutonVariante.visible = false;
-  const boutons = [boutonPlusPetit, boutonQuitter, boutonPlusGrand, boutonVariante];
+  // Visite accompagnee : bouton pour poser une question a voix haute au guide.
+  const boutonQuestion = creerEtiquette(t("visite_vr_question"), "", "rgba(22,163,74,0.9)");
+  boutonQuestion.userData.action = "question";
+  boutonQuestion.visible = !!question;
+  let questionAffichee = false;
+  function majBoutonQuestion() {
+    const actif = !!question?.actif();
+    if (actif === questionAffichee) return;
+    questionAffichee = actif;
+    const nouvelle = creerEtiquette(t(actif ? "visite_vr_question_fin" : "visite_vr_question"), "", actif ? "rgba(220,38,38,0.9)" : "rgba(22,163,74,0.9)");
+    boutonQuestion.material.map?.dispose();
+    boutonQuestion.material.map = nouvelle.material.map;
+    boutonQuestion.material.needsUpdate = true;
+    nouvelle.material.dispose();
+  }
+  const boutons = [boutonPlusPetit, boutonQuitter, boutonPlusGrand, boutonVariante, boutonQuestion];
   monde.add(...boutons);
 
   let rayonMono = lireReglage();
@@ -259,6 +283,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     placer(boutonQuitter, direction(0, -0.85), dBoutons, 1 / 4);
     placer(boutonPlusGrand, direction(0.42, -0.85), dBoutons, 1 / 4);
     placer(boutonVariante, direction(0, -0.6), dBoutons, 1 / 4);
+    placer(boutonQuestion, direction(-0.42, -0.6), dBoutons, 1 / 4);
     // Le reglage de taille ne sert qu'aux photos classiques.
     boutonPlusPetit.visible = boutonPlusGrand.visible = !stereo;
     majBoutonsTaille();
@@ -750,7 +775,68 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     silhouette.visible = true;
   }
 
+  // Message court devant les yeux (ex. visite verrouillee).
+  function montrerMessage(texte: string) {
+    if (messageGuide) {
+      monde.remove(messageGuide);
+      libererObjet(messageGuide);
+    }
+    messageGuide = creerEtiquette(texte, "", "rgba(2,6,23,0.88)", "#fde047");
+    const devant = new THREE.Vector3();
+    renderer.xr.getCamera().getWorldDirection(devant);
+    devant.applyQuaternion(monde.quaternion.clone().invert());
+    devant.y = Math.max(-0.3, Math.min(0.3, devant.y));
+    placer(messageGuide, devant.normalize(), 1.4, 1 / 3);
+    monde.add(messageGuide);
+    finMessageGuide = performance.now() + 2500;
+  }
+
+  // Fleche du guide : un repere ambre avec son nom, la ou il montre.
+  let flecheVR: THREE.Sprite | null = null;
+  let flecheVRId = "";
+  function majFlecheVR() {
+    const f = fleche?.() || null;
+    const visible = !!f && f.url === pieceActuelle?.url;
+    if (!visible || !f) {
+      if (flecheVR) {
+        monde.remove(flecheVR);
+        libererObjet(flecheVR);
+        flecheVR = null;
+        flecheVRId = "";
+      }
+      return;
+    }
+    if (f.id !== flecheVRId) {
+      if (flecheVR) {
+        monde.remove(flecheVR);
+        libererObjet(flecheVR);
+      }
+      flecheVR = creerEtiquette("▼", f.nom, "rgba(245,158,11,0.95)", "#0f172a");
+      flecheVR.material.depthTest = false;
+      flecheVR.renderOrder = 9;
+      monde.add(flecheVR);
+      flecheVRId = f.id;
+    }
+    const d = Math.min(1.4, distanceReperes() * 0.8);
+    placer(flecheVR!, direction(f.yaw, f.pitch), d, 1 / 7);
+    flecheVR!.position.y += Math.sin(performance.now() / 160) * 0.015;
+  }
+
+  // Regard du visiteur, envoye au guide.
+  let dernierRegard = 0;
+  const regardTete = new THREE.Vector3();
+  function envoyerRegard() {
+    if (!onRegard || !pieceActuelle) return;
+    const maintenant = performance.now();
+    if (maintenant - dernierRegard < 330) return;
+    dernierRegard = maintenant;
+    renderer.xr.getCamera().getWorldDirection(regardTete);
+    regardTete.applyQuaternion(monde.quaternion.clone().invert()).normalize();
+    onRegard(pieceActuelle.url, Math.atan2(regardTete.x, -regardTete.z), Math.asin(Math.max(-1, Math.min(1, regardTete.y))));
+  }
+
   pilote?.((url, nomGuide, regard) => {
+    if (regard === null) regardCible = null;
     if (regard && Number.isFinite(regard.yaw) && Number.isFinite(regard.pitch)) {
       const premier = !regardCible;
       regardCible = direction(regard.yaw, regard.pitch);
@@ -794,7 +880,14 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
       else if (action === "plus_grand") changerTaille(1.2);
       else if (action === "variante") changerVariante().catch(() => {});
       else if (action === "fermer_fiche") fermerFiche();
-      else if (vise.userData.cible) afficherPiece(vise.userData.cible).catch(() => {});
+      else if (action === "question") {
+        question?.basculer();
+        setTimeout(majBoutonQuestion, 600);
+      } else if (vise.userData.cible) {
+        // Visite verrouillee : le guide garde le groupe dans sa piece.
+        if (verrou?.()) montrerMessage(t("ensemble_vr_verrou"));
+        else afficherPiece(vise.userData.cible).catch(() => {});
+      }
       else if (vise.userData.fiche) ouvrirFiche(vise.userData.fiche);
       else if (vise.userData.video) {
         const video = vise.userData.video as HTMLVideoElement;
@@ -828,6 +921,9 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     monde.updateMatrixWorld();
     majRegardGuide(horlogeRegard.getDelta());
     majVideoGuide();
+    majFlecheVR();
+    envoyerRegard();
+    if (question) majBoutonQuestion();
     if (messageGuide && performance.now() > finMessageGuide) {
       monde.remove(messageGuide);
       libererObjet(messageGuide);

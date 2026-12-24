@@ -5,8 +5,11 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { getParametres } from "@/lib/store";
 import {
   EtatVue,
+  Fleche360,
   MessageEnsemble,
+  ModeVisite,
   Participant,
+  PositionInvite,
   SessionEnsemble,
   adresseInvitation,
   codeDepuisAdresse,
@@ -15,7 +18,19 @@ import {
   nouveauCode,
   rejoindreEnsemble,
 } from "@/lib/visiteEnsemble";
-import { MAX_SPECTATEURS, diffuserCamera, memoriserPlaces, ouvrirCamera, placesMemorisees, regarderCamera } from "@/lib/cameraGuide";
+import {
+  MAX_SPECTATEURS,
+  appareilsMemorises,
+  diffuserCamera,
+  listerAppareils,
+  memoriserAppareils,
+  memoriserPlaces,
+  ouvrirCamera,
+  ouvrirMicro,
+  placesMemorisees,
+  regarderCamera,
+  type Appareil,
+} from "@/lib/cameraGuide";
 
 // Video du guide a afficher dans la visite : son flux, sa place dans chaque piece, et si c'est
 // la sienne (le guide se voit aussi, pour verifier le fond vert ; sans le son).
@@ -29,6 +44,16 @@ export interface VideoGuide {
 export interface LienEnsemble {
   guide: boolean;
   envoyerVue: (etat: EtatVue) => void;
+  // Invite : sa piece et son regard, pour le guide.
+  envoyerPosition: (p: { url: string; yaw: number; pitch: number; casque: boolean }) => void;
+  // Invite : poser une question a voix haute (micro vers le guide).
+  basculerQuestion: () => void;
+  questionActive: () => boolean;
+  // Guide : clients presents (piece, regard), mode, rassemblement, fleche.
+  positions: () => PositionInvite[];
+  changerMode: (mode: ModeVisite) => void;
+  rassembler: (url: string) => void;
+  envoyerFleche: (f: { url: string; yaw: number; pitch: number }) => void;
 }
 
 interface PanneauEnsembleProps {
@@ -47,10 +72,15 @@ interface PanneauEnsembleProps {
   // la demander, ou rejoindre celle a laquelle on l'a invite (lien ?ensemble=CODE).
   peutGuider: boolean;
   onVideoGuide?: (video: VideoGuide | null) => void;
+  // Mode de la visite (libre / verrouillee), recu du guide (ou choisi par lui).
+  onMode?: (mode: ModeVisite) => void;
+  // Le guide rassemble tout le monde dans sa piece.
+  onRassembler?: (url: string) => void;
+  onFleche?: (f: Fleche360) => void;
 }
 
 // Visite accompagnee en direct : demarrage (guide), invitation, participants et messages.
-export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel, suivre, onSuivre, peutGuider, onVideoGuide }: PanneauEnsembleProps) {
+export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel, suivre, onSuivre, peutGuider, onVideoGuide, onMode, onRassembler, onFleche }: PanneauEnsembleProps) {
   const { t } = useLanguage();
   // Visiteur : fenetre « Demander une visite accompagnee » (numero WhatsApp d'Horizon 360).
   const [demandeVisiteur, setDemandeVisiteur] = useState<{ whatsapp: string } | null>(null);
@@ -78,11 +108,23 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraErreur, setCameraErreur] = useState(false);
   const [placeOk, setPlaceOk] = useState(false);
+  // Choix de la camera et du micro (camera du presentateur branchee a l'ordinateur...).
+  const [appareils, setAppareils] = useState<{ cameras: Appareil[]; micros: Appareil[] }>({ cameras: [], micros: [] });
+  const [choixAppareils, setChoixAppareils] = useState<{ camera?: string; micro?: string }>({});
+  // Mode de la visite, positions des invites (guide), questions a voix haute.
+  const modeRef = useRef<ModeVisite>("verrou");
+  const positionsRef = useRef(new Map<string, PositionInvite>());
+  const questionRef = useRef<ReturnType<typeof diffuserCamera> | null>(null);
+  const [question, setQuestion] = useState(false);
+  const [questionErreur, setQuestionErreur] = useState(false);
+  const ecoutesRef = useRef(new Map<string, { regard: ReturnType<typeof regarderCamera>; son: HTMLAudioElement }>());
+  const rappelsVisiteRef = useRef({ onMode, onRassembler, onFleche });
 
   const peutGuiderRef = useRef(peutGuider);
   useEffect(() => {
     rappelsRef.current = { onSession, onVue, etatActuel };
     onVideoGuideRef.current = onVideoGuide;
+    rappelsVisiteRef.current = { onMode, onRassembler, onFleche };
     participantsRef.current = participants;
     nomGuideRef.current = participants.find((p) => p.guide)?.nom;
     peutGuiderRef.current = peutGuider;
@@ -140,6 +182,8 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
 
   useEffect(
     () => () => {
+      questionRef.current?.arreter();
+      for (const e of ecoutesRef.current.values()) e.regard.arreter();
       diffusionRef.current?.arreter();
       regardRef.current?.arreter();
       sessionRef.current?.quitter();
@@ -169,7 +213,13 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
     }
     setCameraErreur(false);
     try {
-      const flux = await ouvrirCamera();
+      const choix = appareilsMemorises();
+      const flux = await ouvrirCamera(choix.camera, choix.micro);
+      setChoixAppareils({
+        camera: flux.getVideoTracks()[0]?.getSettings().deviceId,
+        micro: flux.getAudioTracks()[0]?.getSettings().deviceId,
+      });
+      listerAppareils().then(setAppareils).catch(() => {});
       placesRef.current = placesMemorisees();
       fluxGuideRef.current = flux;
       const diffusion = diffuserCamera(flux, s.envoyerSignalCamera);
@@ -182,6 +232,47 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
       setCameraErreur(true);
     }
   }
+
+  // Guide : autre camera ou autre micro -> la video repart avec eux.
+  async function changerAppareil(type: "camera" | "micro", id: string) {
+    const choix = { ...choixAppareils, [type]: id };
+    memoriserAppareils(choix);
+    setChoixAppareils(choix);
+    if (diffusionRef.current) {
+      diffusionRef.current.arreter();
+      diffusionRef.current = null;
+      setCameraActive(false);
+      await basculerCamera();
+    }
+  }
+
+  // Invite : poser une question a voix haute (son micro part vers le guide seulement).
+  async function basculerQuestion() {
+    const s = sessionRef.current;
+    if (!s) return;
+    if (questionRef.current) {
+      questionRef.current.arreter();
+      questionRef.current = null;
+      setQuestion(false);
+      return;
+    }
+    const guide = participantsRef.current.find((p) => p.guide && p.id);
+    if (!guide?.id) return;
+    setQuestionErreur(false);
+    try {
+      const flux = await ouvrirMicro();
+      const diffusion = diffuserCamera(flux, s.envoyerSignalQuestion);
+      questionRef.current = diffusion;
+      diffusion.majSpectateurs([guide.id]);
+      setQuestion(true);
+    } catch {
+      setQuestionErreur(true);
+    }
+  }
+  const basculerQuestionRef = useRef(basculerQuestion);
+  useEffect(() => {
+    basculerQuestionRef.current = basculerQuestion;
+  });
 
   // Guide : il se tient la ou il regarde, dans la piece actuelle.
   function placerIci() {
@@ -212,6 +303,17 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
         onParticipants: (liste) => {
           setParticipants(liste);
           diffusionRef.current?.majSpectateurs(spectateurs(liste));
+          const presents = new Set(liste.map((p) => p.id));
+          for (const id of [...positionsRef.current.keys()]) if (!presents.has(id)) positionsRef.current.delete(id);
+          for (const [id, e] of [...ecoutesRef.current]) {
+            if (!presents.has(id)) {
+              e.regard.arreter();
+              ecoutesRef.current.delete(id);
+            }
+          }
+          // Invite qui pose une question : le guide est peut-etre revenu (nouvel identifiant).
+          const guideId = liste.find((p) => p.guide && p.id)?.id;
+          if (questionRef.current && guideId) questionRef.current.majSpectateurs([guideId]);
         },
         onArrivee: () => {
           if (!guide) return;
@@ -219,6 +321,45 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
           // Petit delai : le nouvel arrivant doit d'abord etre abonne.
           if (etat) setTimeout(() => sessionRef.current?.envoyerVue(etat), 600);
           if (diffusionRef.current) setTimeout(() => sessionRef.current?.envoyerCamera({ actif: true, places: placesRef.current }), 600);
+          setTimeout(() => sessionRef.current?.envoyerMode(modeRef.current), 600);
+        },
+        onPosition: (p) => {
+          if (!guide) return;
+          positionsRef.current.set(p.id, p);
+          // Fin de question : on arrete d'ecouter ce micro.
+          if (!p.question) {
+            const e = ecoutesRef.current.get(p.id);
+            if (e) {
+              e.regard.arreter();
+              ecoutesRef.current.delete(p.id);
+            }
+          }
+        },
+        onMode: (mode) => {
+          if (guide) return;
+          modeRef.current = mode;
+          rappelsVisiteRef.current.onMode?.(mode);
+        },
+        onRassembler: (url) => !guide && rappelsVisiteRef.current.onRassembler?.(url),
+        onFleche: (f) => rappelsVisiteRef.current.onFleche?.(f),
+        onSignalQuestion: (signal) => {
+          if (guide) {
+            // Le guide entend chaque invite qui pose une question.
+            let e = ecoutesRef.current.get(signal.de);
+            if (!e) {
+              const son = new Audio();
+              son.autoplay = true;
+              const regard = regarderCamera(s.envoyerSignalQuestion, (flux) => {
+                son.srcObject = flux;
+                if (flux) son.play().catch(() => {});
+              });
+              e = { regard, son };
+              ecoutesRef.current.set(signal.de, e);
+            }
+            e.regard.recevoir(signal);
+          } else {
+            questionRef.current?.recevoir(signal);
+          }
         },
         onConnecte: setConnecte,
         onCamera: (etat) => {
@@ -243,17 +384,42 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
     setSession({ code, guide });
     setDialogue(null);
     setReplie(false);
-    onSession({ guide, envoyerVue: s.envoyerVue });
+    modeRef.current = "verrou";
+    positionsRef.current.clear();
+    onSession({
+      guide,
+      envoyerVue: s.envoyerVue,
+      envoyerPosition: (p) => s.envoyerPosition({ ...p, question: !!questionRef.current }),
+      basculerQuestion: () => {
+        basculerQuestionRef.current().catch(() => {});
+      },
+      questionActive: () => !!questionRef.current,
+      positions: () => [...positionsRef.current.values()],
+      changerMode: (mode) => {
+        modeRef.current = mode;
+        s.envoyerMode(mode);
+        rappelsVisiteRef.current.onMode?.(mode);
+      },
+      rassembler: (url) => s.rassembler(url),
+      envoyerFleche: (f) => rappelsVisiteRef.current.onFleche?.(s.envoyerFleche(f)),
+    });
+    rappelsVisiteRef.current.onMode?.("verrou");
     // Guide : sa vue part aussi vers ceux qui sont arrives avant lui.
     if (guide) {
       setTimeout(() => {
         const etat = rappelsRef.current.etatActuel();
         if (etat) s.envoyerVue(etat);
+        s.envoyerMode(modeRef.current);
       }, 1200);
     }
   }
 
   function quitter() {
+    questionRef.current?.arreter();
+    questionRef.current = null;
+    setQuestion(false);
+    for (const e of ecoutesRef.current.values()) e.regard.arreter();
+    ecoutesRef.current.clear();
     diffusionRef.current?.arreter();
     diffusionRef.current = null;
     regardRef.current?.arreter();
@@ -395,9 +561,42 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
                       </button>
                     )}
                   </div>
+                  {cameraActive && (appareils.cameras.length > 1 || appareils.micros.length > 1) && (
+                    <div className="h360-ens-appareils">
+                      <label>
+                        <span>{t("ensemble_video_camera")}</span>
+                        <select value={choixAppareils.camera || ""} onChange={(e) => changerAppareil("camera", e.target.value)}>
+                          {appareils.cameras.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.nom}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        <span>{t("ensemble_video_micro")}</span>
+                        <select value={choixAppareils.micro || ""} onChange={(e) => changerAppareil("micro", e.target.value)}>
+                          {appareils.micros.map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.nom}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
                   {cameraActive && <p className="h360-ens-aide">{t("ensemble_video_aide")}</p>}
                   {cameraActive && participants.filter((p) => !p.guide).length > MAX_SPECTATEURS && <p className="h360-ens-aide">{t("ensemble_video_limite")}</p>}
                   {cameraErreur && <p className="h360-ens-erreur">{t("ensemble_video_refus")}</p>}
+                </div>
+              )}
+              {!session.guide && (
+                <div className="h360-ens-invitation">
+                  <button type="button" onClick={() => basculerQuestion()} disabled={!connecte} className={question ? "h360-ens-bouton-alerte" : "h360-ens-bouton-fort"}>
+                    {question ? t("ensemble_question_fin") : t("ensemble_question")}
+                  </button>
+                  {question && <p className="h360-ens-aide">{t("ensemble_question_aide")}</p>}
+                  {questionErreur && <p className="h360-ens-erreur">{t("ensemble_question_refus")}</p>}
                 </div>
               )}
               {!session.guide && !suivre && (
@@ -465,6 +664,10 @@ const STYLES = `
 .h360-ens-saisie { display: flex; gap: 6px; padding: 10px; border-top: 1px solid rgba(255, 255, 255, .1); }
 .h360-ens-saisie .input { padding: 6px 12px; }
 .h360-ens-replie { max-height: none; }
+.h360-ens-bouton-alerte { padding: 8px 16px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.h360-ens-appareils { display: grid; gap: 6px; margin-top: 8px; font-size: 12px; color: rgba(255, 255, 255, .8); }
+.h360-ens-appareils span { display: block; margin-bottom: 2px; font-weight: 600; }
+.h360-ens-appareils select { width: 100%; padding: 4px 6px; border-radius: 8px; background: #fff; color: #0f172a; font-size: 12px; }
 .h360-ens-aide { margin-top: 8px; font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, .78); }
 .h360-ens-erreur { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(239, 68, 68, .25); font-size: 12px; color: #fecaca; }
 `;

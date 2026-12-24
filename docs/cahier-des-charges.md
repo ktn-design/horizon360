@@ -188,6 +188,7 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Tableau de bord : bouton « 🎥 Faire visiter » (page sans formulaire) ; l'aperçu de « Modifier » n'a plus les outils de visite.
 - Admins secondaires : ils organisent les visites seulement dans leurs sections ; le principal partout.
 - Visite accompagnée : le guide apparaît en vidéo en direct (fond vert effacé) à sa place dans chaque pièce (« Me placer ici »), avec sa voix, à l'écran et dans le casque ; 8 invités au plus.
+- Visite en équipe (présentateur filmé + coéquipier à l'ordinateur) : choix de la caméra et du micro ; pièces en bas de l'écran du guide, cadre rouge là où sont les clients ; regard de chaque client (rond, flèche au bord, « voir ce que voit ») ; flèche « Montrer un endroit » (20 s) ; visite verrouillée par défaut (personne ne change de pièce, casques compris), « Tout le monde ici », ou clients libres ; questions à voix haute des clients (écran et casque) ; un client hors de la pièce du guide le voit dans une bulle.
 - Plus tard : grande audience (service vidéo payant : LiveKit ou Cloudflare), chaîne Horizon 360 en direct sur YouTube, détourage sans fond vert, places du guide enregistrées dans la base.
 
 ## Reste à faire (au 23 décembre 2026)

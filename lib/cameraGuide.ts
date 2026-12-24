@@ -11,12 +11,56 @@ const SERVEURS = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.
 
 type Envoyer = (signal: Omit<SignalCamera, "de">) => void;
 
-// Camera du guide : de preference debout et en hauteur (telephone tenu droit).
-export async function ouvrirCamera(): Promise<MediaStream> {
-  return navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } },
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-  });
+// Camera du guide : celle choisie (camera du presentateur branchee a l'ordinateur, boitier
+// de capture...) ou, a defaut, la camera avant (telephone tenu droit).
+export async function ouvrirCamera(cameraId?: string, microId?: string): Promise<MediaStream> {
+  const audio: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  if (microId) audio.deviceId = { exact: microId };
+  const video: MediaTrackConstraints = cameraId
+    ? { deviceId: { exact: cameraId }, height: { ideal: 1080 }, frameRate: { ideal: 24, max: 30 } }
+    : { facingMode: "user", width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } };
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video, audio });
+  } catch (e) {
+    // Appareil choisi debranche : on reprend ceux par defaut.
+    if (cameraId || microId) return ouvrirCamera();
+    throw e;
+  }
+}
+
+export interface Appareil {
+  id: string;
+  nom: string;
+}
+
+// Cameras et micros de l'appareil (leurs noms ne sont connus qu'apres l'autorisation).
+export async function listerAppareils(): Promise<{ cameras: Appareil[]; micros: Appareil[] }> {
+  const liste = await navigator.mediaDevices.enumerateDevices();
+  const nommer = (type: MediaDeviceKind, prefixe: string) =>
+    liste.filter((d) => d.kind === type && d.deviceId).map((d, i) => ({ id: d.deviceId, nom: d.label || prefixe + " " + (i + 1) }));
+  return { cameras: nommer("videoinput", "Camera"), micros: nommer("audioinput", "Micro") };
+}
+
+const CLE_APPAREILS = "h360-appareils-guide";
+export function appareilsMemorises(): { camera?: string; micro?: string } {
+  try {
+    const o = JSON.parse(localStorage.getItem(CLE_APPAREILS) || "{}");
+    return { camera: typeof o.camera === "string" ? o.camera : undefined, micro: typeof o.micro === "string" ? o.micro : undefined };
+  } catch {
+    return {};
+  }
+}
+export function memoriserAppareils(choix: { camera?: string; micro?: string }) {
+  try {
+    localStorage.setItem(CLE_APPAREILS, JSON.stringify(choix));
+  } catch {
+    // sans consequence
+  }
+}
+
+// Invite : micro pour poser une question au guide a voix haute.
+export async function ouvrirMicro(): Promise<MediaStream> {
+  return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
 }
 
 async function appliquerSignal(pc: RTCPeerConnection, attente: RTCIceCandidateInit[], signal: SignalCamera) {

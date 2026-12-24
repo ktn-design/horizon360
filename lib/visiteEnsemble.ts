@@ -41,6 +41,35 @@ export interface SignalCamera {
   ice?: RTCIceCandidateInit;
 }
 
+// Invite : piece ou il se trouve et direction de son regard (envoyees au guide 3 fois par
+// seconde au plus), s'il est dans un casque et s'il pose une question a voix haute.
+export interface PositionInvite {
+  id: string;
+  nom: string;
+  url: string;
+  yaw: number;
+  pitch: number;
+  casque: boolean;
+  question: boolean;
+  recu: number;
+}
+
+// libre : chacun circule ; verrou : tout le monde reste dans la piece du guide (par defaut).
+export type ModeVisite = "libre" | "verrou";
+
+// Fleche posee par le guide dans une piece (une seule a la fois, 20 s).
+export interface Fleche360 {
+  id: string;
+  url: string;
+  yaw: number;
+  pitch: number;
+  nom: string;
+  recu: number;
+}
+export const DUREE_FLECHE_360 = 20000;
+
+const angle = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+
 function lireEtatCamera(p: unknown): EtatCamera | null {
   const o = p as { actif?: unknown; places?: unknown } | null;
   if (!o || typeof o.actif !== "boolean") return null;
@@ -92,6 +121,12 @@ export interface SessionEnsemble {
   envoyerVue: (etat: EtatVue) => void;
   envoyerCamera: (etat: EtatCamera) => void;
   envoyerSignalCamera: (signal: Omit<SignalCamera, "de">) => void;
+  envoyerPosition: (p: Omit<PositionInvite, "id" | "nom" | "recu">) => void;
+  envoyerMode: (mode: ModeVisite) => void;
+  // Guide : tout le monde vient tout de suite dans cette piece.
+  rassembler: (url: string) => void;
+  envoyerFleche: (f: Omit<Fleche360, "id" | "nom" | "recu">) => Fleche360;
+  envoyerSignalQuestion: (signal: Omit<SignalCamera, "de">) => void;
   envoyerMessage: (texte: string) => void;
   quitter: () => void;
 }
@@ -108,6 +143,11 @@ export function rejoindreEnsemble(
     onConnecte: (connecte: boolean) => void;
     onCamera?: (etat: EtatCamera) => void;
     onSignalCamera?: (signal: SignalCamera) => void;
+    onPosition?: (p: PositionInvite) => void;
+    onMode?: (mode: ModeVisite) => void;
+    onRassembler?: (url: string) => void;
+    onFleche?: (f: Fleche360) => void;
+    onSignalQuestion?: (signal: SignalCamera) => void;
   }
 ): SessionEnsemble {
   const monId = crypto.randomUUID();
@@ -118,6 +158,26 @@ export function rejoindreEnsemble(
     .on("broadcast", { event: "camera" }, ({ payload }) => {
       const etat = lireEtatCamera(payload);
       if (etat) rappels.onCamera?.(etat);
+    })
+    .on("broadcast", { event: "position" }, ({ payload }) => {
+      const p = payload as PositionInvite;
+      if (!p || typeof p.id !== "string" || typeof p.url !== "string" || !angle(p.yaw) || !angle(p.pitch)) return;
+      rappels.onPosition?.({ id: p.id, nom: String(p.nom || "").slice(0, 40), url: p.url, yaw: p.yaw, pitch: p.pitch, casque: !!p.casque, question: !!p.question, recu: Date.now() });
+    })
+    .on("broadcast", { event: "mode" }, ({ payload }) => {
+      if (payload?.mode === "libre" || payload?.mode === "verrou") rappels.onMode?.(payload.mode);
+    })
+    .on("broadcast", { event: "rassembler" }, ({ payload }) => {
+      if (typeof payload?.url === "string") rappels.onRassembler?.(payload.url);
+    })
+    .on("broadcast", { event: "fleche360" }, ({ payload }) => {
+      const f = payload as Fleche360;
+      if (!f || typeof f.id !== "string" || typeof f.url !== "string" || !angle(f.yaw) || !angle(f.pitch)) return;
+      rappels.onFleche?.({ id: f.id, url: f.url, yaw: f.yaw, pitch: f.pitch, nom: String(f.nom || "").slice(0, 40), recu: Date.now() });
+    })
+    .on("broadcast", { event: "qsig" }, ({ payload }) => {
+      const s = payload as SignalCamera;
+      if (s?.a === monId && typeof s.de === "string") rappels.onSignalQuestion?.(s);
     })
     .on("broadcast", { event: "camsig" }, ({ payload }) => {
       const s = payload as SignalCamera;
@@ -142,6 +202,26 @@ export function rejoindreEnsemble(
     },
     envoyerSignalCamera: (signal) => {
       canal.send({ type: "broadcast", event: "camsig", payload: { ...signal, de: monId } }).catch(() => {});
+    },
+    envoyerSignalQuestion: (signal) => {
+      canal.send({ type: "broadcast", event: "qsig", payload: { ...signal, de: monId } }).catch(() => {});
+    },
+    envoyerPosition: (p) => {
+      const arrondi = (v: number) => Math.round(v * 1000) / 1000;
+      canal
+        .send({ type: "broadcast", event: "position", payload: { ...p, yaw: arrondi(p.yaw), pitch: arrondi(p.pitch), id: monId, nom: moi.nom } })
+        .catch(() => {});
+    },
+    envoyerMode: (mode) => {
+      canal.send({ type: "broadcast", event: "mode", payload: { mode } }).catch(() => {});
+    },
+    rassembler: (url) => {
+      canal.send({ type: "broadcast", event: "rassembler", payload: { url } }).catch(() => {});
+    },
+    envoyerFleche: (f) => {
+      const fleche: Fleche360 = { ...f, id: crypto.randomUUID(), nom: moi.nom, recu: Date.now() };
+      canal.send({ type: "broadcast", event: "fleche360", payload: fleche }).catch(() => {});
+      return fleche;
     },
     envoyerVue: (etat) => {
       canal.send({ type: "broadcast", event: "vue", payload: etat }).catch(() => {});
