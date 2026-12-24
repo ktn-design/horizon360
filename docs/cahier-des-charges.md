@@ -183,6 +183,13 @@ Les caractéristiques se cochent dans l'admin, s'affichent sur les fiches et ser
 - Voix dans le site jusqu'à 5 personnes (WebRTC direct, `lib/voixGroupe.ts`), bouton micro dans le casque ; au-delà, un appel WhatsApp à côté.
 - Prochaine mise à jour : bouton du guide « Tous de mon côté » / « Chacun sa place » ; personnalisation des avatars (style homme, femme ou neutre, couleur, initiales sur la tête).
 
+### 23. Parole, « Faire visiter » et guide en vidéo (Fait le 24 décembre 2026)
+- Visite groupée : tout le monde écoute ; l'admin donne ou retire la parole (🎤, 5 au plus) ; les autres lèvent la main (✋), à l'écran et dans le casque.
+- Tableau de bord : bouton « 🎥 Faire visiter » (page sans formulaire) ; l'aperçu de « Modifier » n'a plus les outils de visite.
+- Admins secondaires : ils organisent les visites seulement dans leurs sections ; le principal partout.
+- Visite accompagnée : le guide apparaît en vidéo en direct (fond vert effacé) à sa place dans chaque pièce (« Me placer ici »), avec sa voix, à l'écran et dans le casque ; 8 invités au plus.
+- Plus tard : grande audience (service vidéo payant : LiveKit ou Cloudflare), chaîne Horizon 360 en direct sur YouTube, détourage sans fond vert, places du guide enregistrées dans la base.
+
 ## Reste à faire (au 23 décembre 2026)
 - Rappel la veille d'une réservation (tâche programmée Vercel Cron).
 - Notifications natives dans l'application Android (Firebase).
