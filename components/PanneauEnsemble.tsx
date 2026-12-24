@@ -15,6 +15,16 @@ import {
   nouveauCode,
   rejoindreEnsemble,
 } from "@/lib/visiteEnsemble";
+import { MAX_SPECTATEURS, diffuserCamera, memoriserPlaces, ouvrirCamera, placesMemorisees, regarderCamera } from "@/lib/cameraGuide";
+
+// Video du guide a afficher dans la visite : son flux, sa place dans chaque piece, et si c'est
+// la sienne (le guide se voit aussi, pour verifier le fond vert ; sans le son).
+export interface VideoGuide {
+  flux: MediaStream;
+  places: Record<string, number>;
+  moi: boolean;
+  nom?: string;
+}
 
 export interface LienEnsemble {
   guide: boolean;
@@ -36,10 +46,11 @@ interface PanneauEnsembleProps {
   // Seul un administrateur peut lancer une visite accompagnee. Un visiteur peut seulement
   // la demander, ou rejoindre celle a laquelle on l'a invite (lien ?ensemble=CODE).
   peutGuider: boolean;
+  onVideoGuide?: (video: VideoGuide | null) => void;
 }
 
 // Visite accompagnee en direct : demarrage (guide), invitation, participants et messages.
-export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel, suivre, onSuivre, peutGuider }: PanneauEnsembleProps) {
+export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel, suivre, onSuivre, peutGuider, onVideoGuide }: PanneauEnsembleProps) {
   const { t } = useLanguage();
   // Visiteur : fenetre « Demander une visite accompagnee » (numero WhatsApp d'Horizon 360).
   const [demandeVisiteur, setDemandeVisiteur] = useState<{ whatsapp: string } | null>(null);
@@ -56,10 +67,23 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   const rappelsRef = useRef({ onSession, onVue, etatActuel });
   const nomGuideRef = useRef<string | undefined>(undefined);
   const listeRef = useRef<HTMLDivElement>(null);
+  // Video du guide : diffusion (guide) ou reception (invite).
+  const diffusionRef = useRef<ReturnType<typeof diffuserCamera> | null>(null);
+  const regardRef = useRef<ReturnType<typeof regarderCamera> | null>(null);
+  const fluxRecuRef = useRef<MediaStream | null>(null);
+  const placesRef = useRef<Record<string, number>>({});
+  const participantsRef = useRef<Participant[]>([]);
+  const onVideoGuideRef = useRef(onVideoGuide);
+  const fluxGuideRef = useRef<MediaStream | null>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraErreur, setCameraErreur] = useState(false);
+  const [placeOk, setPlaceOk] = useState(false);
 
   const peutGuiderRef = useRef(peutGuider);
   useEffect(() => {
     rappelsRef.current = { onSession, onVue, etatActuel };
+    onVideoGuideRef.current = onVideoGuide;
+    participantsRef.current = participants;
     nomGuideRef.current = participants.find((p) => p.guide)?.nom;
     peutGuiderRef.current = peutGuider;
   });
@@ -114,7 +138,64 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
     listeRef.current?.scrollTo({ top: listeRef.current.scrollHeight });
   }, [messages]);
 
-  useEffect(() => () => sessionRef.current?.quitter(), []);
+  useEffect(
+    () => () => {
+      diffusionRef.current?.arreter();
+      regardRef.current?.arreter();
+      sessionRef.current?.quitter();
+    },
+    []
+  );
+
+  const spectateurs = (liste: Participant[]) => liste.filter((p) => !p.guide && p.id).map((p) => p.id as string);
+
+  // Invite : video recue (ou perdue), avec les places du guide.
+  function signalerVideoRecue() {
+    const flux = fluxRecuRef.current;
+    onVideoGuideRef.current?.(flux ? { flux, places: placesRef.current, moi: false, nom: nomGuideRef.current } : null);
+  }
+
+  // Guide : allumer / eteindre sa video.
+  async function basculerCamera() {
+    const s = sessionRef.current;
+    if (!s) return;
+    if (diffusionRef.current) {
+      diffusionRef.current.arreter();
+      diffusionRef.current = null;
+      setCameraActive(false);
+      s.envoyerCamera({ actif: false, places: placesRef.current });
+      onVideoGuideRef.current?.(null);
+      return;
+    }
+    setCameraErreur(false);
+    try {
+      const flux = await ouvrirCamera();
+      placesRef.current = placesMemorisees();
+      fluxGuideRef.current = flux;
+      const diffusion = diffuserCamera(flux, s.envoyerSignalCamera);
+      diffusionRef.current = diffusion;
+      setCameraActive(true);
+      s.envoyerCamera({ actif: true, places: placesRef.current });
+      diffusion.majSpectateurs(spectateurs(participantsRef.current));
+      onVideoGuideRef.current?.({ flux, places: placesRef.current, moi: true });
+    } catch {
+      setCameraErreur(true);
+    }
+  }
+
+  // Guide : il se tient la ou il regarde, dans la piece actuelle.
+  function placerIci() {
+    const etat = rappelsRef.current.etatActuel();
+    const s = sessionRef.current;
+    if (!etat || !s) return;
+    placesRef.current = { ...placesRef.current, [etat.url]: etat.yaw };
+    memoriserPlaces(placesRef.current);
+    s.envoyerCamera({ actif: !!diffusionRef.current, places: placesRef.current });
+    setPlaceOk(true);
+    setTimeout(() => setPlaceOk(false), 2500);
+    // Nouvel objet : la visite replace la silhouette du guide.
+    if (diffusionRef.current && fluxGuideRef.current) onVideoGuideRef.current?.({ flux: fluxGuideRef.current, places: placesRef.current, moi: true });
+  }
 
   function demarrer(choix?: { code: string; guide: boolean }) {
     const d = choix || dialogue;
@@ -128,16 +209,36 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
       {
         onVue: (etat) => !guide && rappelsRef.current.onVue(etat, nomGuideRef.current),
         onMessage: (m) => setMessages((liste) => [...liste.slice(-60), m]),
-        onParticipants: setParticipants,
+        onParticipants: (liste) => {
+          setParticipants(liste);
+          diffusionRef.current?.majSpectateurs(spectateurs(liste));
+        },
         onArrivee: () => {
           if (!guide) return;
           const etat = rappelsRef.current.etatActuel();
           // Petit delai : le nouvel arrivant doit d'abord etre abonne.
           if (etat) setTimeout(() => sessionRef.current?.envoyerVue(etat), 600);
+          if (diffusionRef.current) setTimeout(() => sessionRef.current?.envoyerCamera({ actif: true, places: placesRef.current }), 600);
         },
         onConnecte: setConnecte,
+        onCamera: (etat) => {
+          if (guide) return;
+          placesRef.current = etat.places;
+          if (!etat.actif) regardRef.current?.arreter();
+          else signalerVideoRecue();
+        },
+        onSignalCamera: (signal) => {
+          if (guide) diffusionRef.current?.recevoir(signal);
+          else regardRef.current?.recevoir(signal);
+        },
       }
     );
+    if (!guide) {
+      regardRef.current = regarderCamera(s.envoyerSignalCamera, (flux) => {
+        fluxRecuRef.current = flux;
+        signalerVideoRecue();
+      });
+    }
     sessionRef.current = s;
     setSession({ code, guide });
     setDialogue(null);
@@ -153,6 +254,12 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   }
 
   function quitter() {
+    diffusionRef.current?.arreter();
+    diffusionRef.current = null;
+    regardRef.current?.arreter();
+    regardRef.current = null;
+    setCameraActive(false);
+    onVideoGuideRef.current?.(null);
     sessionRef.current?.quitter();
     sessionRef.current = null;
     setSession(null);
@@ -278,6 +385,19 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
                       {copie ? t("visite_lien_copie") : t("visite_copier_lien")}
                     </button>
                   </div>
+                  <div className="h360-ens-actions">
+                    <button type="button" onClick={basculerCamera} disabled={!connecte} className={cameraActive ? "h360-ens-bouton" : "h360-ens-bouton-fort"}>
+                      {cameraActive ? t("ensemble_video_arreter") : t("ensemble_video_demarrer")}
+                    </button>
+                    {cameraActive && (
+                      <button type="button" onClick={placerIci} className="h360-ens-bouton-fort">
+                        {placeOk ? t("ensemble_video_place_ok") : t("ensemble_video_placer")}
+                      </button>
+                    )}
+                  </div>
+                  {cameraActive && <p className="h360-ens-aide">{t("ensemble_video_aide")}</p>}
+                  {cameraActive && participants.filter((p) => !p.guide).length > MAX_SPECTATEURS && <p className="h360-ens-aide">{t("ensemble_video_limite")}</p>}
+                  {cameraErreur && <p className="h360-ens-erreur">{t("ensemble_video_refus")}</p>}
                 </div>
               )}
               {!session.guide && !suivre && (
@@ -345,4 +465,6 @@ const STYLES = `
 .h360-ens-saisie { display: flex; gap: 6px; padding: 10px; border-top: 1px solid rgba(255, 255, 255, .1); }
 .h360-ens-saisie .input { padding: 6px 12px; }
 .h360-ens-replie { max-height: none; }
+.h360-ens-aide { margin-top: 8px; font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, .78); }
+.h360-ens-erreur { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(239, 68, 68, .25); font-size: 12px; color: #fecaca; }
 `;

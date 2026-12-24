@@ -17,7 +17,8 @@ import { pagePrecedente } from "@/lib/pagePrecedente";
 import { useLanguage } from "@/lib/LanguageContext";
 import { adresseVue, vueDepuisAdresse } from "@/lib/partageVue";
 import { adresseLecteur, videosDepuisLiens } from "@/lib/videosEnLigne";
-import PanneauEnsemble, { LienEnsemble } from "./PanneauEnsemble";
+import PanneauEnsemble, { LienEnsemble, type VideoGuide } from "./PanneauEnsemble";
+import { creerDetourage, type Detourage } from "@/lib/detourageVert";
 import GuideIA, { BienGuide } from "./GuideIA";
 import { noterEvenement } from "@/lib/statsVisite";
 import { useAuth } from "@/lib/AuthContext";
@@ -158,6 +159,113 @@ export default function VisiteVirtuelle({
   // Casque ouvert pendant une visite accompagnee : emmene le casque dans la piece du guide.
   const piloteVRRef = useRef<((url: string, nomGuide?: string, regard?: { yaw: number; pitch: number }) => void) | null>(null);
 
+  // --- Video du guide en direct (fond vert efface) ---
+  // Il se tient a sa place dans chaque piece (marqueur dans la photo 360) ; sans place choisie
+  // dans la piece, il apparait dans une bulle en bas de l'ecran.
+  const [videoGuide, setVideoGuide] = useState<VideoGuide | null>(null);
+  const [sonGuideBloque, setSonGuideBloque] = useState(false);
+  const [guideEnBulle, setGuideEnBulle] = useState(false);
+  const videoGuideRef = useRef<VideoGuide | null>(null);
+  const silhouetteRef = useRef<{ video: HTMLVideoElement; detourage: Detourage; conteneur: HTMLDivElement } | null>(null);
+  const bulleGuideRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    videoGuideRef.current = videoGuide;
+  });
+  const fluxGuide = videoGuide?.flux || null;
+  const guideMoi = !!videoGuide?.moi;
+  useEffect(() => {
+    if (!fluxGuide) return;
+    const video = document.createElement("video");
+    video.playsInline = true;
+    video.autoplay = true;
+    // Le guide se voit sans s'entendre (pas d'echo).
+    video.muted = guideMoi;
+    video.srcObject = fluxGuide;
+    video.play().catch(() => {
+      // Son bloque par le navigateur : image sans le son, bouton pour l'activer.
+      video.muted = true;
+      video.play().catch(() => {});
+      if (!guideMoi) setSonGuideBloque(true);
+    });
+    const detourage = creerDetourage(video);
+    const conteneur = document.createElement("div");
+    conteneur.style.pointerEvents = "none";
+    conteneur.style.position = "relative";
+    detourage.canvas.style.width = "100%";
+    detourage.canvas.style.height = "100%";
+    detourage.canvas.style.display = "block";
+    conteneur.appendChild(detourage.canvas);
+    silhouetteRef.current = { video, detourage, conteneur };
+    return () => {
+      silhouetteRef.current = null;
+      detourage.arreter();
+      video.srcObject = null;
+      conteneur.remove();
+      setSonGuideBloque(false);
+      const markers = viewerRef.current?.getPlugin(MarkersPlugin) as MarkersPlugin | undefined;
+      try {
+        markers?.removeMarker("h360-guide-video");
+      } catch {
+        // deja retire
+      }
+    };
+  }, [fluxGuide, guideMoi]);
+
+  // Place la silhouette 3 fois par seconde : dans la piece (taille d'une personne a ~2,2 m)
+  // ou dans la bulle. Les reperes de la piece peuvent etre remplaces : on la remet si besoin.
+  useEffect(() => {
+    if (!fluxGuide) return;
+    const minuterie = setInterval(() => {
+      const viewer = viewerRef.current;
+      const s = silhouetteRef.current;
+      const info = videoGuideRef.current;
+      if (!viewer || !s || !info) return;
+      const markers = viewer.getPlugin(MarkersPlugin) as MarkersPlugin;
+      const proportion = s.detourage.proportion() || 9 / 16;
+      const place = info.places[urlAfficheeRef.current];
+      let existe = false;
+      try {
+        existe = !!markers.getMarker("h360-guide-video");
+      } catch {
+        existe = false;
+      }
+      if (place === undefined) {
+        if (existe) markers.removeMarker("h360-guide-video");
+        setGuideEnBulle(true);
+        const bulle = bulleGuideRef.current;
+        if (bulle && s.conteneur.parentElement !== bulle) bulle.appendChild(s.conteneur);
+        s.conteneur.style.height = "100%";
+        s.conteneur.style.width = "100%";
+        return;
+      }
+      setGuideEnBulle(false);
+      const hauteurCamera = panoramasRef.current.find((p) => p.url === urlAfficheeRef.current)?.hauteurCamera || HAUTEUR_CAMERA_DEFAUT;
+      const distance = 2.2;
+      const piedsPitch = -Math.atan(hauteurCamera / distance);
+      const angle = Math.atan(hauteurCamera / distance) + Math.atan((1.75 - hauteurCamera) / distance);
+      const vFov = ((viewer.state.vFov || 60) * Math.PI) / 180;
+      const hauteur = Math.max(40, Math.round((angle / vFov) * viewer.state.size.height));
+      s.conteneur.style.height = hauteur + "px";
+      s.conteneur.style.width = Math.round(hauteur * proportion) + "px";
+      const position = { yaw: place, pitch: piedsPitch };
+      if (!existe) {
+        markers.addMarker({ id: "h360-guide-video", element: s.conteneur, position, anchor: "bottom center", zIndex: 5 });
+      } else {
+        const m = markers.getMarker("h360-guide-video");
+        const p = m.config.position as { yaw?: number; pitch?: number };
+        if (p.yaw !== position.yaw || p.pitch !== position.pitch) markers.updateMarker({ id: "h360-guide-video", position });
+      }
+    }, 330);
+    return () => clearInterval(minuterie);
+  }, [fluxGuide]);
+
+  function entendreGuide() {
+    const s = silhouetteRef.current;
+    if (!s) return;
+    s.video.muted = false;
+    s.video.play().then(() => setSonGuideBloque(false)).catch(() => {});
+  }
+
   useEffect(() => {
     hotspotsRef.current = hotspots;
     onChangerPanoramaRef.current = onChangerPanorama;
@@ -270,6 +378,14 @@ export default function VisiteVirtuelle({
         // Visite accompagnee (invite) : le casque suit les changements de piece du guide.
         pilote: (allerA) => {
           piloteVRRef.current = allerA;
+        },
+        // Video du guide : la meme silhouette, debout dans la piece du casque.
+        videoGuide: (url) => {
+          const s = silhouetteRef.current;
+          const info = videoGuideRef.current;
+          if (!s || !info) return null;
+          const place = info.places[url];
+          return { video: s.video, yaw: place === undefined ? null : place, nom: info.nom };
         },
       });
     } catch (err) {
@@ -769,7 +885,25 @@ export default function VisiteVirtuelle({
         suivre={suivreGuide}
         onSuivre={suivreDeNouveau}
         peutGuider={peutGuider}
+        onVideoGuide={setVideoGuide}
       />
+
+      {videoGuide && (
+        <div
+          ref={bulleGuideRef}
+          className="h360-guide-bulle"
+          style={{ display: guideEnBulle ? "block" : "none" }}
+          aria-label={videoGuide.moi ? t("ensemble_video_vous") : t("ensemble_video_guide")}
+        />
+      )}
+      {videoGuide && guideEnBulle && (
+        <p className="h360-guide-bulle-nom">{videoGuide.moi ? t("ensemble_video_vous") : videoGuide.nom || t("ensemble_video_guide")}</p>
+      )}
+      {videoGuide && sonGuideBloque && (
+        <button type="button" onClick={entendreGuide} className="h360-guide-son">
+          {t("ensemble_video_son")}
+        </button>
+      )}
 
       {partage && (
         <div className="h360-fenetre-emplacement" onClick={() => setPartage(null)}>
@@ -931,6 +1065,20 @@ export default function VisiteVirtuelle({
 }
 
 const STYLES = `
+.h360-guide-bulle {
+  position: absolute; left: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 24;
+  height: min(34vh, 300px); aspect-ratio: 9 / 16; pointer-events: none;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .45));
+}
+.h360-guide-bulle-nom {
+  position: absolute; left: 16px; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 24;
+  padding: 2px 10px; border-radius: 999px; background: rgba(15, 23, 42, .85); color: #fde047; font-size: 12px; font-weight: 700;
+}
+.h360-guide-son {
+  position: absolute; left: 50%; top: calc(70px + env(safe-area-inset-top)); z-index: 27; transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 999px; background: #fde047; color: #0f172a; font-size: 14px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+}
 .h360-haut {
   position: absolute;
   top: max(16px, env(safe-area-inset-top));

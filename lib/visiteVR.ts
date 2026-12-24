@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { Hotspot360, Panorama360 } from "@/types";
 import { Traduire, centre, milieu, ordonnerCoins, typeRepere } from "./marqueurs360";
 import { videosDepuisLiens, vignette } from "./videosEnLigne";
+import { DETOURAGE_FRAGMENT } from "./detourageVert";
 
 // Distance des murs pour une photo classique (metres) : valeur de depart, bornes du reglage.
 const RAYON_MONO_DEFAUT = 1;
@@ -43,6 +44,9 @@ interface OptionsVisiteVR {
   // guide (seulement la piece : la direction du regard reste libre, sinon mal au coeur).
   // Rappelee avec null a la sortie du casque.
   pilote?: (allerA: ((url: string, nomGuide?: string, regard?: { yaw: number; pitch: number }) => void) | null) => void;
+  // Video du guide en direct (fond vert efface) : sa video et sa place dans la piece (yaw), ou
+  // null s'il n'a pas choisi de place ici (il se tient alors a cote de l'endroit qu'il regarde).
+  videoGuide?: (url: string) => { video: HTMLVideoElement; yaw: number | null; nom?: string } | null;
 }
 
 // Direction d'un repere (yaw/pitch en radians, comme dans la visite classique) : yaw 0 = centre de l'image.
@@ -181,7 +185,7 @@ export async function vrDisponible(): Promise<boolean> {
 
 // Ouvre la visite dans le casque. Doit etre appelee depuis un clic (exigence des navigateurs).
 // La promesse se termine quand le visiteur quitte la VR.
-export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, t, masquerMedias, pilote }: OptionsVisiteVR): Promise<void> {
+export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, t, masquerMedias, pilote, videoGuide }: OptionsVisiteVR): Promise<void> {
   if (!navigator.xr) throw new Error("Realite virtuelle non disponible sur cet appareil.");
   // Demandee en premier, tant que le clic du visiteur est encore « frais ».
   const session = await navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor", "hand-tracking"] });
@@ -700,6 +704,52 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     flecheGuide.visible = true;
   }
 
+  // Silhouette du guide : un panneau video debout dans la piece, tourne vers le visiteur.
+  const materiauGuide = new THREE.ShaderMaterial({
+    uniforms: { map: { value: null } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: DETOURAGE_FRAGMENT,
+    transparent: true,
+    side: THREE.DoubleSide,
+  });
+  const silhouette = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), materiauGuide);
+  silhouette.visible = false;
+  monde.add(silhouette);
+  let textureGuide: THREE.VideoTexture | null = null;
+  let videoGuideActuelle: HTMLVideoElement | null = null;
+  let placeAuto: { url: string; yaw: number } | null = null;
+  function majVideoGuide() {
+    const url = pieceActuelle?.url;
+    const info = url && videoGuide ? videoGuide(url) : null;
+    if (!url || !info || !info.video.videoWidth) {
+      silhouette.visible = false;
+      return;
+    }
+    if (info.video !== videoGuideActuelle) {
+      textureGuide?.dispose();
+      textureGuide = new THREE.VideoTexture(info.video);
+      materiauGuide.uniforms.map.value = textureGuide;
+      videoGuideActuelle = info.video;
+    }
+    let yaw = info.yaw;
+    if (yaw === null) {
+      // Pas de place choisie dans cette piece : a cote de l'endroit que le guide regarde.
+      if (!placeAuto || placeAuto.url !== url) placeAuto = { url, yaw: (regardCible ? Math.atan2(regardCible.x, -regardCible.z) : 0) + 0.6 };
+      yaw = placeAuto.yaw;
+    }
+    // Personne de 1,75 m a 2,2 m, vue depuis 1,6 m : memes proportions que dans la visite a l'ecran.
+    const d = distanceReperes();
+    const pieds = -d * (1.6 / 2.2);
+    const tete = d * (0.15 / 2.2);
+    const hauteur = tete - pieds;
+    const x = Math.sin(yaw) * d;
+    const z = -Math.cos(yaw) * d;
+    silhouette.position.set(x, (tete + pieds) / 2, z);
+    silhouette.rotation.set(0, Math.atan2(-x, -z), 0);
+    silhouette.scale.set(hauteur * (info.video.videoWidth / info.video.videoHeight), hauteur, 1);
+    silhouette.visible = true;
+  }
+
   pilote?.((url, nomGuide, regard) => {
     if (regard && Number.isFinite(regard.yaw) && Number.isFinite(regard.pitch)) {
       const premier = !regardCible;
@@ -777,6 +827,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
     monde.position.copy(positionTete);
     monde.updateMatrixWorld();
     majRegardGuide(horlogeRegard.getDelta());
+    majVideoGuide();
     if (messageGuide && performance.now() > finMessageGuide) {
       monde.remove(messageGuide);
       libererObjet(messageGuide);
@@ -813,6 +864,7 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
 
   renderer.setAnimationLoop(null);
   pilote?.(null);
+  (textureGuide as THREE.VideoTexture | null)?.dispose();
   viderReperes();
   (textureActuelle as THREE.Texture | null)?.dispose();
   scene.traverse((objet) => {
