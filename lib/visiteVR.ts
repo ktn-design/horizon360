@@ -42,7 +42,7 @@ interface OptionsVisiteVR {
   // Visite accompagnee : recoit la fonction qui emmene le casque dans une piece choisie par le
   // guide (seulement la piece : la direction du regard reste libre, sinon mal au coeur).
   // Rappelee avec null a la sortie du casque.
-  pilote?: (allerA: ((url: string, nomGuide?: string) => void) | null) => void;
+  pilote?: (allerA: ((url: string, nomGuide?: string, regard?: { yaw: number; pitch: number }) => void) | null) => void;
 }
 
 // Direction d'un repere (yaw/pitch en radians, comme dans la visite classique) : yaw 0 = centre de l'image.
@@ -651,7 +651,61 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
   // Visite accompagnee : le guide change de piece -> le casque suit, avec un message devant les yeux.
   let messageGuide: THREE.Sprite | null = null;
   let finMessageGuide = 0;
-  pilote?.((url, nomGuide) => {
+  // Regard du guide : un cercle lumineux la ou il regarde, et une fleche en bas de la vue quand
+  // il regarde ailleurs (on ne fait jamais tourner la tete du visiteur : ca donnerait la nausee).
+  const regardGuide = creerEtiquette("◎", t("ensemble_vr_regard"), "rgba(14,165,233,0.85)");
+  regardGuide.visible = false;
+  monde.add(regardGuide);
+  const flecheGuide = creerEtiquette("", t("ensemble_vr_regard"), "rgba(2,6,23,0.85)", "#7dd3fc");
+  flecheGuide.visible = false;
+  scene.add(flecheGuide);
+  let regardCible: THREE.Vector3 | null = null;
+  const regardActuel = new THREE.Vector3();
+  let sensFleche = 0;
+  function majFleche(sens: number) {
+    if (sens === sensFleche) return;
+    sensFleche = sens;
+    const ancienne = flecheGuide.material.map;
+    const nouvelle = creerEtiquette(sens < 0 ? "◀" : "▶", t("ensemble_vr_regard"), "rgba(2,6,23,0.85)", "#7dd3fc");
+    flecheGuide.material.map = nouvelle.material.map;
+    flecheGuide.material.needsUpdate = true;
+    nouvelle.material.dispose();
+    ancienne?.dispose();
+  }
+  const devantTete = new THREE.Vector3();
+  const versGuide = new THREE.Vector3();
+  function majRegardGuide(dt: number) {
+    if (!regardCible) {
+      regardGuide.visible = flecheGuide.visible = false;
+      return;
+    }
+    const d = Math.min(1.4, distanceReperes() * 0.7);
+    regardActuel.lerp(regardCible, Math.min(1, dt * 6)).normalize();
+    placer(regardGuide, regardActuel, d, 1 / 8);
+    regardGuide.visible = true;
+    // Fleche : seulement si le guide regarde a plus de 35 degres du visiteur.
+    const tete = renderer.xr.getCamera();
+    tete.getWorldDirection(devantTete);
+    versGuide.copy(regardActuel).applyQuaternion(monde.quaternion);
+    const ecart = devantTete.angleTo(versGuide);
+    if (ecart < 0.6) {
+      flecheGuide.visible = false;
+      return;
+    }
+    const croix = devantTete.x * versGuide.z - devantTete.z * versGuide.x;
+    majFleche(croix > 0 ? 1 : -1);
+    const bas = new THREE.Vector3(devantTete.x, 0, devantTete.z).normalize();
+    flecheGuide.position.copy(tete.getWorldPosition(new THREE.Vector3())).addScaledVector(bas, 1).add(new THREE.Vector3(0, -0.35, 0));
+    flecheGuide.scale.set(0.3, 0.12, 1);
+    flecheGuide.visible = true;
+  }
+
+  pilote?.((url, nomGuide, regard) => {
+    if (regard && Number.isFinite(regard.yaw) && Number.isFinite(regard.pitch)) {
+      const premier = !regardCible;
+      regardCible = direction(regard.yaw, regard.pitch);
+      if (premier) regardActuel.copy(regardCible);
+    }
     if (url === pieceActuelle?.url || url === chargementEnCours || !panoramas.some((p) => p.url === url)) return;
     afficherPiece(url)
       .then(() => {
@@ -716,11 +770,13 @@ export async function lancerVisiteVR({ panoramas, urlDepart, onChangementPiece, 
   }
 
   const positionTete = new THREE.Vector3();
+  const horlogeRegard = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     // La piece reste centree sur la tete du visiteur.
     renderer.xr.getCamera().getWorldPosition(positionTete);
     monde.position.copy(positionTete);
     monde.updateMatrixWorld();
+    majRegardGuide(horlogeRegard.getDelta());
     if (messageGuide && performance.now() > finMessageGuide) {
       monde.remove(messageGuide);
       libererObjet(messageGuide);

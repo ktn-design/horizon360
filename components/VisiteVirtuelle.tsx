@@ -147,7 +147,7 @@ export default function VisiteVirtuelle({
   const [vrPossible, setVrPossible] = useState(false);
   const [enVR, setEnVR] = useState(false);
   // Casque ouvert pendant une visite accompagnee : emmene le casque dans la piece du guide.
-  const piloteVRRef = useRef<((url: string, nomGuide?: string) => void) | null>(null);
+  const piloteVRRef = useRef<((url: string, nomGuide?: string, regard?: { yaw: number; pitch: number }) => void) | null>(null);
 
   useEffect(() => {
     hotspotsRef.current = hotspots;
@@ -203,7 +203,7 @@ export default function VisiteVirtuelle({
   function recevoirVueGuide(etat: EtatVue, nomGuide?: string) {
     derniereVueGuideRef.current = etat;
     // Dans le casque, on suit toujours la piece du guide (le regard, lui, reste libre).
-    piloteVRRef.current?.(etat.url, nomGuide);
+    piloteVRRef.current?.(etat.url, nomGuide, { yaw: etat.yaw, pitch: etat.pitch });
     appliquerVueGuide(etat);
   }
 

@@ -169,6 +169,27 @@ export async function lancerHologrammeCasque(
     barre.add(b);
   }
   boutons.forEach(preparerBouton);
+  // Bouton Quitter : « Confirmer ? » pendant 3 s apres un premier clic.
+  let confirmerQuitterJusque = 0;
+  function remplacerBoutonQuitter(texte: string, fond: string) {
+    const i = boutons.findIndex((b) => b.userData.action === "quitter");
+    if (i < 0) return;
+    const ancien = boutons[i];
+    barre.remove(ancien);
+    ancien.material.map?.dispose();
+    ancien.material.dispose();
+    const nouveau = creerEtiquette(texte, "", fond);
+    nouveau.userData.action = "quitter";
+    boutons[i] = nouveau;
+    preparerBouton(nouveau, i);
+  }
+  function demanderConfirmationQuitter() {
+    confirmerQuitterJusque = performance.now() + 3000;
+    remplacerBoutonQuitter(t("maquette_casque_confirmer_quitter"), "rgba(185,28,28,0.95)");
+    setTimeout(() => {
+      if (performance.now() >= confirmerQuitterJusque) remplacerBoutonQuitter(t("visite_vr_quitter"), "rgba(220,38,38,0.85)");
+    }, 3100);
+  }
   function majBoutonMicro() {
     const i = boutons.findIndex((b) => b.userData.action === "micro");
     if (i < 0) return;
@@ -188,11 +209,12 @@ export async function lancerHologrammeCasque(
     devantBarre.y = 0;
     if (devantBarre.lengthSq() < 1e-4) return;
     devantBarre.normalize();
-    cibleBarre.copy(tete.position).addScaledVector(devantBarre, 0.75);
-    cibleBarre.y -= 0.42;
+    // Bas du champ de vision, pres des genoux : loin de la maquette, on ne l'accroche pas en la tournant.
+    cibleBarre.copy(tete.position).addScaledVector(devantBarre, 0.6);
+    cibleBarre.y -= 0.85;
     // Suit le regard en douceur (sans trembler a chaque mouvement de tete).
     barre.position.lerp(cibleBarre, barrePlacee ? Math.min(1, dt * 2) : 1);
-    barre.lookAt(tete.position.x, barre.position.y, tete.position.z);
+    barre.lookAt(tete.position);
     barrePlacee = true;
   }
 
@@ -375,7 +397,11 @@ export async function lancerHologrammeCasque(
     rayon.scale.z = 3;
     manette.add(rayon);
     manette.addEventListener("selectstart", () => {
-      if (objetVise(manette)) return; // un bouton : traite au relachement (« select »)
+      // Un bouton : retenu ici, et declenche seulement si la gachette est relachee dessus
+      // (une rotation qui finit sur un bouton ne le declenche plus).
+      const bouton = objetVise(manette);
+      manette.userData.boutonDepart = bouton;
+      if (bouton) return;
       // L'autre main tient deja la maquette : les deux gachettes ensemble = zoom.
       if (rotationPointeur.manette && rotationPointeur.manette !== manette) {
         zoom.manette = manette;
@@ -399,8 +425,17 @@ export async function lancerHologrammeCasque(
       }
     });
     manette.addEventListener("select", () => {
-      const action = objetVise(manette)?.userData.action;
-      if (action === "quitter") session.end();
+      const vise = objetVise(manette);
+      const depart = manette.userData.boutonDepart;
+      manette.userData.boutonDepart = null;
+      if (!vise || vise !== depart) return;
+      const action = vise.userData.action;
+      if (action === "quitter") {
+        // Deux clics pour quitter : le premier demande confirmation pendant 3 s.
+        if (performance.now() < confirmerQuitterJusque) session.end();
+        else demanderConfirmationQuitter();
+        return;
+      }
       else if (action === "depart") revenirAuDepart();
       else if (action === "micro" && voix) {
         voix.basculerMicro();
