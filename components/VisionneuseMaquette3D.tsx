@@ -17,8 +17,15 @@ export interface RepereVisible {
   normal: string;
 }
 
+// Visite 360 ou l'admin d'une visite groupee peut emmener tout le groupe.
+export interface VisiteDuGroupe {
+  nom: string;
+  adresse: string; // ex. /maisons/abc/visite
+}
+
 interface VisionneuseMaquette3DProps {
   url: string;
+  visitesDuGroupe?: VisiteDuGroupe[];
   titre: string;
   // Afficher directement la maquette (page immeuble, apercu admin), sans bouton d'ouverture.
   ouverteDirectement?: boolean;
@@ -109,6 +116,7 @@ export default function VisionneuseMaquette3D({
   onClicRepere,
   onClicMaquette,
   hauteur = "min(70vh, 560px)",
+  visitesDuGroupe,
 }: VisionneuseMaquette3DProps) {
   const { t } = useLanguage();
   const [etat, setEtat] = useState<"fermee" | "chargement" | "prete" | "erreur">("fermee");
@@ -560,7 +568,7 @@ export default function VisionneuseMaquette3D({
               </span>
             </button>
           )}
-          {!onClicMaquette && <PanneauGroupeHologramme url={url} casque={casque} peutCreer={estAdmin} onEntrer={entrerHologrammeGroupe} />}
+          {!onClicMaquette && <PanneauGroupeHologramme url={url} casque={casque} peutCreer={estAdmin} visites={visitesDuGroupe} onEntrer={entrerHologrammeGroupe} />}
           {arMessage && (
             <div className="absolute inset-x-4 bottom-16 flex items-start gap-3 rounded-xl bg-slate-900/95 px-4 py-3 text-sm text-white ring-1 ring-sky-400/60">
               <p className="flex-1 text-white">{arMessage}</p>

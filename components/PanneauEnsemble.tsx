@@ -65,11 +65,37 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
   });
 
   // Lien d'invitation (?ensemble=CODE) : on propose de rejoindre.
+  // Arrivee depuis une visite groupee de la maquette (&auto=1) : on entre directement avec le
+  // nom deja donne ; le guide (&guide=1, administrateur) reprend son role de guide.
+  const autoRef = useRef<{ code: string; guide: boolean } | null>(null);
   useEffect(() => {
     const code = codeDepuisAdresse();
+    if (!code) return;
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("auto") === "1") {
+      autoRef.current = { code, guide: p.get("guide") === "1" };
+      p.delete("auto");
+      p.delete("guide");
+      window.history.replaceState(window.history.state, "", window.location.pathname + "?" + p.toString());
+      if (!autoRef.current.guide) {
+        autoRef.current = null;
+        demarrer({ code, guide: false });
+        return;
+      }
+      return;
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (code) setDialogue({ code, guide: false });
+    setDialogue({ code, guide: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Guide : on attend que son compte administrateur soit confirme.
+  useEffect(() => {
+    if (!peutGuider || !autoRef.current) return;
+    const { code } = autoRef.current;
+    autoRef.current = null;
+    demarrer({ code, guide: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peutGuider]);
 
   // Bouton de la barre du haut : demarrer une visite, ou deplier le panneau.
   useEffect(() => {
@@ -90,9 +116,10 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
 
   useEffect(() => () => sessionRef.current?.quitter(), []);
 
-  function demarrer() {
-    if (!dialogue) return;
-    const { code, guide } = dialogue;
+  function demarrer(choix?: { code: string; guide: boolean }) {
+    const d = choix || dialogue;
+    if (!d) return;
+    const { code, guide } = d;
     const nomFinal = nom.trim().slice(0, 40) || (guide ? t("ensemble_guide_nom") : t("ensemble_invite_nom"));
     memoriserNom(nom.trim());
     const s = rejoindreEnsemble(
@@ -116,6 +143,13 @@ export default function PanneauEnsemble({ demande, onSession, onVue, etatActuel,
     setDialogue(null);
     setReplie(false);
     onSession({ guide, envoyerVue: s.envoyerVue });
+    // Guide : sa vue part aussi vers ceux qui sont arrives avant lui.
+    if (guide) {
+      setTimeout(() => {
+        const etat = rappelsRef.current.etatActuel();
+        if (etat) s.envoyerVue(etat);
+      }, 1200);
+    }
   }
 
   function quitter() {

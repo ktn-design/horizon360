@@ -51,7 +51,13 @@ export default function SalleDetailClient({ salle }: { salle: Salle }) {
             </Link>
           )}
 
-          {salle.maquette3dUrl && <VisionneuseMaquette3D url={salle.maquette3dUrl} titre={salle.titre} />}
+          {salle.maquette3dUrl && (
+            <VisionneuseMaquette3D
+              url={salle.maquette3dUrl}
+              titre={salle.titre}
+              visitesDuGroupe={salle.visiteVirtuelle ? [{ nom: salle.titre, adresse: "/salles/" + salle.id + "/visite" }] : undefined}
+            />
+          )}
 
           <div className="mt-8 flex flex-wrap items-start justify-between gap-3">
             <h1 className="text-3xl font-bold"><Traduit texte={salle.titre} /></h1>

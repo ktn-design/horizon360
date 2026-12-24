@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { memoriserNom, nomMemorise, nouveauCode } from "@/lib/visiteEnsemble";
+import type { VisiteDuGroupe } from "./VisionneuseMaquette3D";
 import {
   MAX_GROUPE,
   MAX_VOIX,
@@ -25,10 +26,12 @@ interface Props {
   casque: boolean;
   // Seuls les administrateurs creent un groupe ; les visiteurs le rejoignent (lien ou code).
   peutCreer: boolean;
+  // Visites 360 ou l'admin peut emmener le groupe (le bien, ou les appartements d'un immeuble).
+  visites?: VisiteDuGroupe[];
   onEntrer: (groupe: GroupeHolo, voix?: VoixGroupe) => void;
 }
 
-export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntrer }: Props) {
+export default function PanneauGroupeHologramme({ url, casque, peutCreer, visites = [], onEntrer }: Props) {
   const { t } = useLanguage();
   const [ouvert, setOuvert] = useState(false);
   const [nom, setNom] = useState("");
@@ -41,6 +44,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
   const [voixActive, setVoixActive] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [copie, setCopie] = useState(false);
+  const [monId, setMonId] = useState<string | null>(null);
   const connexionRef = useRef<ConnexionGroupe | null>(null);
   const voixRef = useRef<VoixGroupe | null>(null);
 
@@ -82,12 +86,37 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
       },
       onSignal: (signal) => voixRef.current?.recevoir(signal),
       onConnecte: () => setConnecte(true),
+      onVisite: (adresse) => partirVers(adresse),
     });
     connexionRef.current = connexion;
+    setMonId(connexion.groupe.monId);
     voixRef.current = creerVoix(connexion.groupe.monId, connexion.envoyerSignal);
     setCode(nouveau);
     setCodeSaisi(null);
     setCodeValide(null);
+  }
+
+  // Le guide emmene le groupe dans la visite 360 : on ferme l'hologramme puis on y va.
+  // La visite accompagnee s'ouvre seule avec le meme nom (?auto=1).
+  const [depart, setDepart] = useState(false);
+  async function partirVers(adresse: string) {
+    setDepart(true);
+    setOuvert(true);
+    try {
+      const { fermerHologrammeCasque } = await import("@/lib/hologrammeCasque");
+      await fermerHologrammeCasque();
+    } catch {
+      // pas d'hologramme ouvert
+    }
+    window.location.assign(adresse);
+  }
+  function emmenerDansLaVisite(visite: VisiteDuGroupe) {
+    const connexion = connexionRef.current;
+    if (!connexion) return;
+    const adresse = visite.adresse + "?ensemble=" + nouveauCode() + "&auto=1";
+    connexion.envoyerVisite(adresse);
+    // Petit delai : le message part avant que la page de l'admin ne change.
+    setTimeout(() => partirVers(adresse + "&guide=1"), 400);
   }
 
   function quitter() {
@@ -136,7 +165,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
     }
   }
 
-  const monId = connexionRef.current?.groupe.monId;
+
 
   if (!ouvert) {
     return (
@@ -304,6 +333,26 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
           </div>
           <p className="mt-1 text-xs text-slate-300">{t("groupe_voix_note")}</p>
 
+          {peutCreer && visites.length > 0 && (
+            <div className="mt-4 rounded-lg bg-white/10 p-3">
+              <p className="font-semibold text-white">{t("groupe_emmener_titre")}</p>
+              <p className="mt-1 text-xs text-slate-300">{t("groupe_emmener_note")}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {visites.map((v) => (
+                  <button
+                    key={v.adresse}
+                    type="button"
+                    onClick={() => emmenerDansLaVisite(v)}
+                    disabled={!connecte || depart}
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    {visites.length === 1 ? t("groupe_emmener") : v.nom}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {casque ? (
             <button
               type="button"
@@ -321,6 +370,7 @@ export default function PanneauGroupeHologramme({ url, casque, peutCreer, onEntr
           </button>
         </>
       )}
+      {depart && <p className="mt-3 rounded bg-emerald-500/20 px-2 py-1 text-emerald-100">{t("groupe_depart_visite")}</p>}
       {erreur && <p className="mt-3 rounded bg-red-500/20 px-2 py-1 text-red-100">{erreur}</p>}
     </div>
   );

@@ -29,6 +29,18 @@ const TAILLE_DEPART = 0.6; // plus grande dimension de la maquette a l'ouverture
 const TAILLE_MIN = 0.1;
 const TAILLE_MAX = 8; // au-dela, le visiteur se retrouve dans la maquette et ne la voit plus
 
+// Session de l'hologramme en cours (pour la fermer quand le guide emmene le groupe ailleurs).
+let sessionCourante: XRSession | null = null;
+export function fermerHologrammeCasque(): Promise<void> {
+  const s = sessionCourante;
+  if (!s) return Promise.resolve();
+  return new Promise((fin) => {
+    s.addEventListener("end", () => fin(), { once: true });
+    s.end().catch(() => fin());
+    setTimeout(fin, 1500);
+  });
+}
+
 // Casque de realite virtuelle / mixte avec realite mixte disponible.
 export async function hologrammeCasqueDisponible(): Promise<boolean> {
   try {
@@ -52,6 +64,10 @@ export async function lancerHologrammeCasque(
   // Demandee en premier, tant que le clic est « frais ». Repere « local » : origine = tete
   // du visiteur a l'ouverture (pas besoin de connaitre le sol).
   const session = await navigator.xr.requestSession("immersive-ar", { optionalFeatures: ["hand-tracking"] });
+  sessionCourante = session;
+  session.addEventListener("end", () => {
+    if (sessionCourante === session) sessionCourante = null;
+  });
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(window.devicePixelRatio);

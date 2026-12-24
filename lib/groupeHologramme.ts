@@ -56,6 +56,8 @@ export interface SignalVoix {
 
 export interface ConnexionGroupe {
   groupe: GroupeHolo;
+  // Admin : emmene tout le groupe dans la visite 360 (adresse de la visite accompagnee).
+  envoyerVisite: (adresse: string) => void;
   majPresence: (changement: Partial<Pick<MembreGroupe, "voix" | "nom">>) => void;
   envoyerSignal: (signal: Omit<SignalVoix, "de">) => void;
   quitter: () => void;
@@ -91,6 +93,11 @@ export function placesAutourDeLaTable(membres: MembreGroupe[]): Map<string, numb
   return places;
 }
 
+// Seules les visites 360 du site sont acceptees (jamais une adresse exterieure).
+export function adresseVisiteValide(adresse: string) {
+  return /^\/(maisons|salles|hotels)\/[A-Za-z0-9_-]+(\/chambres\/[A-Za-z0-9_-]+)?\/visite\?ensemble=[A-Z0-9]{6}&auto=1$/.test(adresse);
+}
+
 function nombres(liste: unknown, longueur: number): number[] | null {
   if (!Array.isArray(liste) || liste.length !== longueur) return null;
   return liste.every((v) => typeof v === "number" && Number.isFinite(v)) ? (liste as number[]) : null;
@@ -102,7 +109,12 @@ export function rejoindreGroupe(
   url: string,
   code: string,
   moi: { nom: string; casque: boolean },
-  rappels: { onMembres: (membres: MembreGroupe[]) => void; onSignal: (signal: SignalVoix) => void; onConnecte: () => void }
+  rappels: {
+    onMembres: (membres: MembreGroupe[]) => void;
+    onSignal: (signal: SignalVoix) => void;
+    onConnecte: () => void;
+    onVisite: (adresse: string) => void;
+  }
 ): ConnexionGroupe {
   const monId = crypto.randomUUID();
   const depuis = Date.now();
@@ -144,6 +156,10 @@ export function rejoindreGroupe(
       if (!q || typeof taille !== "number" || !Number.isFinite(taille) || taille <= 0) return;
       groupe.maquette = { q, taille, par: String(payload?.id || ""), numero: (groupe.maquette?.numero ?? 0) + 1 };
     })
+    .on("broadcast", { event: "visite" }, ({ payload }) => {
+      const adresse = typeof payload?.adresse === "string" ? payload.adresse : "";
+      if (adresseVisiteValide(adresse)) rappels.onVisite(adresse);
+    })
     .on("broadcast", { event: "signal" }, ({ payload }) => {
       const s = payload as SignalVoix;
       if (s?.a === monId && typeof s.de === "string") rappels.onSignal(s);
@@ -176,6 +192,9 @@ export function rejoindreGroupe(
     majPresence: (changement) => {
       presence = { ...presence, ...changement };
       canal.track(presence).catch(() => {});
+    },
+    envoyerVisite: (adresse) => {
+      canal.send({ type: "broadcast", event: "visite", payload: { adresse } }).catch(() => {});
     },
     envoyerSignal: (signal) => {
       canal.send({ type: "broadcast", event: "signal", payload: { ...signal, de: monId } }).catch(() => {});

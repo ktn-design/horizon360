@@ -39,7 +39,13 @@ export default function MaisonDetailClient({ maison }: { maison: Maison }) {
             </Link>
           )}
 
-          {maison.maquette3dUrl && <VisionneuseMaquette3D url={maison.maquette3dUrl} titre={maison.titre} />}
+          {maison.maquette3dUrl && (
+            <VisionneuseMaquette3D
+              url={maison.maquette3dUrl}
+              titre={maison.titre}
+              visitesDuGroupe={maison.visiteVirtuelle ? [{ nom: maison.titre, adresse: "/maisons/" + maison.id + "/visite" }] : undefined}
+            />
+          )}
 
           <div className="mt-8 flex flex-wrap items-start justify-between gap-3">
             <h1 className="text-3xl font-bold"><Traduit texte={maison.titre} /></h1>
