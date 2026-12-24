@@ -13,12 +13,17 @@ export interface EtatPilotage {
   theta: number;
   phi: number;
   zoom: number;
+  // Point vise par l'agent (coordonnees du fichier) : quand il zoome vers la toiture, le casque
+  // zoome vers la toiture aussi (et non vers le centre de la maquette).
+  cible?: number[];
 }
 
 // Dernier etat recu, lu par l'hologramme a chaque image (numero : change a chaque message).
 export interface PiloteHologramme {
   etat: EtatPilotage | null;
   numero: number;
+  // L'agent a termine la visite guidee.
+  fin?: boolean;
 }
 
 export function nouveauCodePilotage(): string {
@@ -66,8 +71,14 @@ export function presenterMaquette(
       canal.send({ type: "broadcast", event: "vue", payload: etat }).catch(() => {});
     },
     arreter: () => {
-      canal.untrack().catch(() => {});
-      supabase.removeChannel(canal).catch(() => {});
+      // Le client est prevenu que la visite guidee est terminee.
+      canal
+        .send({ type: "broadcast", event: "fin", payload: {} })
+        .catch(() => {})
+        .finally(() => {
+          canal.untrack().catch(() => {});
+          supabase.removeChannel(canal).catch(() => {});
+        });
     },
   };
 }
@@ -76,7 +87,7 @@ export function suivreAgent(
   url: string,
   code: string,
   pilote: PiloteHologramme,
-  rappels: { onAgent: (present: boolean) => void }
+  rappels: { onAgent: (present: boolean) => void; onFin: () => void }
 ): () => void {
   const canal = supabase.channel(nomCanal(url, code), {
     config: { broadcast: { self: false }, presence: { key: crypto.randomUUID() } },
@@ -85,8 +96,14 @@ export function suivreAgent(
     .on("broadcast", { event: "vue" }, ({ payload }) => {
       const e = payload as EtatPilotage;
       if (![e?.theta, e?.phi, e?.zoom].every((v) => typeof v === "number" && Number.isFinite(v))) return;
-      pilote.etat = e;
+      const cible =
+        Array.isArray(e.cible) && e.cible.length === 3 && e.cible.every((v) => typeof v === "number" && Number.isFinite(v)) ? e.cible : undefined;
+      pilote.etat = { theta: e.theta, phi: e.phi, zoom: e.zoom, cible };
       pilote.numero++;
+    })
+    .on("broadcast", { event: "fin" }, () => {
+      pilote.fin = true;
+      rappels.onFin();
     })
     .on("presence", { event: "sync" }, () => rappels.onAgent(roles(canal).some((r) => r.role === "agent")))
     .subscribe((statut) => {

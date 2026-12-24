@@ -181,17 +181,28 @@ export default function VisionneuseMaquette3D({
       actif = false;
     };
   }, [user, etat]);
-  const [presentation, setPresentation] = useState<{ code: string; clients: number } | null>(null);
+  // replie : le code se range en petite etiquette des qu'un client est connecte (la maquette reste libre).
+  const [presentation, setPresentation] = useState<{ code: string; clients: number; replie: boolean } | null>(null);
   const presentationRef = useRef<{ envoyer: (e: EtatPilotage) => void; arreter: () => void } | null>(null);
   const rayonDepart = useRef(1);
+  const champDepart = useRef(45);
   const dernierEnvoi = useRef(0);
   const envoiDiffere = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function etatAgent(): EtatPilotage | null {
-    const el = viewer.current as unknown as { getCameraOrbit?: () => { theta: number; phi: number; radius: number } } | null;
+    const el = viewer.current as unknown as {
+      getCameraOrbit?: () => { theta: number; phi: number; radius: number };
+      getFieldOfView?: () => number;
+      getCameraTarget?: () => { x: number; y: number; z: number };
+    } | null;
     const o = el?.getCameraOrbit?.();
     if (!o) return null;
-    return { theta: o.theta, phi: o.phi, zoom: rayonDepart.current / Math.max(0.001, o.radius) };
+    // Zoom reel = rapprochement de la camera ET resserrement de l'objectif (champ de vision).
+    const demiChamp = (d: number) => Math.tan((Math.max(1, d) * Math.PI) / 360);
+    const champ = el?.getFieldOfView?.() || champDepart.current;
+    const zoom = (rayonDepart.current * demiChamp(champDepart.current)) / (Math.max(0.001, o.radius) * demiChamp(champ));
+    const c = el?.getCameraTarget?.();
+    return { theta: o.theta, phi: o.phi, zoom, cible: c ? [c.x, c.y, c.z] : undefined };
   }
   // Envoi limite a ~12 par seconde (le dernier mouvement part toujours).
   const envoyerVueAgent = useCallback(() => {
@@ -214,12 +225,14 @@ export default function VisionneuseMaquette3D({
     el.autoRotate = false;
     const orbite = (el as unknown as { getCameraOrbit?: () => { radius: number } }).getCameraOrbit?.();
     rayonDepart.current = orbite?.radius || 1;
+    champDepart.current = (el as unknown as { getFieldOfView?: () => number }).getFieldOfView?.() || 45;
     const code = nouveauCodePilotage();
     presentationRef.current = presenterMaquette(url, code, {
-      onClients: (n) => setPresentation((p) => (p ? { ...p, clients: n } : p)),
+      // Premier client connecte : le code se range tout seul.
+      onClients: (n) => setPresentation((p) => (p ? { ...p, clients: n, replie: p.replie || (n > 0 && p.clients === 0) } : p)),
       onArrivee: () => setTimeout(envoyerVueAgent, 300),
     });
-    setPresentation({ code, clients: 0 });
+    setPresentation({ code, clients: 0, replie: false });
   }
   function arreterPresentation() {
     presentationRef.current?.arreter();
@@ -229,7 +242,7 @@ export default function VisionneuseMaquette3D({
 
   // Cote client (casque) : suivre un agent avec son code.
   const piloteRef = useRef<PiloteHologramme>({ etat: null, numero: 0 });
-  const [suivi, setSuivi] = useState<{ code: string; agent: boolean } | null>(null);
+  const [suivi, setSuivi] = useState<{ code: string; agent: boolean; termine?: boolean } | null>(null);
   const [saisieCode, setSaisieCode] = useState<string | null>(null);
   const quitterSuiviRef = useRef<(() => void) | null>(null);
   function rejoindreAgent() {
@@ -238,7 +251,14 @@ export default function VisionneuseMaquette3D({
     quitterSuiviRef.current?.();
     piloteRef.current = { etat: null, numero: 0 };
     quitterSuiviRef.current = suivreAgent(url, code, piloteRef.current, {
-      onAgent: (present) => setSuivi((s) => (s ? { ...s, agent: present } : s)),
+      onAgent: (present) => setSuivi((s) => (s && !s.termine ? { ...s, agent: present } : s)),
+      onFin: () => {
+        setSuivi((s) => (s ? { ...s, agent: false, termine: true } : s));
+        setTimeout(() => {
+          quitterSuiviRef.current?.();
+          quitterSuiviRef.current = null;
+        }, 8000); // l'hologramme ouvert a le temps d'afficher « visite terminee »
+      },
     });
     setSuivi({ code, agent: false });
     setSaisieCode(null);
@@ -329,6 +349,20 @@ export default function VisionneuseMaquette3D({
     el.addEventListener("error", () => setEtat("erreur"));
     // Clic (et non glissement pour tourner) sur la maquette : position de la surface touchee.
     el.addEventListener("pointerdown", (e) => (debutAppui.current = { x: e.clientX, y: e.clientY }));
+    // Telephone : par defaut, un glissement vertical fait defiler la page (pan-y). Des que le
+    // visiteur manipule la maquette, ses gestes suivants (meme rapides ou en diagonale) restent
+    // a la maquette ; la page redevient defilable 4 s apres le dernier geste.
+    let finManipulation: ReturnType<typeof setTimeout> | null = null;
+    el.addEventListener("pointerdown", () => {
+      if (finManipulation) clearTimeout(finManipulation);
+      el.setAttribute("touch-action", "none");
+    });
+    const relacher = () => {
+      if (finManipulation) clearTimeout(finManipulation);
+      finManipulation = setTimeout(() => el.setAttribute("touch-action", "pan-y"), 4000);
+    };
+    el.addEventListener("pointerup", relacher);
+    el.addEventListener("pointercancel", relacher);
     el.addEventListener("camera-change", dessinerTraits);
     el.addEventListener("camera-change", envoyerVueAgent);
     el.addEventListener("click", (e) => {
@@ -394,8 +428,10 @@ export default function VisionneuseMaquette3D({
           camera-controls=""
           auto-rotate={onClicMaquette || repereActif || metre !== null ? undefined : ""}
           auto-rotate-delay="1500"
-          interpolation-decay="120"
+          interpolation-decay="45"
           touch-action="pan-y"
+          min-camera-orbit="auto auto 1%"
+          min-field-of-view="10deg"
           shadow-intensity="1"
           exposure="1"
           ar={false}
@@ -490,8 +526,31 @@ export default function VisionneuseMaquette3D({
             {t("maquette_holo")}
           </button>
           {estAdmin && !casque && !onClicMaquette && (
-            presentation ? (
+            presentation && presentation.replie ? (
+              <div className="absolute bottom-4 left-4 flex items-center gap-2 rounded-lg bg-slate-900/90 px-3 py-2 text-sm text-white shadow-lg ring-1 ring-sky-400/60">
+                <button
+                  type="button"
+                  onClick={() => setPresentation((p) => (p ? { ...p, replie: false } : p))}
+                  className="flex items-center gap-2 font-semibold text-white"
+                  aria-label={t("maquette_presenter_code")}
+                >
+                  <span className="font-mono tracking-widest">{presentation.code}</span>
+                  <span className="text-xs text-sky-200">· {presentation.clients} 👤</span>
+                </button>
+                <button type="button" onClick={arreterPresentation} className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-red-700">
+                  {t("maquette_presenter_arreter")}
+                </button>
+              </div>
+            ) : presentation ? (
               <div className="absolute left-4 top-12 max-w-[calc(100%-2rem)] rounded-xl bg-slate-900/95 px-4 py-3 text-white shadow-lg ring-1 ring-sky-400/60 sm:max-w-sm">
+                <button
+                  type="button"
+                  onClick={() => setPresentation((p) => (p ? { ...p, replie: true } : p))}
+                  aria-label={t("groupe_fermer")}
+                  className="float-right ml-3 rounded-full bg-white/15 px-2 text-white hover:bg-white/30"
+                >
+                  ✕
+                </button>
                 <p className="text-xs font-semibold uppercase tracking-wide text-sky-300">{t("maquette_presenter_code")}</p>
                 <p className="font-mono text-3xl font-bold tracking-[0.3em] text-white">{presentation.code}</p>
                 <p className="mt-1 text-xs text-slate-200">{presentation.clients > 0 ? t("maquette_presenter_connecte") : t("maquette_presenter_attente")}</p>
@@ -518,7 +577,7 @@ export default function VisionneuseMaquette3D({
             <div className="absolute bottom-16 left-4 flex max-w-[calc(100%-2rem)] flex-wrap items-center gap-2">
               {suivi ? (
                 <span className="flex items-center gap-2 rounded-lg bg-slate-900/90 px-3 py-2 text-sm font-semibold text-white ring-1 ring-sky-400/60">
-                  {suivi.agent ? t("maquette_suivre_connecte") : t("maquette_suivre_attente")}
+                  {suivi.termine ? t("maquette_suivre_termine") : suivi.agent ? t("maquette_suivre_connecte") : t("maquette_suivre_attente")}
                   <button type="button" onClick={quitterAgent} aria-label="✕" className="rounded-full bg-white/15 px-2 text-white hover:bg-white/30">
                     ✕
                   </button>

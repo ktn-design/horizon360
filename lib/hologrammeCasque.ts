@@ -219,14 +219,33 @@ export async function lancerHologrammeCasque(
 
   // Pilotage par l'agent : orientation et taille visees, rejointes en douceur.
   let piloteActif = false;
+  const vCentre = new THREE.Vector3();
   let numeroPilote = pilote?.numero ?? 0;
   const orientationCible = new THREE.Quaternion();
   let tailleCible = TAILLE_DEPART;
   const axeX = new THREE.Vector3(1, 0, 0);
   const qY = new THREE.Quaternion();
   const qX = new THREE.Quaternion();
+  // Point de la maquette vise par l'agent : il passe au centre du pivot (on tourne et zoome autour).
+  const centreFichier = new THREE.Vector3();
+  const centreVise = new THREE.Vector3();
+  let modeleCharge: THREE.Object3D | null = null;
+  let finAnnoncee = false;
   function suivrePilote() {
-    if (!pilote?.etat || pilote.numero === numeroPilote) return;
+    if (pilote?.fin && !finAnnoncee) {
+      finAnnoncee = true;
+      piloteActif = false;
+      afficherMessage(t("maquette_suivre_termine"), "#fde68a");
+      setTimeout(() => {
+        if (message) {
+          socle.remove(message);
+          message.material.map?.dispose();
+          message.material.dispose();
+          message = null;
+        }
+      }, 6000);
+    }
+    if (!pilote?.etat || pilote.numero === numeroPilote || pilote.fin) return;
     numeroPilote = pilote.numero;
     const { theta, phi, zoom: z } = pilote.etat;
     // Vue de l'agent depuis (theta, phi) = maquette tournee de -theta, puis basculee vers le
@@ -235,6 +254,9 @@ export async function lancerHologrammeCasque(
     qX.setFromAxisAngle(axeX, Math.PI / 2 - phi);
     orientationCible.copy(qX).multiply(qY);
     tailleCible = Math.min(TAILLE_MAX, Math.max(TAILLE_MIN, TAILLE_DEPART * z));
+    const c = pilote.etat.cible;
+    if (c) centreVise.set(c[0], c[1], c[2]);
+    else centreVise.copy(centreFichier);
     piloteActif = true;
     toucheParVisiteur = true;
   }
@@ -264,6 +286,8 @@ export async function lancerHologrammeCasque(
     saisie.manette = null;
     taille = TAILLE_DEPART;
     pivot.quaternion.identity();
+    modeleCharge?.position.copy(centreFichier).negate();
+    centreVise.copy(centreFichier);
     const tete = renderer.xr.getCamera();
     const devant = new THREE.Vector3();
     tete.getWorldDirection(devant);
@@ -306,6 +330,9 @@ export async function lancerHologrammeCasque(
       hauteurFichier = dims.y || 1;
       rayonFichier = dims.length() / 2 || 1;
       modele.position.copy(centreBoite).negate();
+      centreFichier.copy(centreBoite);
+      centreVise.copy(centreBoite);
+      modeleCharge = modele;
       pivot.add(modele);
       appliquerTaille();
       if (gltf.animations.length) {
@@ -597,6 +624,7 @@ export async function lancerHologrammeCasque(
       pivot.quaternion.slerp(orientationCible, Math.min(1, dt * 8));
       taille += (tailleCible - taille) * Math.min(1, dt * 8);
       appliquerTaille();
+      if (modeleCharge) modeleCharge.position.lerp(vCentre.copy(centreVise).negate(), Math.min(1, dt * 8));
     }
     // Tant que le visiteur n'y a pas touche : la maquette tourne doucement sur elle-meme.
     if (!toucheParVisiteur) tourner(axeY, dt * 0.15);
